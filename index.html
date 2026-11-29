@@ -671,7 +671,7 @@ tr.new-row td { background: #eef7f1; }
     <p class="nota" style="margin-top:4px;">Clientes que vienen casi todos los días y hoy no tienen registro. Corrige el monto si hace falta.</p>
     <div id="falt-lista" style="margin-top:10px;"></div>
     <div class="modal-btns">
-      <button class="btn-sec" onclick="noVinieronMarcados()">No vinieron</button>
+      <button class="btn-sec" onclick="noVinieronMarcados()">No compró hoy</button>
       <button class="btn-dark" id="falt-btn" onclick="apuntarMarcados()">Apuntar</button>
     </div>
     <button class="pin-cancelar" style="width:100%;margin-top:8px;" onclick="cerrarFaltantes()">Cerrar</button>
@@ -2340,7 +2340,7 @@ function apuntarMarcados(){
 }
 function noVinieronMarcados(){
   var m=faltantesMarcados();
-  if(!m.length){ toast('Marca quiénes no vinieron'); return; }
+  if(!m.length){ toast('Marca a quién no compró'); return; }
   gs().withSuccessHandler(function(){ cerrarFaltantes(); toast('👍 Listo, ya no aviso por '+unirNombres(m.map(function(x){return x.cliente;}))); cargarFaltantes(); })
     .withFailureHandler(function(e){ toast('❌ '+e.message); })
     .marcarNoVino(m.map(function(x){ return {pan:x.pan,cliente:x.cliente}; }));
