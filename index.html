@@ -2787,14 +2787,15 @@ function configEmp(id){
   if(!e&&id){ var s=(empSemana&&empSemana.empleados||[]).filter(function(x){ return x.empleado.id===id; })[0]; e=s?s.empleado:null; }
   empCfg=e?{id:e.id,nombre:e.nombre,cargo:e.cargo,horario:e.horario,tipo:e.tipo,cada:e.cada,monto:e.monto,descuento:e.descuento,extra:e.extra,
     montos:(e.montos||[]).join(', '),pagaDescanso:e.pagaDescanso,porDefecto:e.porDefecto,activo:e.activo!==false,
-    dni:e.dni||'',telefono:e.telefono||'',nacimiento:e.nacimiento||'',ingreso:e.ingreso||'',direccion:e.direccion||'',observaciones:e.observaciones||''}
+    dni:e.dni||'',telefono:e.telefono||'',nacimiento:e.nacimiento||'',ingreso:e.ingreso||'',direccion:e.direccion||'',observaciones:e.observaciones||'',
+    vigenteDesde:lunesDeISO(hoyISO()),historialPago:e.historialPago||[]}
     :{id:'',nombre:'',cargo:'',horario:'',tipo:'fijo',cada:'dia',monto:'',descuento:'',extra:0,montos:'',pagaDescanso:false,porDefecto:'vino',activo:true,
       dni:'',telefono:'',nacimiento:'',ingreso:hoyISO(),direccion:'',observaciones:''};
   empModalId=null;
   empModal(e?e.nombre:'＋ Nuevo empleado','');
   pintarCfgEmp();
 }
-var CAMPOS_CFG_EMP=['nombre','cargo','horario','monto','descuento','extra','montos','dni','telefono','nacimiento','ingreso','direccion','observaciones'];
+var CAMPOS_CFG_EMP=['vigenteDesde','nombre','cargo','horario','monto','descuento','extra','montos','dni','telefono','nacimiento','ingreso','direccion','observaciones'];
 function leerCfgEmp(){
   var v=function(id){ var el=document.getElementById(id); return el?el.value:undefined; };
   CAMPOS_CFG_EMP.forEach(function(k){ var x=v('cfg-'+k); if(x!==undefined) empCfg[k]=x; });
@@ -2825,6 +2826,13 @@ function pintarCfgEmp(){
     h+='<div class="form-group" style="margin-top:10px;"><label>Lo que se le suele pagar por día</label><input type="text" id="cfg-montos" value="'+esc(c.montos)+'" placeholder="Ej. 50, 80, 90"></div>'+
        '<div class="nota">Al marcar que asistió sale el monto más común; se puede cambiar.</div>';
   }
+  if(c.id){
+    h+='<div class="cfg-fila" style="margin-top:12px;">Si cambias el pago, vale desde <input type="date" id="cfg-vigenteDesde" style="width:auto;padding:7px 9px;" value="'+esc(c.vigenteDesde)+'"></div>'+
+       '<div class="nota">Los días antes de esa fecha se quedan con el pago de antes.</div>';
+    var act=(c.historialPago||[]).findIndex(function(x){ return !x.desde||x.desde<=hoyISO(); });
+    if(c.historialPago&&c.historialPago.length) h+='<div class="emp-dias" style="margin-top:6px;">'+c.historialPago.map(function(x,k){
+      return '<div class="emp-d"><span>'+(x.desde?'Desde '+fmtFecha(x.desde):'Antes')+(k===act?' <b style="color:var(--pri);">(actual)</b>':(x.desde>hoyISO()?' <small>(próximo)</small>':''))+'</span><span style="text-align:right;">'+esc(x.texto)+'</span></div>'; }).join('')+'</div>';
+  }
   h+='</div>';
   h+='<div class="cfg-sec"><label style="font-size:13px;color:#555;font-weight:600;">¿Se le paga el día de descanso?</label><div class="emp-opc">'+chipCfg('pagaDescanso',true,'Sí')+chipCfg('pagaDescanso',false,'No')+'</div></div>';
   h+='<div class="cfg-sec"><label style="font-size:13px;color:#555;font-weight:600;">¿Sale marcado como asistió sin tocar nada?</label><div class="emp-opc">'+chipCfg('porDefecto','vino','Sí')+chipCfg('porDefecto','no','No')+'</div></div>';
@@ -2840,7 +2848,7 @@ function guardarCfgEmp(){
   var d={id:c.id,nombre:c.nombre,cargo:c.cargo,horario:c.horario,tipo:c.tipo,cada:c.cada,monto:parseFloat(c.monto)||0,
     extra:parseFloat(c.extra)||0,montos:String(c.montos||'').split(/[,\s]+/).map(function(x){ return parseFloat(x); }).filter(function(x){ return x>0; }),
     pagaDescanso:!!c.pagaDescanso,porDefecto:c.porDefecto,activo:c.activo!==false,
-    dni:String(c.dni||'').replace(/\s/g,''),telefono:c.telefono,nacimiento:c.nacimiento,ingreso:c.ingreso,direccion:c.direccion,observaciones:c.observaciones};
+    vigenteDesde:c.vigenteDesde,dni:String(c.dni||'').replace(/\s/g,''),telefono:c.telefono,nacimiento:c.nacimiento,ingreso:c.ingreso,direccion:c.direccion,observaciones:c.observaciones};
   if(String(c.descuento).trim()!=='') d.descuento=parseFloat(c.descuento)||0;
   if(d.dni&&!/^\d{8}$/.test(d.dni)){ toast('El DNI debe tener 8 números'); return; }
   if(c.id&&!d.activo&&!confirm('¿Ocultar a '+d.nombre+'? Ya no saldrá en la asistencia (su historial se guarda).')) return;
