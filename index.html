@@ -200,6 +200,7 @@ tr.new-row td { background: #eef7f1; }
 .emp-chip { border: 1px solid #d6d6d0; background: #fff; border-radius: 18px; padding: 7px 13px; font-size: 14px; cursor: pointer; }
 .emp-chip.sel { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 700; }
 .emp-chip.falta.sel { background: #c0392b; border-color: #c0392b; }
+.emp-chip.aviso.sel { background: #e0a100; border-color: #e0a100; }
 .emp-chip.tenue { opacity: .55; }
 .emp-otro { width: 92px !important; flex: none; padding: 7px 8px; font-size: 14px; }
 .emp-sem { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -2410,7 +2411,8 @@ function pintarEmpleadosHoy(){
     var h='<div class="emp-row"><div class="emp-cab"><div><div class="emp-nom">'+esc(e.nombre)+'</div><div class="emp-cargo">'+esc(e.cargo)+(e.horario?' · '+esc(e.horario):'')+'</div></div></div><div class="emp-opc">';
     if(e.pago==='semanal'){
       h+='<button class="emp-chip'+(e.estado==='vino'?' sel':'')+(e.implicito?' tenue':'')+'" onclick="marcarEmp('+i+',\'vino\')">✅ Vino</button>'+
-         '<button class="emp-chip falta'+(e.estado==='falto'?' sel':'')+'" onclick="marcarEmp('+i+',\'falto\')">❌ Faltó</button>';
+         '<button class="emp-chip falta'+(e.estado==='falto'?' sel':'')+'" onclick="marcarEmp('+i+',\'falto\')">❌ Faltó</button>'+
+         '<button class="emp-chip aviso'+(e.estado==='permiso'?' sel':'')+'" onclick="marcarEmp('+i+',\'permiso\')">🟡 Faltó con aviso</button>';
     } else {
       h+='<button class="emp-chip'+(e.estado!=='vino'?' sel':'')+'" onclick="marcarEmp('+i+',\'no\')">No vino</button>';
       (e.montos.length?e.montos:[30,40,50]).forEach(function(m){
@@ -2458,8 +2460,8 @@ function abrirModalEmp(id,refrescar){
   empModalId=id;
   var e=s.empleado, h='<div class="nota">'+esc(e.cargo)+' · '+(e.pago==='semanal'?sol(e.semana)+(e.extra?' + '+sol(e.extra):'')+' por semana; por falta se descuenta '+sol(e.descuento):'pago por día')+'</div><div class="emp-dias">';
   s.dias.forEach(function(d){
-    var est=d.futuro?'—':d.estado==='vino'?(d.implicito?'✅ Vino':'✅ Vino')+(d.monto?' · '+sol(d.monto)+(d.pagado?' (pagado)':' (falta pagar)'):''):d.estado==='falto'?'❌ Faltó':d.estado==='descanso'?'🛌 Descanso':'—';
-    h+='<div class="emp-d"><span>'+nombreDia(d.fecha)+'</span><span>'+esc(est)+(d.descuento?' <span class="menos">−'+sol(d.descuento)+'</span>':'')+(d.motivo&&d.estado==='descanso'?'<br><small style="color:var(--mut);">'+esc(d.motivo)+'</small>':'')+'</span></div>';
+    var est=d.futuro?'—':d.estado==='vino'?(d.implicito?'✅ Vino':'✅ Vino')+(d.monto?' · '+sol(d.monto)+(d.pagado?' (pagado)':' (falta pagar)'):''):d.estado==='falto'?'❌ Faltó':d.estado==='permiso'?'🟡 Faltó con aviso':d.estado==='descanso'?'🛌 Descanso':'—';
+    h+='<div class="emp-d"><span>'+nombreDia(d.fecha)+'</span><span>'+esc(est)+(d.descuento?' <span class="menos">−'+sol(d.descuento)+'</span>':'')+(d.motivo&&(d.estado==='descanso'||d.estado==='permiso')?'<br><small style="color:var(--mut);">'+esc(d.motivo)+'</small>':'')+'</span></div>';
   });
   h+='</div>';
   if(e.pago==='semanal'){
