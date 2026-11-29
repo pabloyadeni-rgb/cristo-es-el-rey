@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Panadería</title>
+<meta name="theme-color" content="#226b44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>window.PANADERIA_API="https://script.google.com/macros/s/AKfycbzpmK5ba1wcRANplcvmtaEHRQ7NvM4MNIOsWXVEHgR5_p85bpW_9Y-gDXN_Pr1kqo1KtA/exec";</script>
+<style>
+:root { --pri: #226b44; --pri-d: #1a5736; --pri-l: #e6f1ea; --bg: #f4f4f0; --line: #e8e8e4; --txt: #1a1a1a; --mut: #777; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.4; background: var(--bg); color: var(--txt); min-height: 100vh; }
+header { background: var(--bg); color: var(--txt); padding: 0 16px; height: 58px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+header h1 { font-size: 19px; font-weight: 700; flex: 1; }
+.btn-back { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; background: var(--pri-l); color: var(--pri); border: none; border-radius: 10px; font-size: 24px; line-height: 1; cursor: pointer; padding: 0 0 3px; }
+#hdr-fecha { font-size: 13px; color: var(--mut); }
+
+/* Pestañas: abajo en celular */
+.tabs { display: flex; background: #fff; border-top: 1px solid var(--line); position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; padding-bottom: env(safe-area-inset-bottom); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--mut); border-top: 3px solid transparent; white-space: nowrap; }
+.tab .ti { font-size: 20px; line-height: 1; opacity: .5; }
+.tab.active { color: var(--pri); border-top-color: var(--pri); }
+.tab.active .ti { opacity: 1; }
+#app-principal { padding-bottom: 76px; }
+
+.panel { display: none; padding: 12px 14px; max-width: 1100px; margin: 0 auto; }
+.panel.active { display: block; }
+.card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); }
+.card-title { font-size: 12px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.card-h { font-size: 17px; font-weight: 700; }
+.link-verde { font-size: 14px; color: var(--pri); font-weight: 600; cursor: pointer; text-decoration: none; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+.form-grid .form-group { margin-bottom: 0; }
+.form-group label { font-size: 13px; color: #555; font-weight: 600; }
+select, input[type="date"], input[type="number"], input[type="text"], textarea { width: 100%; padding: 11px 12px; border: 1px solid #d6d6d0; border-radius: 10px; font-size: 16px; background: #fff; color: var(--txt); -webkit-appearance: none; appearance: none; }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
+.monto-input { font-size: 22px !important; font-weight: 700; padding: 12px 14px !important; }
+textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px rgba(34,107,68,0.12); }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+.toggle-label { font-size: 15px; }
+.toggle { position: relative; width: 50px; height: 28px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: #ddd; border-radius: 28px; cursor: pointer; transition: .2s; }
+.toggle-slider:before { content:""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+.toggle input:checked + .toggle-slider { background: var(--pri); }
+.toggle input:checked + .toggle-slider:before { transform: translateX(22px); }
+.aviso { background: #fff8e6; border: 1px solid #f0c040; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #7a5000; margin-bottom: 10px; display: none; }
+.btn-save { width: 100%; background: var(--pri); color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 2px; }
+.btn-save:active { background: var(--pri-d); }
+.btn-save:disabled { opacity: 0.5; }
+.btn-sec { background: #fff; border: 1px solid #d6d6d0; border-radius: 10px; padding: 10px 14px; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.btn-dark { background: var(--pri); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn-wa { width: 100%; background: #25D366; color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+.btn-danger { background: #fde8e8; color: #c0392b; border: none; border-radius: 10px; padding: 10px 14px; font-size: 15px; cursor: pointer; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.metrics-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.metric { background: #fff; border-radius: 14px; padding: 14px; border: 1px solid var(--line); }
+.metric-label { font-size: 13px; color: var(--mut); margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 700; }
+.danger { color: #c0392b; } .warning { color: #d68000; } .success { color: #1a7a4a; }
+
+/* Resumen del día */
+.res-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.res-abono { background: #e8f0fe; color: #1a56db; }
+.res-cuenta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: #f3f1ec; color: #444; font-size: 15px; }
+.res-cuenta b { font-size: 16px; white-space: nowrap; }
+
+.res-box { border-radius: 12px; padding: 10px 8px; min-width: 0; }
+.res-ok { background: #e6f2ea; color: #1a5736; }
+.res-pend { background: #fff1de; color: #a05a00; }
+.res-label { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.res-val { font-size: clamp(13px, 3.9vw, 24px); font-weight: 800; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; padding: 8px 6px; font-size: 12px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--line); }
+td { padding: 10px 6px; border-bottom: 1px solid #f0f0ec; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr.new-row td { background: #eef7f1; }
+.badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+.badge-pago { background: #e6f4ec; color: #1a7a4a; }
+.badge-nopago { background: #fde8e8; color: #c0392b; }
+.badge-abono { background: #fff3e0; color: #d68000; }
+.deuda-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0ec; font-size: 16px; }
+.deuda-row:last-child { border-bottom: none; }
+.deuda-nombre { font-size: 16px; font-weight: 600; cursor: pointer; color: var(--pri); text-decoration: underline; }
+.total-row { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); font-size: 16px; }
+.empty { text-align: center; color: #999; font-size: 14px; padding: 22px 0; }
+.empty small { display: block; font-size: 12px; margin-top: 4px; color: #aaa; }
+.loading { text-align: center; color: #999; font-size: 14px; padding: 16px 0; }
+.add-row { display: flex; gap: 8px; }
+.add-row input, .add-row select { flex: 1; }
+.fecha-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.ftab { padding: 8px 14px; font-size: 14px; border: 1px solid #d6d6d0; border-radius: 24px; cursor: pointer; background: #fff; color: #555; }
+.ftab.active { background: var(--pri); color: #fff; border-color: var(--pri); }
+.rango-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.rango-row .btn-dark { grid-column: 1 / -1; }
+.dias-check { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dia-btn { padding: 8px 14px; font-size: 14px; border: 1px solid #d6d6d0; border-radius: 24px; cursor: pointer; background: #fff; color: #555; user-select: none; }
+.dia-btn.sel { background: var(--pri); color: #fff; border-color: var(--pri); }
+.cliente-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.cliente-nombre { font-size: 16px; font-weight: 600; }
+.cliente-meta { font-size: 13px; color: var(--mut); margin-top: 2px; }
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 12px 22px; border-radius: 28px; font-size: 15px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; }
+.icon-btn { background: none; border: none; cursor: pointer; font-size: 18px; padding: 6px 8px; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 18px; padding: 22px; width: 92%; max-width: 460px; max-height: 92vh; overflow-y: auto; }
+.modal-title { font-size: 19px; font-weight: 700; margin-bottom: 4px; }
+.modal-sub { font-size: 14px; color: var(--mut); margin-bottom: 14px; }
+.modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+
+/* Agregar cliente (plegable) */
+.add-cli { background: var(--bg); border: 1px solid #d6d6d0; padding: 0; overflow: hidden; }
+.add-cli-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.add-cli-ico { font-size: 20px; color: var(--pri); }
+.add-cli-t { font-size: 16px; font-weight: 700; }
+.add-cli-s { font-size: 13px; color: var(--mut); }
+.add-cli-body { display: none; padding: 0 16px 16px; }
+.add-cli.open .add-cli-body { display: flex; }
+.add-cli-head .pan-card-arrow { margin-left: auto; transition: transform .2s; }
+.add-cli.open .pan-card-arrow { transform: rotate(90deg); }
+
+/* INICIO */
+#pantalla-inicio { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 18px; background: var(--bg); }
+#pantalla-inicio h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; text-align: center; }
+#pantalla-inicio p { font-size: 15px; color: var(--mut); margin-bottom: 26px; text-align: center; }
+.pan-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin-bottom: 14px; width: 100%; max-width: 420px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: border-color .15s, transform .15s; }
+.pan-card:hover { border-color: var(--pri); transform: translateY(-1px); }
+.pan-card-icon { font-size: 32px; margin-right: 14px; }
+.pan-card-name { font-size: 17px; font-weight: 700; }
+.pan-card-sub { font-size: 13px; color: var(--mut); margin-top: 2px; }
+.pan-card-arrow { font-size: 24px; color: #aaa; }
+#dash-metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.dash-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; width: 100%; }
+.dash-card-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.dash-row { display: flex; justify-content: space-between; font-size: 15px; padding: 8px 0; border-bottom: 1px solid #f0f0ec; }
+.dash-row:last-child { border-bottom: none; }
+
+.preview-mas { text-align: center; font-size: 12px; color: #999; padding: 8px 0 0; }
+
+/* Chat con IA */
+/* Asistente flotante: botón redondo y panel (pantalla completa en celular, ventana al costado en computadora) */
+.chat-fab-zona { position: fixed; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 150; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.chat-fab-zona > * { pointer-events: auto; }
+.chat-fab { width: 62px; height: 62px; border-radius: 50%; border: none; background: var(--pri); color: #fff; font-size: 27px; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.chat-fab.escuchando { background: #c0392b; animation: latido 1s infinite; }
+.chat-fab.pensando { background: #7a8f83; }
+.chat-fab-mini { width: 44px; height: 44px; margin-right: 9px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 20px; box-shadow: 0 3px 10px rgba(0,0,0,.18); cursor: pointer; }
+.voz-burbuja { max-width: min(310px, calc(100vw - 32px)); background: #fff; color: var(--txt); border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.2); padding: 11px 14px; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.voz-burbuja .voz-abrir { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--pri); }
+.chat-fab:active { transform: scale(.95); }
+.chat-flot { position: fixed; left: 0; right: 0; bottom: var(--chat-abajo, 0px); height: min(64vh, calc(100vh - var(--chat-abajo, 0px) - 70px)); min-height: 300px; z-index: 300; background: #fff; flex-direction: column; padding: 0 12px calc(10px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.22); }
+.chat-flot.grande { top: 0; bottom: 0; height: auto; border-radius: 0; }
+.chat-flot-head::before { content: ""; position: absolute; left: 50%; top: 5px; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: #ddd; }
+.chat-flot.grande .chat-flot-head::before { display: none; }
+.chat-flot-head { position: relative; display: flex; align-items: center; gap: 2px; height: 56px; flex: none; border-bottom: 1px solid var(--line); margin: 0 -12px 8px; padding: 0 6px 0 14px; }
+.chat-flot-tit { flex: 1; font-weight: 800; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-hbtn { min-width: 40px; height: 40px; border: none; background: none; border-radius: 10px; font-size: 19px; cursor: pointer; color: var(--txt); }
+.chat-hbtn:hover { background: #f0f0ec; }
+.chat-hbtn-txt { font-size: 14px; font-weight: 600; color: var(--pri); padding: 0 8px; }
+.chat-tip { flex: none; background: #fff8e1; color: #6d5400; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; line-height: 1.4; }
+.ia-gasto { background: #f6f6f2; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+.ia-gasto b { font-size: 17px; }
+.ia-opc { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+.ia-opc.sel { border-color: var(--pri); background: #f3faf5; }
+.ia-opc .ia-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #bbb; flex: none; margin-top: 2px; }
+.ia-opc.sel .ia-radio { border-color: var(--pri); background: radial-gradient(var(--pri) 45%, transparent 50%); }
+.ia-opc small { display: block; color: var(--mut); font-size: 13px; margin-top: 2px; }
+.msg-nota { align-self: flex-start; font-size: 12px; color: var(--mut); background: #f6f3ff; border-radius: 10px; padding: 5px 10px; }
+.nota-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.nota-row div { flex: 1; }
+.nota-row small { display: block; color: var(--mut); font-size: 12px; margin-top: 2px; }
+.chat-vacio-btn { margin-top: 12px; }
+@media (min-width: 900px) {
+  .chat-fab-zona { bottom: 24px; right: 24px; }
+  .chat-flot, .chat-flot.grande { inset: auto 24px 24px auto; width: 410px; height: min(660px, calc(100vh - 48px)); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .chat-flot-head::before, #chat-grande { display: none; }
+  .chat-flot-head { border-radius: 16px 16px 0 0; }
+}
+.chat-mensajes { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 10px; }
+.chat-vacio { color: var(--mut); font-size: 14px; text-align: center; margin: auto 0; line-height: 1.6; }
+.chat-vacio span { display: block; color: var(--pri); font-weight: 600; }
+.chat-vacio small { display: block; margin-top: 10px; font-size: 12px; }
+.msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; font-size: 15px; line-height: 1.4; word-wrap: break-word; }
+.msg-user { align-self: flex-end; background: var(--pri); color: #fff; border-bottom-right-radius: 4px; }
+.msg-ia { align-self: flex-start; background: #f0f0ec; color: var(--txt); border-bottom-left-radius: 4px; }
+.msg-escribiendo { color: var(--mut); font-style: italic; }
+.prop-card { align-self: flex-start; width: 92%; max-width: 460px; border: 1px solid #cfe3d6; background: #f5faf7; border-radius: 12px; padding: 6px 12px 10px; }
+.prop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e3eee7; font-size: 14px; }
+.prop-row small { display: block; color: var(--mut); font-size: 12px; }
+.prop-der { white-space: nowrap; text-align: right; }
+.prop-mala { opacity: .6; }
+.prop-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.prop-hecho { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--pri); }
+.prop-desc { color: var(--mut); }
+.chat-input { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 10px; }
+.chat-input textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; padding: 11px 12px; }
+.chat-mic { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid #d6d6d0; background: #fff; font-size: 20px; cursor: pointer; }
+.chat-mic.grabando { background: #fde8e8; border-color: #c0392b; animation: latido 1s infinite; }
+@keyframes latido { 50% { transform: scale(1.08); } }
+.chat-enviar { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; font-size: 18px; }
+
+/* INICIO por áreas */
+#pantalla-inicio { justify-content: flex-start; }
+.inicio-top { width: 100%; max-width: 760px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 8px 0 18px; }
+.inicio-top h2 { text-align: left !important; margin-bottom: 2px !important; }
+.inicio-top p { text-align: left !important; margin-bottom: 0 !important; }
+.inicio-areas { width: 100%; max-width: 760px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+.inicio-areas .pan-card { max-width: none; margin-bottom: 0; }
+.pan-card.bloq .pan-card-name::after { content: " 🔒"; font-size: 14px; }
+.pan-card.pronto { opacity: .55; border-style: dashed; }
+.chip-pronto { font-size: 11px; font-weight: 700; color: var(--mut); background: #ecece6; border-radius: 10px; padding: 3px 8px; white-space: nowrap; }
+@media (min-width: 640px) { .inicio-areas { grid-template-columns: 1fr 1fr; } }
+
+/* PIN */
+#pantalla-pin { position: fixed; inset: 0; z-index: 400; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
+.pin-box { width: 100%; max-width: 340px; text-align: center; }
+.pin-logo { font-size: 40px; margin-bottom: 6px; }
+.pin-box h2 { font-size: 24px; font-weight: 800; }
+.pin-box p { color: var(--mut); font-size: 14px; margin-top: 6px; min-height: 18px; line-height: 1.5; }
+.pin-puntos { display: flex; justify-content: center; gap: 14px; margin: 20px 0 8px; min-height: 18px; }
+.pin-puntos span { width: 16px; height: 16px; border-radius: 50%; background: #d6d6d0; }
+.pin-puntos span.lleno { background: var(--pri); }
+.pin-error { color: #c0392b; font-size: 14px; font-weight: 600; min-height: 20px; margin-bottom: 8px; }
+.pin-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pin-teclado button { height: 64px; border-radius: 16px; border: 1px solid var(--line); background: #fff; font-size: 26px; font-weight: 600; cursor: pointer; color: var(--txt); }
+.pin-teclado button:active { background: var(--pri-l); }
+.pin-teclado .pin-ok { background: var(--pri); color: #fff; font-size: 17px; border: none; }
+.pin-teclado .pin-borrar { font-size: 22px; color: var(--mut); }
+.pin-cancelar { margin-top: 18px; background: none; border: none; color: var(--mut); font-size: 15px; cursor: pointer; padding: 10px; }
+.pin-box.temblar { animation: temblar .35s; }
+@keyframes temblar { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+/* Usuarios */
+.nota { font-size: 14px; color: var(--mut); line-height: 1.5; }
+.usr-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f0f0ec; cursor: pointer; }
+.usr-card:last-child { border-bottom: none; }
+.usr-nombre { font-size: 16px; font-weight: 700; }
+.usr-areas { font-size: 13px; color: var(--mut); margin-top: 3px; line-height: 1.5; }
+.usr-inactivo { opacity: .5; }
+.area-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.area-chip { padding: 8px 12px; font-size: 14px; border: 1px solid #d6d6d0; border-radius: 24px; cursor: pointer; background: #fff; color: #555; user-select: none; }
+.area-chip.sel { background: var(--pri); color: #fff; border-color: var(--pri); }
+.tablet-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0ec; font-size: 15px; }
+
+/* Etapa 2 */
+.pantalla-cuerpo { padding: 12px 14px; max-width: 820px; margin: 0 auto; }
+@media (min-width: 900px) { .pantalla-cuerpo { padding: 24px; } }
+.pin-personas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 0 6px; }
+.persona { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.persona:active { background: var(--pri-l); border-color: var(--pri); }
+.persona-ico { font-size: 38px; line-height: 1; }
+.persona-nom { font-size: 16px; font-weight: 700; color: var(--txt); }
+.pan-card.destacada { border: 2px solid var(--pri); background: var(--pri-l); }
+.cta-chip { font-size: 13px; }
+.usr-ico { font-size: 28px; width: 36px; text-align: center; }
+.ico-chip { font-size: 20px; padding: 6px 10px; }
+.cta-perm { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0ec; font-size: 14px; }
+.seg { display: flex; border: 1px solid #d6d6d0; border-radius: 10px; overflow: hidden; flex: none; }
+.seg button { border: none; background: #fff; padding: 7px 11px; font-size: 13px; cursor: pointer; color: #555; }
+.seg button + button { border-left: 1px solid #d6d6d0; }
+.seg button.sel { background: var(--pri); color: #fff; }
+.cuadre-top { text-align: center; }
+.cuadre-lbl { font-size: 14px; color: var(--mut); }
+.cuadre-debe { font-size: 40px; font-weight: 800; color: var(--pri); margin: 4px 0 8px; }
+.cq { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.cq-ok { background: #e6f4ec; color: #1a7a4a; }
+.cq-falta { background: #fde8e8; color: #c0392b; }
+.cq-sobra { background: #e8f0fe; color: #1a56db; }
+.cq-pend { background: #f0f0ec; color: #888; }
+.hist-cuadre { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0ec; cursor: pointer; font-size: 15px; }
+.hist-cuadre:last-child { border-bottom: none; }
+#inp-nuevo-cuenta { margin-bottom: 8px; }
+
+.res-cuadre { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #e8f0fe; color: #1a56db; font-size: 15px; cursor: pointer; }
+.res-cuadre b { font-size: 17px; white-space: nowrap; }
+
+/* Computadora */
+@media (min-width: 900px) {
+  body { font-size: 16px; }
+  header { height: 66px; padding: 0 28px; }
+  header h1 { font-size: 22px; }
+  .tabs { position: sticky; top: 66px; bottom: auto; border-top: none; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+  .tab { flex-direction: row; justify-content: center; gap: 8px; padding: 15px 8px; font-size: 16px; border-top: none; border-bottom: 3px solid transparent; }
+  .tab.active { border-bottom-color: var(--pri); }
+  .tab .ti { font-size: 18px; }
+  #app-principal { padding-bottom: 0; }
+  .toast { bottom: 28px; }
+  .panel { padding: 24px; }
+  .card { padding: 22px; }
+  .reg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  select, input[type="date"], input[type="number"], input[type="text"], textarea { padding: 13px 14px; font-size: 17px; }
+  .metric-value { font-size: 28px; }
+  .res-val { font-size: 30px; }
+  table { font-size: 16px; }
+  td { padding: 13px 12px; }
+  .rango-row { grid-template-columns: 1fr 1fr auto; }
+  .rango-row .btn-dark { grid-column: auto; }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  #lista-config-clientes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #lista-config-clientes .cliente-card { margin-bottom: 0; }
+
+}
+</style>
+</head>
+<body>
+
+<!-- PANTALLA INICIO (áreas) -->
+<div id="pantalla-inicio">
+  <div class="inicio-top">
+    <div>
+      <h2>🍞 Panadería</h2>
+      <p id="inicio-saludo">Cargando...</p>
+    </div>
+    <button class="btn-sec" id="btn-salir" style="display:none;" onclick="cerrarSesion()">Salir</button>
+  </div>
+  <div id="inicio-areas" class="inicio-areas"></div>
+</div>
+
+<!-- PIN -->
+<div id="pantalla-pin" style="display:none;">
+  <div class="pin-box" id="pin-box">
+    <div class="pin-logo">🔐</div>
+    <h2 id="pin-titulo">Ingresa tu PIN</h2>
+    <p id="pin-sub"></p>
+    <div class="pin-personas" id="pin-personas" style="display:none;"></div>
+    <div class="pin-puntos" id="pin-puntos"></div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="pin-teclado" id="pin-teclado">
+      <button onclick="pinTecla('1')">1</button><button onclick="pinTecla('2')">2</button><button onclick="pinTecla('3')">3</button>
+      <button onclick="pinTecla('4')">4</button><button onclick="pinTecla('5')">5</button><button onclick="pinTecla('6')">6</button>
+      <button onclick="pinTecla('7')">7</button><button onclick="pinTecla('8')">8</button><button onclick="pinTecla('9')">9</button>
+      <button class="pin-borrar" onclick="pinBorrar()">⌫</button><button onclick="pinTecla('0')">0</button><button class="pin-ok" id="pin-ok" onclick="enviarPin()">Entrar</button>
+    </div>
+    <button class="pin-cancelar" id="pin-cambiar" style="display:none;" onclick="mostrarPersonas()">‹ Cambiar persona</button>
+    <button class="pin-cancelar" id="pin-cancelar" onclick="cancelarPin()">Cancelar</button>
+  </div>
+</div>
+
+<!-- CONFIGURACIÓN: USUARIOS Y TABLET -->
+<div id="pantalla-usuarios" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>⚙️ Configuración</h1>
+  </header>
+  <div class="pantalla-cuerpo">
+    <div class="card">
+      <div class="card-head"><span class="card-h">Usuarios</span><button class="btn-dark" onclick="abrirModalUsuario(null)">＋ Nuevo usuario</button></div>
+      <div id="lista-usuarios"><div class="loading">Cargando...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-h">Cuentas</span><button class="btn-dark" onclick="abrirModalCuenta(null)">＋ Nueva cuenta</button></div>
+      <p class="nota">Cada cliente pertenece a una cuenta. En "Usuarios" eliges qué cuentas ve cada persona.</p>
+      <div id="lista-cuentas"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-h">Tablet de la panadería</span></div>
+      <p class="nota">En la tablet se abre <b>sin PIN</b> lo que elijas aquí. <b>Configuración</b> siempre pide PIN. Si alguien entra con su PIN en la tablet, se cierra solo a los 3 minutos sin uso.</p>
+      <div id="tablet-permisos" class="usr-card" onclick="abrirPermisosTablet()" style="margin-bottom:6px;"><div><div class="usr-nombre">🔓 Qué se abre sin PIN</div><div class="usr-areas" id="tablet-permisos-res">Cargando...</div></div><span class="pan-card-arrow">›</span></div>
+      <div id="lista-tablets"></div>
+      <button class="btn-sec" id="btn-reg-tablet" style="width:100%;margin-top:10px;" onclick="registrarTabletAqui()">📱 Usar este dispositivo como tablet de la panadería</button>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-h">🤖 Asistente (IA)</span></div>
+      <div id="ia-config"><div class="loading">Cargando...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL USUARIO -->
+<div class="overlay" id="modal-usr-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-usr-title">Nuevo usuario</div>
+    <div style="margin-top:12px;">
+      <div class="form-group mu-solo-usr" style="margin-bottom:10px;"><label>Nombre *</label><input type="text" id="mu-nombre" placeholder="Ej: Papá, Mamá, Panadero"></div>
+      <div class="form-group mu-solo-usr" style="margin-bottom:10px;"><label id="mu-pin-label">PIN (4 a 6 números) *</label><input type="password" id="mu-pin" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••"></div>
+      <div class="form-group mu-solo-usr" style="margin-bottom:10px;"><label>Ícono</label><div class="area-chips" id="mu-iconos"></div></div>
+      <div class="form-group" style="margin-bottom:10px;"><label id="mu-areas-label">¿A qué áreas puede entrar?</label><div class="area-chips" id="mu-areas"></div></div>
+      <div class="form-group" style="margin-bottom:6px;"><label id="mu-cuentas-label">¿Qué cuentas ve?</label>
+        <div class="toggle-row" style="padding:4px 0;">
+          <span class="toggle-label">Todas las cuentas (también las nuevas)</span>
+          <label class="toggle"><input type="checkbox" id="mu-todas" onchange="toggleTodasCuentas()"><span class="toggle-slider"></span></label>
+        </div>
+        <div id="mu-cuentas"></div>
+      </div>
+      <div class="toggle-row mu-solo-usr">
+        <span class="toggle-label">Activo</span>
+        <label class="toggle"><input type="checkbox" id="mu-activo" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button onclick="cerrarModalUsuario()" class="btn-sec">Cancelar</button>
+      <button onclick="guardarUsuarioModal()" class="btn-dark" id="modal-usr-btn">Guardar</button>
+    </div>
+    <div id="mu-delete-row" style="display:none;margin-top:10px;">
+      <button onclick="eliminarUsuarioModal()" class="btn-danger" style="width:100%;">🗑️ Eliminar usuario</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL CUENTA -->
+<div class="overlay" id="modal-cta-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-cta-title">Nueva cuenta</div>
+    <div style="margin-top:12px;">
+      <div class="form-group" style="margin-bottom:10px;"><label>Nombre *</label><input type="text" id="mk-nombre" placeholder="Ej: Ruta de Jhonatan"></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>Descripción</label><input type="text" id="mk-desc" placeholder="Ej: Clientes que entrega Jhonatan"></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>Ícono</label><div class="area-chips" id="mk-iconos"></div></div>
+      <div class="toggle-row">
+        <span class="toggle-label">Tiene cuadre diario (alguien entrega lo cobrado)</span>
+        <label class="toggle"><input type="checkbox" id="mk-cuadre" onchange="toggleCuadreCta()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="form-group" id="mk-resp-row" style="margin-bottom:10px;"><label>¿Quién entrega?</label><input type="text" id="mk-resp" placeholder="Ej: Jhonatan"></div>
+      <div class="toggle-row" id="mk-activa-row">
+        <span class="toggle-label">Activa</span>
+        <label class="toggle"><input type="checkbox" id="mk-activa" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button onclick="cerrarModalCuenta()" class="btn-sec">Cancelar</button>
+      <button onclick="guardarCuentaModal()" class="btn-dark" id="modal-cta-btn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CUADRE DIARIO -->
+<div id="pantalla-cuadre" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="cerrarCuadre()">‹</button>
+    <h1 id="cuadre-titulo">🤝 Cuadre</h1>
+  </header>
+  <div class="pantalla-cuerpo">
+    <div class="card" style="padding:12px 16px;">
+      <div class="form-group"><label>Día</label><input type="date" id="cuadre-fecha" onchange="cargarCuadre()"></div>
+    </div>
+    <div id="cuadre-cuerpo"><div class="loading">Cargando...</div></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="pantalla-dashboard" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>📊 Dashboard General</h1>
+  </header>
+  <div style="padding:24px 14px;max-width:1100px;margin:0 auto;">
+    <!-- Filtros -->
+    <div class="card">
+      <div class="card-title">Filtros</div>
+      <div class="fecha-tabs" id="dash-ftabs">
+        <button class="ftab active" onclick="setDashPeriodo('7d',this)">7 días</button>
+        <button class="ftab" onclick="setDashPeriodo('mes',this)">Este mes</button>
+        <button class="ftab" onclick="setDashPeriodo('custom',this)">Personalizado</button>
+      </div>
+      <div id="dash-rango-custom" style="display:none;margin-bottom:10px;">
+        <div class="rango-row">
+          <div class="form-group"><label>Desde</label><input type="date" id="dash-desde"></div>
+          <div class="form-group"><label>Hasta</label><input type="date" id="dash-hasta"></div>
+          <button class="btn-dark" onclick="cargarDashboard()">Ver</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Filtrar por cliente (línea de tendencia)</label>
+        <select id="dash-cliente" onchange="cargarDashboard()">
+          <option value="">Todos los clientes</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Métricas -->
+    <div id="dash-metricas"><div class="loading">Cargando...</div></div>
+
+    <!-- Gráfico barras -->
+    <div class="card">
+      <div class="card-title">Ingresos por día — comparativa</div>
+      <div style="overflow-x:auto;">
+        <canvas id="chart-barras" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Gráfico línea -->
+    <div class="card">
+      <div class="card-title">Tendencia total <span id="dash-linea-label" style="font-weight:400;color:#888;"></span></div>
+      <div style="overflow-x:auto;">
+        <canvas id="chart-linea" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app-principal" style="display:none;">
+  <header>
+    <button id="btn-volver" class="btn-back" onclick="volverInicio()">‹</button>
+    <h1 id="header-titulo">Registro de Ventas</h1>
+    <span id="hdr-fecha"></span>
+  </header>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('registrar',this)"><span class="ti">📝</span><span>Registrar</span></button>
+    <button class="tab" onclick="showTab('registros',this)"><span class="ti">📋</span><span>Registros</span></button>
+    <button class="tab" onclick="showTab('deudas',this)"><span class="ti">💰</span><span>Deudas</span></button>
+    <button class="tab" onclick="showTab('cliente',this)"><span class="ti">👤</span><span>Cliente</span></button>
+    <button class="tab" onclick="showTab('config',this)"><span class="ti">⚙️</span><span>Config</span></button>
+  </div>
+
+  <!-- REGISTRAR -->
+  <div id="panel-registrar" class="panel active">
+   <div class="reg-cols">
+    <div class="reg-col">
+      <div class="card">
+        <div class="card-head"><span class="card-h">Resumen del día</span></div>
+        <div class="res-grid">
+          <div class="res-box res-ok"><div class="res-label">Cobrado</div><div class="res-val" id="res-cobrado">S/ 0.00</div></div>
+          <div class="res-box res-abono"><div class="res-label">Abonos</div><div class="res-val" id="res-abonos">S/ 0.00</div></div>
+          <div class="res-box res-pend"><div class="res-label">Pendiente</div><div class="res-val" id="res-pendiente">S/ 0.00</div></div>
+        </div>
+        <div id="res-cuadres"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-h">Nuevo registro</span></div>
+        <div class="form-group"><label>Cliente</label><select id="inp-cliente"><option value="">Cargando...</option></select></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Fecha</label><input type="date" id="inp-fecha"></div>
+          <div class="form-group"><label>Estado</label>
+            <select id="inp-estado">
+              <option value="Pagó">Pagó</option>
+              <option value="No Pago">No Pagó</option>
+              <option value="Abonó">Abonó</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Monto (S/.)</label><input type="number" id="inp-monto" class="monto-input" placeholder="0.00" step="0.50" min="0" inputmode="decimal"></div>
+        <div class="aviso" id="aviso-deuda">⚠️ <span id="aviso-texto"></span></div>
+        <div id="campo-descuento" style="display:none;margin-bottom:10px;">
+          <div class="form-group"><label>🏷️ Descuento del día (S/.)</label><input type="number" id="inp-descuento" placeholder="0.00" step="0.50" min="0" value="0"></div>
+        </div>
+        <button class="btn-save" id="btn-guardar" onclick="guardar()">＋ Guardar registro</button>
+      </div>
+    </div>
+    <div class="reg-col">
+      <div class="card">
+        <div class="card-head"><span class="card-h">Registros del día</span><a class="link-verde" onclick="verTodos()">Ver todos →</a></div>
+        <div id="preview-body"><div class="loading">Cargando...</div></div>
+        <div id="preview-total" class="total-row" style="display:none;"><span style="color:#777;">Total cobrado</span><strong id="preview-total-val"></strong></div>
+      </div>
+      <div class="card add-cli" id="add-cli-card">
+        <div class="add-cli-head" onclick="toggleAddCliente()">
+          <span class="add-cli-ico">👤＋</span>
+          <div><div class="add-cli-t">Agregar cliente</div><div class="add-cli-s">Registra un nuevo cliente cuando lo necesites.</div></div>
+          <span class="pan-card-arrow">›</span>
+        </div>
+        <div class="add-row add-cli-body">
+          <select id="inp-nuevo-cuenta" style="display:none;"></select>
+          <input type="text" id="inp-nuevo-cliente" placeholder="Nombre del cliente">
+          <button class="btn-sec" onclick="nuevoClienteRapido()">+ Agregar</button>
+        </div>
+      </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- REGISTROS -->
+  <div id="panel-registros" class="panel">
+    <div class="card">
+      <div class="card-title">Período</div>
+      <div class="fecha-tabs">
+        <button class="ftab active" id="rtab-hoy" onclick="setPeriodo('hoy',this)">Hoy</button>
+        <button class="ftab" onclick="setPeriodo('ayer',this)">Ayer</button>
+        <button class="ftab" onclick="setPeriodo('7d',this)">7 días</button>
+        <button class="ftab" onclick="setPeriodo('mes',this)">Este mes</button>
+        <button class="ftab" onclick="setPeriodo('custom',this)">Personalizado</button>
+      </div>
+      <div id="rango-custom" style="display:none;">
+        <div class="rango-row">
+          <div class="form-group"><label>Desde</label><input type="date" id="rango-desde"></div>
+          <div class="form-group"><label>Hasta</label><input type="date" id="rango-hasta"></div>
+          <button class="btn-dark" onclick="cargarRango()">Ver</button>
+        </div>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Total cobrado</div><div class="metric-value success" id="r-total">—</div></div>
+      <div class="metric"><div class="metric-label">Registros</div><div class="metric-value" id="r-count">—</div></div>
+      <div class="metric"><div class="metric-label">No pagaron</div><div class="metric-value danger" id="r-nopago">—</div></div>
+      <div class="metric"><div class="metric-label">Abonos</div><div class="metric-value warning" id="r-abono">—</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="r-periodo-label">Hoy</div>
+      <div style="margin-bottom:10px;"><select id="filtro-cliente-reg" onchange="aplicarFiltroCliente()"><option value="">Todos los clientes</option></select></div>
+      <div id="tabla-registros"><div class="loading">Cargando...</div></div>
+    </div>
+  </div>
+
+  <!-- DEUDAS -->
+  <div id="panel-deudas" class="panel">
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Deuda total</div><div class="metric-value danger" id="met-deuda-total">—</div></div>
+      <div class="metric"><div class="metric-label">Con deuda</div><div class="metric-value" id="met-deuda-cnt">—</div></div>
+    </div>
+    <div class="card"><div class="card-title">Por cliente</div><div id="lista-deudas"><div class="loading">Cargando...</div></div></div>
+  </div>
+
+  <!-- CLIENTE -->
+  <div id="panel-cliente" class="panel">
+    <div class="card">
+      <div class="card-title">Buscar cliente</div>
+      <div class="add-row" style="margin-bottom:12px;">
+        <select id="sel-hist-cliente"><option value="">Seleccionar cliente...</option></select>
+        <button class="btn-dark" onclick="cargarHistorial()">Ver</button>
+      </div>
+      <div class="fecha-tabs">
+        <button class="ftab active" id="hftab-todo" onclick="setHistPeriodo('todo',this)">Todo</button>
+        <button class="ftab" onclick="setHistPeriodo('hoy',this)">Hoy</button>
+        <button class="ftab" onclick="setHistPeriodo('ayer',this)">Ayer</button>
+        <button class="ftab" onclick="setHistPeriodo('7d',this)">7 días</button>
+        <button class="ftab" onclick="setHistPeriodo('mes',this)">Este mes</button>
+        <button class="ftab" onclick="setHistPeriodo('custom',this)">Personalizado</button>
+      </div>
+      <div id="hist-rango-custom" style="display:none;margin-top:10px;">
+        <div class="rango-row">
+          <div class="form-group"><label>Desde</label><input type="date" id="hist-desde"></div>
+          <div class="form-group"><label>Hasta</label><input type="date" id="hist-hasta"></div>
+          <button class="btn-dark" onclick="cargarHistorial()">Ver</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cuenta semanal</div>
+      <div class="form-group"><label>Semana (selecciona el lunes)</label><input type="date" id="inp-lunes"></div>
+      <button class="btn-dark" style="width:100%;margin-top:10px;" onclick="generarCuenta()">Generar cuenta</button>
+    </div>
+    <div id="hist-resultado"></div>
+    <div id="cuenta-resultado"></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="panel-config" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span style="font-size:15px;font-weight:600;">Clientes</span>
+      <button class="btn-dark" onclick="abrirModalCliente(null)">+ Nuevo cliente</button>
+    </div>
+    <div id="lista-config-clientes"><div class="loading">Cargando...</div></div>
+  </div>
+
+</div>
+
+<!-- MODAL EDITAR REGISTRO -->
+<div class="overlay" id="modal-reg-overlay">
+  <div class="modal">
+    <div class="modal-title">Editar registro</div>
+    <div class="modal-sub" id="modal-reg-info"></div>
+    <div class="form-group" style="margin-bottom:10px;"><label>Monto (S/.)</label><input type="number" id="modal-reg-monto" step="0.50" min="0"></div>
+    <div class="form-group"><label>Estado</label>
+      <select id="modal-reg-estado"><option value="Pagó">Pagó</option><option value="No Pago">No Pagó</option><option value="Abonó">Abonó</option></select>
+    </div>
+    <div class="modal-btns">
+      <button onclick="cerrarModalReg()" class="btn-sec">Cancelar</button>
+      <button onclick="guardarEdicionReg()" class="btn-dark" id="modal-reg-btn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTE CONFIG -->
+<div class="overlay" id="modal-cli-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-cli-title">Nuevo cliente</div>
+    <div style="margin-top:12px;">
+      <div class="form-group" style="margin-bottom:10px;"><label>Nombre completo</label><input type="text" id="mc-completo" placeholder="Ej: Carmen Rojas Díaz" oninput="autoNombreCorto()"></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>Nombre que se ve en registros *</label><input type="text" id="mc-nombre" placeholder="Ej: Carmen R." oninput="mcNombreTocado=true"></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>Teléfono</label><input type="text" id="mc-telefono" placeholder="Ej: 51987654321"></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>Tipo de cliente</label>
+        <select id="mc-tipo"><option value="Diario">Diario</option><option value="Semanal">Semanal</option><option value="Otro">Otro</option><option value="Trabajador">Trabajador (adelantos, no entra al cuadre)</option></select>
+      </div>
+      <div class="form-group" id="mc-cuenta-row" style="margin-bottom:10px;"><label>¿De quién es?</label><select id="mc-cuenta"></select></div>
+      <div class="toggle-row" style="margin-bottom:6px;">
+        <span class="toggle-label">¿Tiene descuento?</span>
+        <label class="toggle"><input type="checkbox" id="mc-descuento" onchange="toggleDiasDesc()"><span class="toggle-slider"></span></label>
+      </div>
+      <div id="mc-dias-container" style="display:none;margin-bottom:10px;">
+        <div class="form-group"><label>Días con descuento</label>
+          <div class="dias-check">
+            <span class="dia-btn" data-dia="Lun" onclick="toggleDia(this)">Lun</span>
+            <span class="dia-btn" data-dia="Mar" onclick="toggleDia(this)">Mar</span>
+            <span class="dia-btn" data-dia="Mié" onclick="toggleDia(this)">Mié</span>
+            <span class="dia-btn" data-dia="Jue" onclick="toggleDia(this)">Jue</span>
+            <span class="dia-btn" data-dia="Vie" onclick="toggleDia(this)">Vie</span>
+            <span class="dia-btn" data-dia="Sáb" onclick="toggleDia(this)">Sáb</span>
+            <span class="dia-btn" data-dia="Dom" onclick="toggleDia(this)">Dom</span>
+            <span class="dia-btn sel" data-dia="Todos" onclick="toggleTodos(this)">Todos</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:4px;"><label>Notas</label><textarea id="mc-notas" placeholder="Observaciones..."></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button onclick="cerrarModalCli()" class="btn-sec">Cancelar</button>
+      <button onclick="guardarClienteConfig()" class="btn-dark" id="modal-cli-btn">Guardar</button>
+    </div>
+    <div id="mc-delete-row" style="display:none;margin-top:10px;">
+      <button onclick="confirmarEliminarCliente()" class="btn-danger" style="width:100%;">🗑️ Eliminar cliente</button>
+    </div>
+    <div id="mc-mover-row" style="display:none;margin-top:8px;">
+      <button onclick="confirmarMoverCliente()" style="width:100%;background:#e8f0fe;color:#1a56db;border:none;border-radius:8px;padding:10px;font-size:13px;cursor:pointer;">↔️ Mover a otra panadería</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ASISTENTE FLOTANTE (en todas las pantallas) -->
+<div id="chat-fab-zona" class="chat-fab-zona" style="display:none;">
+  <div id="voz-burbuja" class="voz-burbuja" style="display:none;" onclick="tocarBurbuja()"></div>
+  <button id="chat-fab-chat" class="chat-fab-mini" style="display:none;" onclick="abrirChat()" aria-label="Abrir el chat" title="Abrir el chat">💬</button>
+  <button id="chat-fab" class="chat-fab" onclick="tocarFab()" aria-label="Abrir asistente">💬</button>
+</div>
+<div id="chat-flot" class="chat-flot" style="display:none;">
+  <div class="chat-flot-head">
+    <button class="chat-hbtn" id="chat-volver" style="display:none;" onclick="volverAlChat()" title="Volver al chat">‹</button>
+    <span class="chat-flot-tit" id="chat-flot-tit">🤖 Asistente</span>
+    <button class="chat-hbtn" id="chat-voz" onclick="toggleVoz()" title="Leer las respuestas en voz alta">🔇</button>
+    <button class="chat-hbtn" onclick="verNotasIA()" title="Lo que aprendió">🧠</button>
+    <button class="chat-hbtn chat-hbtn-txt" onclick="limpiarChat()" title="Empezar un chat nuevo">Nuevo</button>
+    <button class="chat-hbtn" id="chat-grande" onclick="toggleChatGrande()" title="Agrandar">⤢</button>
+    <button class="chat-hbtn" onclick="cerrarChat()" title="Cerrar (la conversación se guarda)">✕</button>
+  </div>
+  <div id="chat-mensajes" class="chat-mensajes"></div>
+  <div id="chat-notas" class="chat-mensajes" style="display:none;"></div>
+  <div class="chat-tip" id="chat-tip" style="display:none;"></div>
+  <div class="chat-input" id="chat-input">
+    <button class="chat-mic" id="chat-mic" onclick="dictar()" title="Dictar">🎤</button>
+    <textarea id="chat-texto" rows="1" placeholder="Escribe o toca 🎤 y habla"></textarea>
+    <button class="btn-dark chat-enviar" id="chat-enviar" onclick="enviarChat()">➤</button>
+  </div>
+</div>
+
+<script>
+var panActual = null;
+var todosClientes = [];
+var configClientes = [];
+var registrosPreview = [];
+var regsCargados = [];
+var periodoActual = { desde: null, hasta: null };
+var histPeriodo = { desde: null, hasta: null };
+var editRegFila = null;
+var editCliData = null;
+
+// ---- UTILS ----
+function hoyISO() { var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function pad(n) { return String(n).padStart(2,'0'); }
+function sumarDias(iso,n) { var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function fmtFecha(iso) { if(!iso) return ''; var p=iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function sol(n) { return 'S/. '+parseFloat(n).toFixed(2); }
+function toast(msg) { var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2500); }
+function badge(e) { var cls=e==='Pagó'?'badge-pago':e==='No Pago'?'badge-nopago':'badge-abono'; return '<span class="badge '+cls+'">'+e+'</span>'; }
+function diaSemana(iso) { return ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(iso+'T12:00:00').getDay()]; }
+function lunesActual() { var h=new Date(),d=h.getDay(),diff=d===0?-6:1-d; h.setDate(h.getDate()+diff); return h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate()); }
+function nombrePan(id) { if(id==='*') return '💵 Ventas'; var c=cuentaInfo(id); return c?c.nombre:id; }
+
+// ---- SEGURIDAD: PIN, áreas, cuentas y tablet ----
+var AUTH = { s: null, t: null };          // s: sesión de la persona, t: tablet
+var ESTADO = { configurado: false, usuario: null, tablet: false, areas: [], areasTablet: [], cuentas: [], personas: [] };
+function lsLeer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsPoner(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsQuitar(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+// Igual que google.script.run, pero manda la sesión y maneja "sesión vencida"
+function gs(){
+  var ok=null, fail=null, base={
+    withSuccessHandler:function(f){ ok=f; return px; },
+    withFailureHandler:function(f){ fail=f; return px; }
+  };
+  var px=new Proxy(base,{ get:function(t,k){
+    if(k in t) return t[k];
+    return function(){
+      var args=[{ s:AUTH.s, t:AUTH.t }].concat([].slice.call(arguments));
+      if(window.PANADERIA_API){ apiLlamar(k,args,ok,function(e){ errorServidor(e,fail); }); return; }
+      var r=google.script['run'].withFailureHandler(function(e){ errorServidor(e,fail); });
+      if(ok) r=r.withSuccessHandler(ok);
+      return r[k].apply(r,args);
+    };
+  }});
+  return px;
+}
+// App con dirección propia: llama al servidor de Apps Script por internet (doPost)
+function apiLlamar(fn,args,ok,fail){
+  fetch(window.PANADERIA_API,{ method:'POST', redirect:'follow',
+    headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({fn:fn,args:args}) })
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      // fuera de la promesa, para que un error de la pantalla no se confunda con "sin conexión"
+      setTimeout(function(){
+        if(res&&res.ok){ if(ok) ok(res.data===undefined?null:res.data); }
+        else fail(new Error((res&&res.error)||'Error del servidor'));
+      },0);
+    },function(){ setTimeout(function(){ fail(new Error('Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.')); },0); });
+}
+function errorServidor(e,fail){
+  var m=(e&&e.message)||String(e);
+  if(m.indexOf('SESION:')!==-1){ var txt=m.replace(/^.*SESION:\s*/,''); sesionVencida(txt); e=new Error(txt); }
+  else if(m.indexOf('PERMISO:')!==-1){ e=new Error(m.replace(/^.*PERMISO:\s*/,'')); }
+  if(fail) fail(e); else toast('❌ '+e.message);
+}
+
+function puede(area){
+  var u=ESTADO.usuario;
+  return !!((u&&u.areas.indexOf(area)!==-1)||(ESTADO.tablet&&ESTADO.areasTablet.indexOf(area)!==-1));
+}
+function infoArea(id){ return ESTADO.areas.filter(function(a){return a.id===id;})[0]||{id:id,nombre:id,icono:'',listo:false}; }
+function cuentaInfo(id){ return (ESTADO.cuentas||[]).filter(function(c){return c.id===id;})[0]||null; }
+function cuentasEditables(){ return (ESTADO.cuentas||[]).filter(function(c){return c.modo==='editar';}); }
+function puedeEditarCuenta(id){ if(id==='*') return cuentasEditables().length>0; var c=cuentaInfo(id); return !!(c&&c.modo==='editar'); }
+
+function refrescarEstado(cb){
+  gs().withSuccessHandler(function(e){ ESTADO=e; actualizarFab(); if(cb) cb(); })
+    .withFailureHandler(function(){ if(cb) cb(); }).estadoAuth();
+}
+
+function iniciarAuth(){
+  AUTH.t=lsLeer('pan_t'); AUTH.s=AUTH.t?null:lsLeer('pan_s');
+  if(AUTH.t) lsQuitar('pan_s');
+  document.getElementById('inicio-saludo').textContent='Cargando...';
+  gs().withSuccessHandler(function(e){
+    ESTADO=e;
+    if(!e.usuario&&AUTH.s){ AUTH.s=null; lsQuitar('pan_s'); }
+    if(!e.tablet&&AUTH.t){ AUTH.t=null; lsQuitar('pan_t'); }
+    if(!e.configurado){ mostrarSinConfigurar(); return; }
+    if(e.usuario||e.tablet) volverInicio(); else pedirPin(null,false,'');
+  }).withFailureHandler(function(err){
+    document.getElementById('inicio-saludo').innerHTML='No se pudo conectar. <a href="#" onclick="iniciarAuth();return false;">Reintentar</a>';
+  }).estadoAuth();
+}
+
+function mostrarSinConfigurar(){
+  pedirPin(null,false,'');
+  document.getElementById('pin-titulo').textContent='Falta crear el PIN del dueño';
+  document.getElementById('pin-sub').innerHTML='Abre la hoja de Google y usa el menú <b>🔐 Panadería → Crear o restablecer PIN del dueño</b>. Luego recarga esta página.';
+  ['pin-teclado','pin-puntos','pin-personas','pin-cambiar'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+}
+
+// ---- Entrada: tarjetas de personas (celular) y teclado del PIN ----
+var pinBuf='', pinDespues=null, pinEnviando=false, personaSel=null, pinSub='';
+function pedirPin(despues,cancelable,sub){
+  pinBuf=''; pinDespues=despues||null; personaSel=null;
+  pinSub=sub||(ESTADO.tablet?'Esta parte pide PIN.':'');
+  document.getElementById('pin-cancelar').style.display=cancelable?'':'none';
+  document.getElementById('pantalla-pin').style.display='flex';
+  // En la tablet se pone el PIN directo; en celulares primero se elige la persona
+  if(!ESTADO.tablet&&(ESTADO.personas||[]).length) mostrarPersonas(); else mostrarTeclado();
+}
+function mostrarPersonas(){
+  personaSel=null; pinBuf='';
+  document.getElementById('pin-titulo').textContent='¿Quién eres?';
+  document.getElementById('pin-sub').textContent=pinSub;
+  document.getElementById('pin-error').textContent='';
+  document.getElementById('pin-teclado').style.display='none';
+  document.getElementById('pin-puntos').style.display='none';
+  document.getElementById('pin-cambiar').style.display='none';
+  var cont=document.getElementById('pin-personas');
+  cont.innerHTML=(ESTADO.personas||[]).map(function(p,i){
+    return '<button class="persona" onclick="elegirPersona('+i+')"><span class="persona-ico">'+esc(p.icono||'🙂')+'</span><span class="persona-nom">'+esc(p.nombre)+'</span></button>';
+  }).join('');
+  cont.style.display='';
+}
+function elegirPersona(i){ personaSel=ESTADO.personas[i]; mostrarTeclado(); }
+function mostrarTeclado(){
+  pinBuf='';
+  document.getElementById('pin-titulo').textContent=personaSel?(personaSel.icono+' Hola, '+personaSel.nombre):'Ingresa tu PIN';
+  document.getElementById('pin-sub').textContent=personaSel?'Escribe tu PIN':pinSub;
+  document.getElementById('pin-error').textContent='';
+  document.getElementById('pin-personas').style.display='none';
+  document.getElementById('pin-teclado').style.display='';
+  document.getElementById('pin-puntos').style.display='';
+  document.getElementById('pin-cambiar').style.display=personaSel?'':'none';
+  pintarPuntos();
+}
+function pinVisible(){ return document.getElementById('pantalla-pin').style.display!=='none'; }
+function tecladoVisible(){ return pinVisible()&&document.getElementById('pin-teclado').style.display!=='none'; }
+function pintarPuntos(){
+  var n=Math.max(4,pinBuf.length), h='';
+  for(var i=0;i<n;i++) h+='<span class="'+(i<pinBuf.length?'lleno':'')+'"></span>';
+  document.getElementById('pin-puntos').innerHTML=h;
+}
+function pinTecla(d){
+  if(pinEnviando||pinBuf.length>=6) return;
+  pinBuf+=d; document.getElementById('pin-error').textContent=''; pintarPuntos();
+  if(pinBuf.length===6) enviarPin();
+}
+function pinBorrar(){ if(pinEnviando) return; pinBuf=pinBuf.slice(0,-1); pintarPuntos(); }
+function cancelarPin(){ document.getElementById('pantalla-pin').style.display='none'; pinBuf=''; pinDespues=null; personaSel=null; }
+function enviarPin(){
+  if(pinEnviando) return;
+  if(pinBuf.length<4){ document.getElementById('pin-error').textContent='El PIN tiene de 4 a 6 números'; return; }
+  pinEnviando=true;
+  var btn=document.getElementById('pin-ok'); btn.textContent='...';
+  gs().withSuccessHandler(function(r){
+    AUTH.s=r.token; ESTADO.usuario=r.usuario;
+    if(!ESTADO.tablet) lsPoner('pan_s',r.token);
+    var luego=pinDespues;
+    marcarActividad();
+    // Trae las cuentas que puede ver esta persona y recién sigue
+    refrescarEstado(function(){
+      pinEnviando=false; btn.textContent='Entrar';
+      cancelarPin();
+      if(luego) luego(); else volverInicio();
+    });
+  }).withFailureHandler(function(e){
+    pinEnviando=false; btn.textContent='Entrar';
+    pinBuf=''; pintarPuntos();
+    document.getElementById('pin-error').textContent=e.message||'PIN incorrecto';
+    var box=document.getElementById('pin-box'); box.classList.remove('temblar'); void box.offsetWidth; box.classList.add('temblar');
+  }).entrarConPin(pinBuf, !!AUTH.t, personaSel?personaSel.id:null);
+}
+
+function sesionVencida(msg){
+  AUTH.s=null; lsQuitar('pan_s'); ESTADO.usuario=null; ESTADO.cuentas=[];
+  actualizarFab();
+  if(pinVisible()) return;
+  if(ESTADO.tablet){ volverInicio(); pedirPin(null,true,msg); }
+  else pedirPin(null,false,msg);
+}
+
+function cerrarSesion(){
+  if(AUTH.s) gs().withFailureHandler(function(){}).salir();
+  AUTH.s=null; lsQuitar('pan_s'); ESTADO.usuario=null; ESTADO.cuentas=[];
+  actualizarFab();
+  if(ESTADO.tablet) volverInicio(); else pedirPin(null,false,'');
+}
+
+// En la tablet: a los 3 minutos sin tocar nada, se cierra la sesión de la persona
+var ultimaActividad=Date.now();
+function marcarActividad(){ ultimaActividad=Date.now(); }
+['click','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,marcarActividad,true); });
+setInterval(function(){
+  if(ESTADO.tablet&&AUTH.s&&Date.now()-ultimaActividad>180000){ cerrarSesion(); toast('🔒 Se cerró la sesión por inactividad'); }
+},15000);
+
+// ---- Inicio por áreas y cuentas ----
+function irArea(area,accion){
+  var info=infoArea(area);
+  if(puede(area)){
+    if(!info.listo){ toast('🛠️ '+info.nombre+': lo armamos en las siguientes etapas'); return; }
+    accion(); return;
+  }
+  if(ESTADO.usuario&&!ESTADO.tablet){ toast('No tienes acceso a '+info.nombre); return; }
+  pedirPin(function(){
+    if(puede(area)) irArea(area,accion);
+    else { volverInicio(); toast('No tienes acceso a '+info.nombre); }
+  },true,info.icono+' '+info.nombre+' pide PIN');
+}
+function areaVentas(){ return puede('ventas')||!puede('clientes')?'ventas':'clientes'; }
+function irVentas(panId){
+  irArea(areaVentas(),function(){
+    if(panId==='*'?!(ESTADO.cuentas||[]).length:!cuentaInfo(panId)){ volverInicio(); toast('No tienes acceso a esas cuentas'); return; }
+    entrarPanaderia(panId);
+  });
+}
+function irCuadre(id){
+  irArea(areaVentas(),function(){
+    if(!cuentaInfo(id)){ volverInicio(); toast('No tienes acceso a esa cuenta'); return; }
+    abrirCuadre(id);
+  });
+}
+
+function tarjetaArea(icono,nombre,sub,onclick,clase,extra){
+  return '<div class="pan-card '+(clase||'')+'" onclick="'+onclick+'">'+
+    '<div style="display:flex;align-items:center;"><span class="pan-card-icon">'+esc(icono)+'</span>'+
+    '<div><div class="pan-card-name">'+esc(nombre)+'</div><div class="pan-card-sub">'+esc(sub)+'</div></div></div>'+
+    (extra||'<span class="pan-card-arrow">›</span>')+'</div>';
+}
+
+function renderInicio(){
+  var u=ESTADO.usuario, h='';
+  document.getElementById('inicio-saludo').textContent=
+    (ESTADO.tablet?'📱 '+(ESTADO.tabletNombre||'Tablet de la panadería')+(u?' · '+u.nombre:''):(u?'Hola, '+u.nombre:''));
+  document.getElementById('btn-salir').style.display=u?'':'none';
+  var ver=function(a){ return ESTADO.tablet||puede(a); };
+  var cls=function(a){ return puede(a)?'':'bloq'; };
+  var conVentas=puede('ventas')||puede('clientes');
+  if((u||ESTADO.tablet)&&conVentas&&(ESTADO.cuentas||[]).length){
+    var soloVer=!cuentasEditables().length;
+    h+=tarjetaArea('💵','Ventas',soloVer?'Registros y deudas (solo ver)':'Registrar, registros, deudas y clientes',"irVentas('*')",'destacada');
+  } else if(ESTADO.tablet&&!u){
+    h+=tarjetaArea('💵','Ventas','Registrar, registros, deudas y clientes',"irVentas('*')",'bloq');
+  }
+  if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
+  ESTADO.areas.forEach(function(a){
+    if(a.listo||!ver(a.id)) return;
+    h+=tarjetaArea(a.icono,a.nombre,'Próximamente',"irArea('"+a.id+"',function(){})",'pronto '+cls(a.id),'<span class="chip-pronto">Pronto</span>');
+  });
+  if(ver('config')) h+=tarjetaArea('⚙️','Configuración','Usuarios, cuentas y tablet',"irArea('config',abrirUsuarios)",cls('config'));
+  if(!h) h='<div class="empty">No tienes áreas asignadas.<small>Pide al dueño que te dé acceso.</small></div>';
+  document.getElementById('inicio-areas').innerHTML=h;
+}
+
+// Pestañas que ve cada área dentro de una cuenta
+var TAB_AREAS={ registrar:['ventas'], registros:['ventas','clientes'], deudas:['ventas','clientes'], cliente:['ventas','clientes'], config:['clientes'] };
+var TAB_EDITAN={ registrar:true, config:true };
+function aplicarPermisosTabs(){
+  var primera=null, edita=puedeEditarCuenta(panActual);
+  document.getElementById('app-principal').classList.toggle('modo-todas',panActual==='*');
+  document.querySelectorAll('.tab').forEach(function(t){
+    var m=(t.getAttribute('onclick')||'').match(/showTab\('(\w+)'/), nombre=m&&m[1];
+    var ok=!nombre||((!TAB_AREAS[nombre]||TAB_AREAS[nombre].some(puede))&&(edita||!TAB_EDITAN[nombre]));
+    t.style.display=ok?'':'none';
+    if(ok&&!primera) primera={nombre:nombre,btn:t};
+  });
+  var activa=document.querySelector('.tab.active');
+  if((!activa||activa.style.display==='none')&&primera) showTab(primera.nombre,primera.btn);
+  // Agregar cliente: en "Registrar venta" se elige en qué cuenta
+  var selC=document.getElementById('inp-nuevo-cuenta');
+  if(panActual==='*'){
+    selC.innerHTML=cuentasEditables().map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.nombre)+'</option>';}).join('');
+    selC.style.display=cuentasEditables().length>1?'':'none';
+  } else selC.style.display='none';
+}
+
+// Cliente elegido en Registrar: {pan, nombre}. En "Registrar venta" el valor es "cuenta|nombre".
+function partirClave(v){
+  v=v||'';
+  if(panActual!=='*') return {pan:panActual,nombre:v};
+  var i=v.indexOf('|');
+  return i<0?{pan:'',nombre:''}:{pan:v.slice(0,i),nombre:v.slice(i+1)};
+}
+function claveCli(pan,nombre){ return panActual==='*'?pan+'|'+nombre:nombre; }
+function clienteSel(){ return partirClave(document.getElementById('inp-cliente').value); }
+function poblarSelectTodas(lista,id,val){
+  var sel=document.getElementById(id||'inp-cliente');
+  var h='<option value="">Seleccionar cliente...</option>';
+  (ESTADO.cuentas||[]).forEach(function(c){
+    var deCuenta=lista.filter(function(x){return x.pan===c.id;}).sort(function(a,b){return a.nombre.localeCompare(b.nombre);});
+    if(!deCuenta.length) return;
+    h+='<optgroup label="'+esc(c.icono+' '+c.nombre)+'">'+deCuenta.map(function(x){
+      var v=x.pan+'|'+x.nombre;
+      return '<option value="'+esc(v)+'"'+(v===val?' selected':'')+'>'+esc(x.nombre)+'</option>';
+    }).join('')+'</optgroup>';
+  });
+  sel.innerHTML=h;
+}
+function chipCuenta(pan){
+  if(panActual!=='*'||(ESTADO.cuentas||[]).length<2) return '';
+  var c=cuentaInfo(pan); return c?' <span class="cta-chip">'+esc(c.icono)+'</span>':'';
+}
+
+// ---- Configuración: usuarios, cuentas y tablet ----
+var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
+var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
+var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
+function ocultarPantallas(){
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  actualizarFab();
+}
+function abrirUsuarios(){
+  ocultarPantallas();
+  document.getElementById('pantalla-usuarios').style.display='block';
+  document.getElementById('btn-reg-tablet').style.display=ESTADO.tablet?'none':'';
+  cargarUsuarios();
+  cargarConfigIA();
+}
+function resumenCuentas(m){
+  if(m['*']) return 'Todas las cuentas';
+  var ids=Object.keys(m);
+  if(!ids.length) return 'Ninguna cuenta';
+  return ids.map(function(id){ var c=cuentasLista.filter(function(x){return x.id===id;})[0]; return (c?c.nombre:id)+(m[id]==='ver'?' (solo ver)':''); }).join(' · ');
+}
+function cargarUsuarios(){
+  document.getElementById('lista-usuarios').innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(r){
+    usuariosLista=r.usuarios; cuentasLista=r.cuentas; permTablet=r.permisosTablet||{areas:[],cuentas:{}};
+    document.getElementById('tablet-permisos-res').textContent=
+      ((permTablet.areas||[]).map(function(a){ var x=infoArea(a); return x.icono+' '+x.nombre; }).join(' · ')||'Nada (todo pide PIN)')+'  ·  🗂️ '+resumenCuentas(permTablet.cuentas||{});
+    var h='';
+    r.usuarios.forEach(function(u,i){
+      var nombres=u.areas.map(function(a){ var x=infoArea(a); return x.icono+' '+x.nombre; }).join(' · ')||'Sin áreas';
+      h+='<div class="usr-card '+(u.activo?'':'usr-inactivo')+'" onclick="abrirModalUsuario('+i+')">'+
+        '<div style="display:flex;gap:12px;align-items:center;"><span class="usr-ico">'+esc(u.icono||'🙂')+'</span><div><div class="usr-nombre">'+esc(u.nombre)+(u.activo?'':' (inactivo)')+(ESTADO.usuario&&ESTADO.usuario.id===u.id?' · tú':'')+'</div>'+
+        '<div class="usr-areas">'+esc(nombres)+'</div><div class="usr-areas">🗂️ '+esc(resumenCuentas(u.cuentas||{}))+'</div></div></div><span class="pan-card-arrow">›</span></div>';
+    });
+    document.getElementById('lista-usuarios').innerHTML=h||'<div class="empty">Sin usuarios</div>';
+    var hc='';
+    r.cuentas.forEach(function(c,i){
+      hc+='<div class="usr-card '+(c.activa?'':'usr-inactivo')+'" onclick="abrirModalCuenta('+i+')">'+
+        '<div style="display:flex;gap:12px;align-items:center;"><span class="usr-ico">'+esc(c.icono)+'</span><div><div class="usr-nombre">'+esc(c.nombre)+(c.activa?'':' (desactivada)')+'</div>'+
+        '<div class="usr-areas">'+esc(c.descripcion||'')+(c.cuadre?' · 🤝 Cuadre: '+esc(c.responsable):'')+'</div></div></div><span class="pan-card-arrow">›</span></div>';
+    });
+    document.getElementById('lista-cuentas').innerHTML=hc;
+    var t='';
+    r.tablets.forEach(function(tb){
+      t+='<div class="tablet-row"><span>📱 '+esc(tb.nombre)+' <small style="color:#999;">desde '+esc(tb.desde)+'</small></span>'+
+        '<button class="btn-danger" onclick="quitarTabletUI(\''+tb.id+'\')">Quitar</button></div>';
+    });
+    document.getElementById('lista-tablets').innerHTML=t||'<div class="nota" style="margin-top:8px;">Todavía no hay tablet registrada.</div>';
+  }).withFailureHandler(function(e){
+    document.getElementById('lista-usuarios').innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>';
+  }).listarUsuarios();
+}
+function chipsIcono(contId,lista,actual){
+  document.getElementById(contId).innerHTML=lista.map(function(ic){
+    return '<span class="area-chip ico-chip'+(ic===actual?' sel':'')+'" data-ico="'+ic+'" onclick="elegirIcono(\''+contId+'\',this)">'+ic+'</span>';
+  }).join('');
+}
+function elegirIcono(contId,el){ document.querySelectorAll('#'+contId+' .area-chip').forEach(function(c){c.classList.remove('sel');}); el.classList.add('sel'); }
+function iconoElegido(contId,def){ var s=document.querySelector('#'+contId+' .area-chip.sel'); return s?s.getAttribute('data-ico'):def; }
+
+var permTablet={areas:[],cuentas:{}}, editTablet=false;
+function modoModalUsuario(tablet){
+  editTablet=!!tablet;
+  document.querySelectorAll('.mu-solo-usr').forEach(function(el){ el.style.display=tablet?'none':''; });
+  document.getElementById('mu-areas-label').textContent=tablet?'¿Qué se abre sin PIN en la tablet?':'¿A qué áreas puede entrar?';
+  document.getElementById('mu-cuentas-label').textContent=tablet?'¿Qué cuentas se ven sin PIN?':'¿Qué cuentas ve?';
+}
+// Permisos de la tablet: mismo formulario que un usuario, sin nombre ni PIN, y sin Configuración
+function abrirPermisosTablet(){
+  modoModalUsuario(true); editUsr=null;
+  document.getElementById('modal-usr-title').textContent='📱 Tablet: qué se abre sin PIN';
+  var sel=permTablet.areas||[];
+  document.getElementById('mu-areas').innerHTML=ESTADO.areas.filter(function(a){return a.id!=='config';}).map(function(a){
+    return '<span class="area-chip'+(sel.indexOf(a.id)!==-1?' sel':'')+'" data-area="'+a.id+'" onclick="this.classList.toggle(\'sel\')">'+a.icono+' '+esc(a.nombre)+(a.listo?'':' (pronto)')+'</span>';
+  }).join('');
+  var m=permTablet.cuentas||{};
+  document.getElementById('mu-todas').checked=!!m['*'];
+  document.getElementById('mu-cuentas').innerHTML=cuentasLista.filter(function(c){return c.activa;}).map(function(c){
+    var v=m[c.id]||'';
+    return '<div class="cta-perm" data-cta="'+esc(c.id)+'"><span>'+esc(c.icono+' '+c.nombre)+'</span><div class="seg">'+
+      ['','ver','editar'].map(function(op){ return '<button type="button" class="'+(op===v?'sel':'')+'" data-v="'+op+'" onclick="elegirSeg(this)">'+(op===''?'No':op==='ver'?'Ver':'Editar')+'</button>'; }).join('')+
+      '</div></div>';
+  }).join('');
+  toggleTodasCuentas();
+  document.getElementById('mu-delete-row').style.display='none';
+  document.getElementById('modal-usr-overlay').classList.add('open');
+}
+function abrirModalUsuario(i){
+  modoModalUsuario(false);
+  editUsr=(i===null||i===undefined)?null:usuariosLista[i];
+  document.getElementById('modal-usr-title').textContent=editUsr?'Editar usuario':'Nuevo usuario';
+  document.getElementById('mu-nombre').value=editUsr?editUsr.nombre:'';
+  document.getElementById('mu-pin').value='';
+  document.getElementById('mu-pin-label').textContent=editUsr?'Nuevo PIN (déjalo vacío para no cambiarlo)':'PIN (4 a 6 números) *';
+  document.getElementById('mu-activo').checked=editUsr?editUsr.activo:true;
+  chipsIcono('mu-iconos',ICONOS_USUARIO,editUsr?editUsr.icono:'🙂');
+  var sel=editUsr?editUsr.areas:[];
+  document.getElementById('mu-areas').innerHTML=ESTADO.areas.map(function(a){
+    return '<span class="area-chip'+(sel.indexOf(a.id)!==-1?' sel':'')+'" data-area="'+a.id+'" onclick="this.classList.toggle(\'sel\')">'+a.icono+' '+esc(a.nombre)+(a.listo?'':' (pronto)')+'</span>';
+  }).join('');
+  var m=editUsr?(editUsr.cuentas||{}):{'*':'editar'};
+  document.getElementById('mu-todas').checked=!!m['*'];
+  document.getElementById('mu-cuentas').innerHTML=cuentasLista.filter(function(c){return c.activa;}).map(function(c){
+    var v=m[c.id]||'';
+    return '<div class="cta-perm" data-cta="'+esc(c.id)+'"><span>'+esc(c.icono+' '+c.nombre)+'</span><div class="seg">'+
+      ['','ver','editar'].map(function(op){ return '<button type="button" class="'+(op===v?'sel':'')+'" data-v="'+op+'" onclick="elegirSeg(this)">'+(op===''?'No':op==='ver'?'Ver':'Editar')+'</button>'; }).join('')+
+      '</div></div>';
+  }).join('');
+  toggleTodasCuentas();
+  document.getElementById('mu-delete-row').style.display=editUsr?'block':'none';
+  document.getElementById('modal-usr-overlay').classList.add('open');
+}
+function elegirSeg(b){ b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); }
+function toggleTodasCuentas(){ document.getElementById('mu-cuentas').style.display=document.getElementById('mu-todas').checked?'none':''; }
+function cerrarModalUsuario(){ document.getElementById('modal-usr-overlay').classList.remove('open'); editUsr=null; modoModalUsuario(false); }
+function guardarUsuarioModal(){
+  var pin=document.getElementById('mu-pin').value.trim();
+  var cuentas={};
+  if(document.getElementById('mu-todas').checked) cuentas['*']='editar';
+  else document.querySelectorAll('#mu-cuentas .cta-perm').forEach(function(f){
+    var s=f.querySelector('.seg .sel'), v=s?s.getAttribute('data-v'):'';
+    if(v) cuentas[f.getAttribute('data-cta')]=v;
+  });
+  if(editTablet){
+    var areasT=[].map.call(document.querySelectorAll('#mu-areas .area-chip.sel'),function(c){return c.getAttribute('data-area');});
+    var bt=document.getElementById('modal-usr-btn'); bt.disabled=true; bt.textContent='Guardando...';
+    gs().withSuccessHandler(function(){
+      bt.disabled=false; bt.textContent='Guardar';
+      cerrarModalUsuario(); toast('✅ Permisos de la tablet guardados');
+      cargarUsuarios();
+    }).withFailureHandler(function(e){ bt.disabled=false; bt.textContent='Guardar'; toast('❌ '+e.message); })
+      .guardarPermisosTablet({areas:areasT,cuentas:cuentas});
+    return;
+  }
+  var datos={
+    id:editUsr?editUsr.id:null,
+    nombre:document.getElementById('mu-nombre').value.trim(),
+    pin:pin,
+    areas:[].map.call(document.querySelectorAll('#mu-areas .area-chip.sel'),function(c){return c.getAttribute('data-area');}),
+    activo:document.getElementById('mu-activo').checked,
+    cuentas:cuentas,
+    icono:iconoElegido('mu-iconos','🙂')
+  };
+  if(!datos.nombre){ toast('Escribe el nombre'); return; }
+  if(pin&&!/^\d{4,6}$/.test(pin)){ toast('El PIN debe tener de 4 a 6 números'); return; }
+  if(!editUsr&&!pin){ toast('Ponle un PIN'); return; }
+  var btn=document.getElementById('modal-usr-btn'); btn.disabled=true; btn.textContent='Guardando...';
+  gs().withSuccessHandler(function(){
+    btn.disabled=false; btn.textContent='Guardar';
+    var yo=editUsr&&ESTADO.usuario&&editUsr.id===ESTADO.usuario.id;
+    cerrarModalUsuario(); toast('✅ Usuario guardado');
+    if(yo&&!datos.activo){ cerrarSesion(); return; }
+    refrescarEstado(function(){ if(!puede('config')){ volverInicio(); return; } cargarUsuarios(); });
+  }).withFailureHandler(function(e){
+    btn.disabled=false; btn.textContent='Guardar'; toast('❌ '+e.message);
+  }).guardarUsuario(datos);
+}
+function eliminarUsuarioModal(){
+  if(!editUsr) return;
+  if(!confirm('¿Eliminar a '+editUsr.nombre+'? Ya no podrá entrar.')) return;
+  var yo=ESTADO.usuario&&editUsr.id===ESTADO.usuario.id;
+  gs().withSuccessHandler(function(){
+    cerrarModalUsuario(); toast('🗑️ Usuario eliminado');
+    if(yo){ cerrarSesion(); return; }
+    cargarUsuarios();
+  }).withFailureHandler(function(e){ toast('❌ '+e.message); }).eliminarUsuario(editUsr.id);
+}
+
+function abrirModalCuenta(i){
+  editCta=(i===null||i===undefined)?null:cuentasLista[i];
+  document.getElementById('modal-cta-title').textContent=editCta?'Editar cuenta':'Nueva cuenta';
+  document.getElementById('mk-nombre').value=editCta?editCta.nombre:'';
+  document.getElementById('mk-desc').value=editCta?editCta.descripcion:'';
+  chipsIcono('mk-iconos',ICONOS_CUENTA,editCta?editCta.icono:'📒');
+  document.getElementById('mk-cuadre').checked=editCta?editCta.cuadre:false;
+  document.getElementById('mk-resp').value=editCta?editCta.responsable:'';
+  document.getElementById('mk-activa').checked=editCta?editCta.activa:true;
+  document.getElementById('mk-activa-row').style.display=editCta?'':'none';
+  toggleCuadreCta();
+  document.getElementById('modal-cta-overlay').classList.add('open');
+}
+function toggleCuadreCta(){ document.getElementById('mk-resp-row').style.display=document.getElementById('mk-cuadre').checked?'':'none'; }
+function cerrarModalCuenta(){ document.getElementById('modal-cta-overlay').classList.remove('open'); editCta=null; }
+function guardarCuentaModal(){
+  var d={
+    id:editCta?editCta.id:null,
+    nombre:document.getElementById('mk-nombre').value.trim(),
+    descripcion:document.getElementById('mk-desc').value.trim(),
+    icono:iconoElegido('mk-iconos','📒'),
+    cuadre:document.getElementById('mk-cuadre').checked,
+    responsable:document.getElementById('mk-resp').value.trim(),
+    activa:document.getElementById('mk-activa').checked
+  };
+  if(!d.nombre){ toast('Escribe el nombre'); return; }
+  if(d.cuadre&&!d.responsable){ toast('Escribe quién entrega el dinero'); return; }
+  var btn=document.getElementById('modal-cta-btn'); btn.disabled=true; btn.textContent='Guardando...';
+  gs().withSuccessHandler(function(){
+    btn.disabled=false; btn.textContent='Guardar';
+    cerrarModalCuenta(); toast('✅ Cuenta guardada');
+    refrescarEstado(cargarUsuarios);
+  }).withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Guardar'; toast('❌ '+e.message); }).guardarCuenta(d);
+}
+
+// ---- Asistente: modelo y gasto ----
+var DOLAR_A_SOL=3.75; // aproximado, solo para mostrar
+function dolares(n){ n=Number(n)||0; return '$'+(n>0&&n<0.01?n.toFixed(4):n.toFixed(2)); }
+function enSoles(n){ var s=(Number(n)||0)*DOLAR_A_SOL; return 'S/ '+(s>0&&s<0.1?s.toFixed(3):s.toFixed(2)); }
+function nombreMes(id){ var p=String(id).split('-'); return ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'][Number(p[1])-1]||id; }
+function cargarConfigIA(){
+  var cont=document.getElementById('ia-config');
+  gs().withSuccessHandler(function(c){
+    var h='';
+    if(!c.tieneClave) h+='<div class="nota" style="color:#c0392b;">⚠️ Falta la clave ANTHROPIC_API_KEY en Apps Script.</div>';
+    h+='<div class="ia-gasto">Gastado en '+nombreMes(c.mes.id)+': <b>'+dolares(c.mes.costo)+'</b> (≈ '+enSoles(c.mes.costo)+') · '+c.mes.mensajes+' mensaje'+(c.mes.mensajes===1?'':'s')+
+      (c.mesAnterior.mensajes?'<br><span style="color:var(--mut);">'+nombreMes(c.mesAnterior.id)+': '+dolares(c.mesAnterior.costo)+' · '+c.mesAnterior.mensajes+' mensajes</span>':'')+
+      '<br><small style="color:var(--mut);">Lo que gastaste antes de este contador no aparece aquí; el total exacto está en la consola de Anthropic (Usage).</small></div>';
+    h+='<div class="nota" style="margin-top:12px;">Modelo que usa el asistente:</div>';
+    c.modelos.forEach(function(m){
+      h+='<div class="ia-opc'+(m.id===c.modelo?' sel':'')+'" onclick="elegirModeloIA(\''+m.id+'\')"><span class="ia-radio"></span><div><b>'+esc(m.nombre)+'</b>'+
+        '<small>'+esc(m.desc)+'</small><small>'+(m.medido?'':'≈ ')+dolares(m.porMensaje)+' por mensaje (≈ '+enSoles(m.porMensaje)+')'+(m.medido?' · según tu uso':'')+'</small></div></div>';
+    });
+    cont.innerHTML=h;
+  }).withFailureHandler(function(e){ cont.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; }).getConfigIA();
+}
+function elegirModeloIA(id){
+  gs().withSuccessHandler(function(){ toast('🤖 Listo: el asistente usa el modelo nuevo'); cargarConfigIA(); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).guardarModeloIA(id);
+}
+
+function registrarTabletAqui(){
+  if(!confirm('¿Usar ESTE dispositivo como la tablet de la panadería?\n\nAquí se abrirá sin PIN lo que está en "Qué se abre sin PIN", y se cerrará tu sesión en este dispositivo.')) return;
+  gs().withSuccessHandler(function(r){
+    if(AUTH.s) gs().withFailureHandler(function(){}).salir();
+    AUTH.t=r.token; lsPoner('pan_t',r.token);
+    AUTH.s=null; lsQuitar('pan_s');
+    ESTADO.tablet=true; ESTADO.tabletNombre='Tablet de la panadería'; ESTADO.usuario=null; ESTADO.cuentas=[];
+    toast('📱 Listo: este dispositivo ahora es la tablet');
+    refrescarEstado(volverInicio);
+  }).withFailureHandler(function(e){ toast('❌ '+e.message); }).registrarTablet('Tablet de la panadería');
+}
+function quitarTabletUI(id){
+  if(!confirm('¿Quitar esta tablet? Tendrá que volver a registrarse.')) return;
+  gs().withSuccessHandler(function(){ toast('Tablet quitada'); cargarUsuarios(); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).quitarTablet(id);
+}
+
+// ---- Cuadre diario ----
+var cuadreCuenta=null, cuadreData=null;
+function abrirCuadre(id,fecha){
+  cuadreCuenta=id; cuadreVolverVentas=!!panActual;
+  ocultarPantallas();
+  document.getElementById('pantalla-cuadre').style.display='block';
+  var c=cuentaInfo(id);
+  document.getElementById('cuadre-titulo').textContent='🤝 Lo que entrega '+(c&&c.responsable?c.responsable:(c?c.nombre:''));
+  document.getElementById('cuadre-fecha').value=fecha||hoyISO();
+  cargarCuadre();
+}
+var cuadreVolverVentas=false;
+function cerrarCuadre(){
+  if(cuadreVolverVentas&&panActual){
+    ocultarPantallas(); document.getElementById('app-principal').style.display='block';
+    cargarPreview(); window.scrollTo(0,0);
+  } else volverInicio();
+}
+function cargarCuadre(){
+  var f=document.getElementById('cuadre-fecha').value||hoyISO();
+  document.getElementById('cuadre-cuerpo').innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(pintarCuadre).withFailureHandler(errorCarga('cuadre-cuerpo')).getCuadre(cuadreCuenta,f);
+}
+function pintarCuadre(d){
+  cuadreData=d;
+  var h='<div class="card cuadre-top"><div class="cuadre-lbl">'+esc(diaSemana(d.fecha))+' '+fmtFecha(d.fecha)+' · entrega</div>'+
+    '<div class="cuadre-debe">'+sol(d.debe)+'</div>'+
+    '<div class="nota">Pagos del día (menos descuentos) más abonos. No incluye fiados ni a los clientes tipo "Trabajador".</div></div>';
+  if(d.detalle.length){
+    h+='<div class="card"><div class="card-title">Detalle por cliente</div><table><thead><tr><th>Cliente</th><th>Pagó</th><th>Abonó</th><th>Total</th></tr></thead><tbody>'+
+      d.detalle.map(function(x){ return '<tr><td>'+esc(x.cliente)+'</td><td>'+(x.pagos?sol(x.pagos):'—')+'</td><td>'+(x.abonos?sol(x.abonos):'—')+'</td><td style="font-weight:600;">'+sol(x.total)+'</td></tr>'; }).join('')+
+      '</tbody></table></div>';
+  } else h+='<div class="card"><div class="empty">No hay pagos ni abonos este día<small>Si sí hubo, falta registrarlos.</small></div></div>';
+  var hist=d.historial.filter(function(x){return x.debe>0;});
+  if(hist.length){
+    h+='<div class="card"><div class="card-title">Últimos 14 días</div>'+hist.map(function(x){
+      return '<div class="hist-cuadre" onclick="verDiaCuadre(\''+x.fecha+'\')"><span>'+esc(diaSemana(x.fecha))+' '+fmtFecha(x.fecha)+'</span><span style="font-weight:600;">'+sol(x.debe)+'</span></div>';
+    }).join('')+'</div>';
+  }
+  document.getElementById('cuadre-cuerpo').innerHTML=h;
+}
+function verDiaCuadre(f){ document.getElementById('cuadre-fecha').value=f; cargarCuadre(); window.scrollTo(0,0); }
+
+// ---- INICIO ----
+function entrarPanaderia(panId) {
+  panActual = panId;
+  document.getElementById('pantalla-inicio').style.display = 'none';
+  document.getElementById('pantalla-dashboard').style.display = 'none';
+  document.getElementById('app-principal').style.display = 'block';
+  document.getElementById('header-titulo').textContent = nombrePan(panId);
+  document.getElementById('hdr-fecha').textContent = fmtFecha(hoyISO());
+  document.getElementById('inp-fecha').value = hoyISO();
+  document.getElementById('inp-lunes').value = lunesActual();
+  periodoActual = { desde: hoyISO(), hasta: hoyISO() };
+  // reset tabs
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab')[0].classList.add('active');
+  document.getElementById('panel-registrar').classList.add('active');
+  aplicarPermisosTabs();
+  cargarConfigClientes();
+}
+
+function volverInicio() {
+  panActual = null;
+  ocultarPantallas();
+  document.getElementById('pantalla-inicio').style.display = 'flex';
+  renderInicio();
+}
+
+function mostrarDashboard() {
+  var cont = document.getElementById('dashboard-general');
+  cont.style.display = 'block';
+  cont.innerHTML = '<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(data) {
+    var html = '';
+    Object.keys(data).forEach(function(id) {
+      var d = data[id];
+      html += '<div class="dash-card">'+
+        '<div class="dash-card-title">'+d.nombre+'</div>'+
+        '<div class="dash-row"><span>Cobrado hoy</span><span style="color:#1a7a4a;font-weight:500;">'+sol(d.totalHoy)+'</span></div>'+
+        '<div class="dash-row"><span>No pagaron hoy</span><span style="color:#c0392b;font-weight:500;">'+sol(d.noPagoHoy)+'</span></div>'+
+        '<div class="dash-row"><span>Deuda total</span><span style="color:#c0392b;font-weight:500;">'+sol(d.totalDeuda)+'</span></div>'+
+        '<div class="dash-row"><span>Registros hoy</span><span>'+d.registrosHoy+'</span></div>'+
+        '</div>';
+    });
+    cont.innerHTML = html;
+  }).getDashboard();
+}
+
+// ---- CLIENTES ----
+function cargarConfigClientes() {
+  gs().withSuccessHandler(function(lista) {
+    configClientes = lista;
+    todosClientes = lista.map(function(c){return c.nombre;}).sort();
+    if(panActual==='*'){ poblarSelectTodas(lista,'inp-cliente',''); poblarSelectTodas(lista,'sel-hist-cliente',''); }
+    else { poblarSelect('inp-cliente', todosClientes, ''); poblarSelect('sel-hist-cliente', todosClientes, ''); }
+    renderConfigClientes();
+    cargarPreview();
+  }).getConfigClientes(panActual);
+}
+
+function poblarSelect(id, lista, val) {
+  var sel=document.getElementById(id);
+  sel.innerHTML='<option value="">Seleccionar cliente...</option>';
+  lista.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;if(c===val)o.selected=true;sel.appendChild(o);});
+}
+
+function renderConfigClientes() {
+  var cont=document.getElementById('lista-config-clientes');
+  if(configClientes.length===0){cont.innerHTML='<div class="empty">Sin clientes aún</div>';return;}
+  window._cliMap={};
+  configClientes.forEach(function(c){window._cliMap[c.fila]=c;});
+  var html='';
+  configClientes.forEach(function(c){
+    var meta=[];
+    if(c.nombreCompleto&&c.nombreCompleto!==c.nombre) meta.push(c.nombreCompleto);
+    if(c.telefono) meta.push('📞 '+c.telefono);
+    if(c.tipo) meta.push(c.tipo);
+    if(c.descuento) meta.push('🏷️ Con descuento ('+(c.diasDescuento||'Todos')+')');
+    html+='<div class="cliente-card" onclick="abrirModalClienteById('+c.fila+')">'+
+      '<div><div class="cliente-nombre">'+esc(c.nombre)+chipCuenta(c.pan)+'</div><div class="cliente-meta">'+esc(meta.join(' · ')||'Sin datos adicionales')+'</div></div>'+
+      '<span style="color:#aaa;font-size:18px;">›</span></div>';
+  });
+  cont.innerHTML=html;
+}
+
+function abrirModalClienteById(fila) { var d=window._cliMap?window._cliMap[fila]:null; if(d) abrirModalCliente(d); }
+
+function abrirModalCliente(datos) {
+  editCliData=datos;
+  document.getElementById('modal-cli-title').textContent=datos?'Editar cliente':'Nuevo cliente';
+  document.getElementById('mc-nombre').value=datos?datos.nombre:'';
+  document.getElementById('mc-completo').value=datos?(datos.nombreCompleto||''):'';
+  mcNombreTocado=false;
+  document.getElementById('mc-telefono').value=datos?datos.telefono:'';
+  document.getElementById('mc-tipo').value=datos?(datos.tipo||'Diario'):'Diario';
+  document.getElementById('mc-descuento').checked=datos?datos.descuento:false;
+  document.getElementById('mc-notas').value=datos?datos.notas:'';
+  document.getElementById('mc-delete-row').style.display=datos?'block':'none';
+  // "¿De quién es?": en Ventas se elige la cuenta del cliente (cambiarla lo mueve con sus registros)
+  var selCta=document.getElementById('mc-cuenta'), editables=cuentasEditables();
+  selCta.innerHTML=editables.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.icono+' '+c.nombre)+'</option>';}).join('');
+  selCta.value=datos?(datos.pan||panActual):(editables[0]||{}).id;
+  document.getElementById('mc-cuenta-row').style.display=(panActual==='*'&&editables.length>1)?'':'none';
+  document.getElementById('mc-mover-row').style.display=(datos&&panActual!=='*')?'block':'none';
+  var diasStr=datos?(datos.diasDescuento||'Todos'):'Todos';
+  document.querySelectorAll('.dia-btn').forEach(function(b){b.classList.remove('sel');});
+  if(diasStr==='Todos'){document.querySelector('[data-dia="Todos"]').classList.add('sel');}
+  else{diasStr.split(',').forEach(function(d){var el=document.querySelector('[data-dia="'+d.trim()+'"]');if(el)el.classList.add('sel');});}
+  toggleDiasDesc();
+  document.getElementById('modal-cli-overlay').classList.add('open');
+}
+
+// "Carmen Rojas Díaz" -> "Carmen R." (se puede cambiar a mano)
+var mcNombreTocado=false;
+function nombreCorto(completo){
+  var p=String(completo||'').trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return '';
+  return p.length>1?p[0]+' '+p[1].charAt(0).toUpperCase()+'.':p[0];
+}
+function autoNombreCorto(){
+  var inp=document.getElementById('mc-nombre');
+  if(!mcNombreTocado||!inp.value.trim()){ inp.value=nombreCorto(document.getElementById('mc-completo').value); mcNombreTocado=false; }
+}
+function cerrarModalCli(){document.getElementById('modal-cli-overlay').classList.remove('open');editCliData=null;}
+function toggleDiasDesc(){document.getElementById('mc-dias-container').style.display=document.getElementById('mc-descuento').checked?'block':'none';}
+function toggleDia(btn){document.querySelector('[data-dia="Todos"]').classList.remove('sel');btn.classList.toggle('sel');}
+function toggleTodos(btn){document.querySelectorAll('.dia-btn').forEach(function(b){b.classList.remove('sel');});btn.classList.add('sel');}
+function getDiasSeleccionados(){
+  if(document.querySelector('[data-dia="Todos"]').classList.contains('sel')) return 'Todos';
+  var dias=[];
+  document.querySelectorAll('.dia-btn:not([data-dia="Todos"])').forEach(function(b){if(b.classList.contains('sel'))dias.push(b.dataset.dia);});
+  return dias.join(',')||'Todos';
+}
+
+function guardarClienteConfig() {
+  var nombre=document.getElementById('mc-nombre').value.trim();
+  if(!nombre){toast('⚠️ El nombre es obligatorio');return;}
+  var datos={fila:editCliData?editCliData.fila:null,id:editCliData?editCliData.id:null,nombre:nombre,telefono:document.getElementById('mc-telefono').value.trim(),
+    tipo:document.getElementById('mc-tipo').value,descuento:document.getElementById('mc-descuento').checked,
+    diasDescuento:document.getElementById('mc-descuento').checked?getDiasSeleccionados():'',
+    notas:document.getElementById('mc-notas').value.trim(),nombreCompleto:document.getElementById('mc-completo').value.trim()};
+  var ctaNueva=panActual==='*'?document.getElementById('mc-cuenta').value:panActual;
+  var ctaVieja=editCliData?(editCliData.pan||panActual):ctaNueva;
+  var btn=document.getElementById('modal-cli-btn');
+  if(btn.disabled) return; // evitar doble clic
+  btn.textContent='Guardando...'; btn.disabled=true;
+  gs()
+    .withSuccessHandler(function(){
+      var antes=editCliData;
+      if(antes&&ctaNueva!==ctaVieja){
+        // cambió de cuenta: mover el cliente y sus registros
+        gs().withSuccessHandler(function(res){
+          btn.textContent='Guardar';btn.disabled=false;
+          if(!res||!res.ok){toast('❌ '+((res&&res.error)||'No se pudo cambiar de cuenta'));cargarConfigClientes();return;}
+          cerrarModalCli();toast('✅ '+res.nombre+' ahora es de '+nombrePan(ctaNueva)+' ('+res.registrosMov+' registros)');
+          histCache={cliente:null,regs:null};cargarConfigClientes();refrescarTrasCambio();
+        }).withFailureHandler(function(e){toast('❌ '+((e&&e.message)||'Error'));btn.textContent='Guardar';btn.disabled=false;})
+          .moverCliente(ctaVieja,ctaNueva,antes.id,antes.fila);
+        return;
+      }
+      cerrarModalCli();toast('✅ Cliente guardado');btn.textContent='Guardar';btn.disabled=false;cargarConfigClientes();
+    })
+    .withFailureHandler(function(e){toast('❌ '+((e&&e.message)||'Error'));btn.textContent='Guardar';btn.disabled=false;})
+    .guardarCliente(ctaVieja, datos);
+}
+
+function confirmarEliminarCliente(){
+  if(!editCliData) return;
+  if(!confirm('¿Eliminar a '+editCliData.nombre+'?\nSus registros no se borran.')) return;
+  gs().withSuccessHandler(function(){cerrarModalCli();toast('🗑️ Cliente eliminado');cargarConfigClientes();})
+    .withFailureHandler(function(e){toast('❌ '+((e&&e.message)||'Error'));})
+    .eliminarCliente(editCliData.pan||panActual, editCliData.fila, editCliData.id);
+}
+
+function confirmarMoverCliente(){
+  if(!editCliData) return;
+  var otras=cuentasEditables().filter(function(c){return c.id!==panActual;});
+  if(!otras.length){toast('No hay otra cuenta a la que puedas moverlo');return;}
+  var destino=otras[0].id;
+  if(otras.length>1){
+    var txt=prompt('¿A qué cuenta?\n'+otras.map(function(c,i){return (i+1)+'. '+c.nombre;}).join('\n')+'\n\nEscribe el número:','1');
+    var n=parseInt(txt,10); if(!(n>=1&&n<=otras.length)) return;
+    destino=otras[n-1].id;
+  }
+  if(!confirm('¿Mover a '+editCliData.nombre+' a "'+nombrePan(destino)+'"?\nSe moverán también todos sus registros.')) return;
+  var btn=document.getElementById('modal-cli-btn');
+  btn.textContent='Moviendo...'; btn.disabled=true;
+  var btnMover=document.querySelector('#mc-mover-row button');
+  if(btnMover){ btnMover.disabled=true; btnMover.textContent='Moviendo...'; }
+  gs()
+    .withSuccessHandler(function(res){
+      btn.textContent='Guardar'; btn.disabled=false;
+      if(btnMover){ btnMover.disabled=false; btnMover.textContent='↔️ Mover a otra panadería'; }
+      if(!res||!res.ok){toast('❌ '+((res&&res.error)||'Error al mover'));return;}
+      cerrarModalCli();
+      toast('✅ '+res.nombre+' movido ('+res.registrosMov+' registros)');
+      btn.textContent='Guardar'; btn.disabled=false;
+      cargarConfigClientes(); cargarPreview();
+    })
+    .withFailureHandler(function(e){
+      toast('❌ '+((e&&e.message)||'Error al mover'));
+      btn.textContent='Guardar'; btn.disabled=false;
+      if(btnMover){ btnMover.disabled=false; btnMover.textContent='↔️ Mover a otra panadería'; }
+    })
+    .moverCliente(panActual, destino, editCliData.id, editCliData.fila);
+}
+
+// ---- DESCUENTO ----
+function mostrarCampoDescuento(){
+  var sel=clienteSel(), cliente=sel.nombre;
+  var fecha=document.getElementById('inp-fecha').value;
+  var campo=document.getElementById('campo-descuento');
+  if(!cliente||!fecha){campo.style.display='none';return;}
+  var conf=configClientes.find(function(c){return c.nombre===cliente&&(!c.pan||c.pan===sel.pan);});
+  if(!conf||!conf.descuento){campo.style.display='none';document.getElementById('inp-descuento').value='0';return;}
+  var dias=conf.diasDescuento||'Todos';
+  if(dias==='Todos'){campo.style.display='block';return;}
+  var aplica=dias.split(',').map(function(d){return d.trim();}).indexOf(diaSemana(fecha))!==-1;
+  campo.style.display=aplica?'block':'none';
+  if(!aplica) document.getElementById('inp-descuento').value='0';
+}
+
+// ---- REGISTRAR ----
+function cargarPreview(){
+  var fecha=document.getElementById('inp-fecha').value;
+  mostrarCampoDescuento();
+  document.getElementById('preview-body').innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(regs){registrosPreview=regs;renderPreview();})
+    .withFailureHandler(errorCarga('preview-body')).getRegistros(panActual,fecha,fecha);
+}
+
+function renderPreview(){
+  var cont=document.getElementById('preview-body'),totDiv=document.getElementById('preview-total');
+  var cobrado=0,pendiente=0,abonos=0;
+  registrosPreview.forEach(function(r){
+    if(esTrabajador(r)) return; // los adelantos de trabajadores no son ventas
+    if(r.estado==='Pagó') cobrado+=r.monto;
+    if(r.estado==='No Pago') pendiente+=r.monto;
+    if(r.estado==='Abonó') abonos+=r.monto;
+  });
+  document.getElementById('res-cobrado').textContent=sol(cobrado).replace('S/. ','S/ ');
+  document.getElementById('res-abonos').textContent=sol(abonos).replace('S/. ','S/ ');
+  document.getElementById('res-pendiente').textContent=sol(pendiente).replace('S/. ','S/ ');
+  pintarResumenCuadres();
+  if(registrosPreview.length===0){cont.innerHTML='<div class="empty">Todavía no hay registros<small>Los movimientos aparecerán aquí.</small></div>';totDiv.style.display='none';return;}
+  // Todos los del día, el más reciente arriba, con editar/eliminar para corregir al momento
+  var lista=registrosPreview.slice().reverse();
+  lista.forEach(registrarEnMapa);
+  var html='<div class="preview-mas" style="padding:0 0 6px;">'+registrosPreview.length+' registro'+(registrosPreview.length===1?'':'s')+' (el último arriba)</div>';
+  html+='<table><thead><tr><th>Cliente</th><th>Monto</th><th>Estado</th><th></th></tr></thead><tbody>';
+  lista.forEach(function(r){
+    html+='<tr'+(r._new?' class="new-row"':'')+'>'+
+      '<td>'+esc(r.cliente)+chipCuenta(r.pan)+'</td><td>'+sol(r.monto)+'</td><td>'+badge(r.estado)+'</td>'+
+      '<td style="white-space:nowrap">'+botonesReg(r)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  cont.innerHTML=html;
+  totDiv.style.display='flex';
+  document.getElementById('preview-total-val').textContent=sol(cobrado);
+}
+
+// "🤝 Jhonatan debe entregar hoy": se calcula con los registros del día (igual que el cuadre)
+function esTrabajador(r){
+  var pan=r.pan||panActual;
+  return configClientes.some(function(c){ return (c.pan||panActual)===pan&&c.nombre===r.cliente&&c.tipo==='Trabajador'; });
+}
+// Debajo del resumen, una línea por dueño: primero quien entrega (Jhonatan), luego las demás cuentas.
+function pintarResumenCuadres(){
+  var cont=document.getElementById('res-cuadres'); if(!cont) return;
+  var fecha=document.getElementById('inp-fecha').value||hoyISO(), dia=fecha===hoyISO()?'hoy':'el '+fmtFecha(fecha);
+  var visibles=(ESTADO.cuentas||[]).filter(function(c){return panActual==='*'||c.id===panActual;});
+  var varias=visibles.length>1;
+  var cuentas=visibles.filter(function(c){return c.cuadre;}).concat(varias?visibles.filter(function(c){return !c.cuadre;}):[]);
+  cont.innerHTML=cuentas.map(function(c){
+    var dinero=0;
+    registrosPreview.forEach(function(r){
+      if((r.pan||panActual)!==c.id||esTrabajador(r)) return;
+      if(r.estado==='Pagó') dinero+=Math.max(r.monto-(r.descuento||0),0);
+      if(r.estado==='Abonó') dinero+=r.monto;
+    });
+    var monto=sol(dinero).replace('S/. ','S/ ');
+    if(c.cuadre) return '<div class="res-cuadre" onclick="abrirCuadre(\''+c.id+'\',\''+fecha+'\')"><span>🤝 '+esc(c.responsable||c.nombre)+' debe entregar '+dia+'</span><b>'+monto+' ›</b></div>';
+    return '<div class="res-cuenta"><span>'+esc(c.icono||'')+' '+esc(c.nombre)+' · cobrado '+dia+'</span><b>'+monto+'</b></div>';
+  }).join('');
+}
+
+function verTodos(){ showTab('registros',document.querySelectorAll('.tab')[1]); }
+
+// ---- Mapa de registros por ID (para editar/eliminar el registro exacto) ----
+window._regMap={};
+function claveReg(r){ return r.id||('fila'+r.fila); }
+function registrarEnMapa(r){ if(r.id||r.fila) window._regMap[claveReg(r)]=r; }
+function botonesReg(r){
+  if(!r.id&&!r.fila) return '';
+  if(!puedeEditarCuenta(r.pan||panActual)) return '';
+  var k=claveReg(r);
+  return '<button class="icon-btn" title="Editar" onclick="abrirModalRegById(\''+k+'\')">✏️</button>'+
+         '<button class="icon-btn" title="Eliminar" onclick="confirmarBorrarById(\''+k+'\')">🗑️</button>';
+}
+function idParaServidor(r){ return r.id||r.fila; }
+
+// Después de guardar/editar/eliminar: refresca todo lo que muestra registros
+var histCache={cliente:null,regs:null};
+function refrescarTrasCambio(){
+  histCache={cliente:null,regs:null};
+  if(periodoActual.desde) cargarRangoFechas(periodoActual.desde,periodoActual.hasta);
+  cargarDeudas();cargarPreview();
+  if(document.getElementById('panel-cliente').classList.contains('active')&&document.getElementById('sel-hist-cliente').value) cargarHistorial();
+}
+function errorCarga(contId){
+  return function(e){
+    var el=document.getElementById(contId);
+    if(el) el.innerHTML='<div class="empty">No se pudo cargar 😕<small>'+((e&&e.message)||'Revisa tu conexión')+' — toca de nuevo para reintentar.</small></div>';
+  };
+}
+
+function toggleAddCliente(){
+  var c=document.getElementById('add-cli-card');
+  c.classList.toggle('open');
+  if(c.classList.contains('open')) document.getElementById('inp-nuevo-cliente').focus();
+}
+
+function guardar(){
+  var fecha=document.getElementById('inp-fecha').value;
+  var sel=clienteSel(), cliente=sel.nombre;
+  var monto=parseFloat(document.getElementById('inp-monto').value);
+  var estado=document.getElementById('inp-estado').value;
+  var descuento=parseFloat(document.getElementById('inp-descuento').value)||0;
+  if(!fecha||!cliente||isNaN(monto)||monto<=0){toast('⚠️ Completa todos los campos');return;}
+  var btn=document.getElementById('btn-guardar');
+  if(btn.disabled) return; // evitar doble clic
+  btn.disabled=true; btn.textContent='Guardando...';
+  gs()
+    .withSuccessHandler(function(res){
+      btn.disabled=false;btn.textContent='＋ Guardar registro';
+      toast('✅ Guardado — '+cliente);
+      histCache={cliente:null,regs:null};
+      registrosPreview.push({id:res&&res.id,fecha:fecha,cliente:cliente,monto:monto,estado:estado,descuento:descuento,pan:sel.pan,_new:true});
+      document.getElementById('inp-monto').value='';
+      document.getElementById('inp-descuento').value='0';
+      document.getElementById('inp-estado').value='Pagó';
+      renderPreview();cargarDeudas();mostrarAviso();
+    })
+    .withFailureHandler(function(e){btn.disabled=false;btn.textContent='＋ Guardar registro';toast('❌ '+((e&&e.message)||'Error al guardar'));})
+    .guardarRegistro(sel.pan,fecha,cliente,monto,estado,descuento);
+}
+
+function nuevoClienteRapido(){
+  var inp=document.getElementById('inp-nuevo-cliente');
+  var nombre=inp.value.trim();
+  if(!nombre) return;
+  var cta=panActual==='*'?(document.getElementById('inp-nuevo-cuenta').value||(cuentasEditables()[0]||{}).id):panActual;
+  if(configClientes.some(function(c){return c.nombre.toLowerCase()===nombre.toLowerCase()&&(c.pan||panActual)===cta;})){toast('Este cliente ya existe');return;}
+  gs().withSuccessHandler(function(){inp.value='';toast('✅ Cliente agregado: '+nombre);cargarConfigClientes();})
+    .withFailureHandler(function(e){toast('❌ '+e.message);})
+    .guardarCliente(cta,{fila:null,nombre:nombre,telefono:'',tipo:'Diario',descuento:false,diasDescuento:'',notas:''});
+}
+
+function mostrarAviso(){
+  var sel=clienteSel(), cliente=sel.nombre;
+  var estado=document.getElementById('inp-estado').value;
+  var aviso=document.getElementById('aviso-deuda');
+  if(!cliente){aviso.style.display='none';return;}
+  gs().withSuccessHandler(function(deudas){
+    var found=deudas.find(function(d){return d.cliente===cliente&&(!d.pan||d.pan===sel.pan);});
+    var texto=document.getElementById('aviso-texto');
+    if(found&&estado!=='Abonó'){texto.textContent=cliente+' tiene deuda de '+sol(found.monto);aviso.style.display='block';}
+    else if(!found&&estado==='Abonó'){texto.textContent=cliente+' no tiene deuda';aviso.style.display='block';}
+    else{aviso.style.display='none';}
+  }).getDeudas(panActual);
+}
+
+// ---- REGISTROS ----
+function setPeriodo(tipo,btn){
+  document.querySelectorAll('#panel-registros .ftab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  var hoy=hoyISO(),desde,hasta,label;
+  if(tipo==='hoy'){desde=hoy;hasta=hoy;label='Hoy — '+fmtFecha(hoy);}
+  else if(tipo==='ayer'){desde=sumarDias(hoy,-1);hasta=sumarDias(hoy,-1);label='Ayer — '+fmtFecha(desde);}
+  else if(tipo==='7d'){desde=sumarDias(hoy,-6);hasta=hoy;label='Últimos 7 días';}
+  else if(tipo==='mes'){var d=new Date();desde=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01';hasta=hoy;label='Este mes';}
+  else{document.getElementById('rango-custom').style.display='block';document.getElementById('rango-desde').value=hoy;document.getElementById('rango-hasta').value=hoy;return;}
+  document.getElementById('rango-custom').style.display='none';
+  periodoActual={desde:desde,hasta:hasta};
+  document.getElementById('r-periodo-label').textContent=label;
+  cargarRangoFechas(desde,hasta);
+}
+
+function cargarRango(){
+  var desde=document.getElementById('rango-desde').value,hasta=document.getElementById('rango-hasta').value;
+  if(!desde||!hasta){toast('Elige ambas fechas');return;}
+  periodoActual={desde:desde,hasta:hasta};
+  document.getElementById('r-periodo-label').textContent=desde===hasta?fmtFecha(desde):fmtFecha(desde)+' → '+fmtFecha(hasta);
+  cargarRangoFechas(desde,hasta);
+}
+
+function cargarRangoFechas(desde,hasta){
+  document.getElementById('tabla-registros').innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(regs){
+    regsCargados=regs;
+    var total=0,nopago=0,abono=0;
+    regs.forEach(function(r){if(r.estado==='Pagó')total+=r.monto;if(r.estado==='No Pago')nopago+=r.monto;if(r.estado==='Abonó')abono+=r.monto;});
+    document.getElementById('r-total').textContent=sol(total);
+    document.getElementById('r-count').textContent=regs.length;
+    document.getElementById('r-nopago').textContent=sol(nopago);
+    document.getElementById('r-abono').textContent=sol(abono);
+    poblarFiltroCliente(regs);renderTablaRegistros(regs);
+  }).withFailureHandler(errorCarga('tabla-registros')).getRegistros(panActual,desde,hasta);
+}
+
+function poblarFiltroCliente(regs){
+  var sel=document.getElementById('filtro-cliente-reg'),val=sel.value,clientes=[];
+  regs.forEach(function(r){if(clientes.indexOf(r.cliente)===-1)clientes.push(r.cliente);});
+  clientes.sort();
+  sel.innerHTML='<option value="">Todos los clientes</option>';
+  clientes.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;if(c===val)o.selected=true;sel.appendChild(o);});
+}
+
+function aplicarFiltroCliente(){
+  var filtro=document.getElementById('filtro-cliente-reg').value;
+  renderTablaRegistros(filtro?regsCargados.filter(function(r){return r.cliente===filtro;}):regsCargados);
+}
+
+function renderTablaRegistros(regs){
+  var tbody=document.getElementById('tabla-registros');
+  if(regs.length===0){tbody.innerHTML='<div class="empty">Sin registros</div>';return;}
+  regs.forEach(registrarEnMapa);
+  var html='<table><thead><tr><th>Fecha</th><th>Cliente</th><th>Monto</th><th>Estado</th><th></th></tr></thead><tbody>';
+  regs.forEach(function(r){
+    html+='<tr><td>'+fmtFecha(r.fecha)+'</td><td>'+esc(r.cliente)+chipCuenta(r.pan)+'</td><td>'+sol(r.monto)+'</td><td>'+badge(r.estado)+'</td>'+
+      '<td style="white-space:nowrap">'+botonesReg(r)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  tbody.innerHTML=html;
+}
+
+var editRegPan=null;
+function abrirModalRegById(k){var r=window._regMap[k];if(r){editRegPan=r.pan||panActual;}if(r)abrirModalReg(idParaServidor(r),r.cliente,fmtFecha(r.fecha),r.monto,r.estado);}
+function confirmarBorrarById(k){var r=window._regMap[k];if(r)confirmarBorrar(r,k);}
+
+var borrando={};
+function confirmarBorrar(r,k){
+  if(borrando[k]) return; // evitar doble toque mientras se elimina
+  if(!confirm('¿Eliminar el registro de '+r.cliente+' del '+fmtFecha(r.fecha)+' ('+sol(r.monto)+', '+r.estado+')?')) return;
+  borrando[k]=true;
+  toast('Eliminando...');
+  gs()
+    .withSuccessHandler(function(){
+      delete borrando[k];
+      // Quitarlo de inmediato de lo que se ve en pantalla
+      var fuera=function(x){return claveReg(x)!==k;};
+      regsCargados=regsCargados.filter(fuera);
+      registrosPreview=registrosPreview.filter(fuera);
+      delete window._regMap[k];
+      aplicarFiltroCliente();renderPreview();
+      toast('🗑️ Eliminado');
+      refrescarTrasCambio();
+    })
+    .withFailureHandler(function(e){delete borrando[k];toast('❌ '+((e&&e.message)||'Error'));refrescarTrasCambio();})
+    .eliminarRegistro(r.pan||panActual,idParaServidor(r),r.cliente);
+}
+
+var editRegCliente=null;
+function abrirModalReg(fila,cliente,fecha,monto,estado){
+  editRegFila=fila;editRegCliente=cliente;
+  document.getElementById('modal-reg-info').textContent=cliente+' — '+fecha;
+  document.getElementById('modal-reg-monto').value=monto;
+  document.getElementById('modal-reg-estado').value=estado;
+  document.getElementById('modal-reg-overlay').classList.add('open');
+}
+function cerrarModalReg(){document.getElementById('modal-reg-overlay').classList.remove('open');editRegFila=null;}
+function guardarEdicionReg(){
+  if(!editRegFila) return;
+  var monto=parseFloat(document.getElementById('modal-reg-monto').value);
+  var estado=document.getElementById('modal-reg-estado').value;
+  if(isNaN(monto)||monto<=0){toast('⚠️ Monto inválido');return;}
+  var btn=document.getElementById('modal-reg-btn');
+  if(btn.disabled) return; // evitar doble clic
+  btn.textContent='Guardando...'; btn.disabled=true;
+  gs()
+    .withSuccessHandler(function(){cerrarModalReg();toast('✅ Actualizado');btn.textContent='Guardar';btn.disabled=false;
+      refrescarTrasCambio();})
+    .withFailureHandler(function(e){toast('❌ '+((e&&e.message)||'Error'));btn.textContent='Guardar';btn.disabled=false;})
+    .editarRegistro(editRegPan||panActual,editRegFila,monto,estado,editRegCliente);
+}
+
+// ---- DEUDAS ----
+function cargarDeudas(){
+  gs().withSuccessHandler(function(todas){
+    // Los adelantos de trabajadores no son ventas: irán en Empleados.
+    var deudas=todas.filter(function(d){return !d.trabajador;});
+    var total=deudas.reduce(function(s,d){return s+d.monto;},0);
+    document.getElementById('met-deuda-total').textContent=sol(total);
+    document.getElementById('met-deuda-cnt').textContent=deudas.length;
+    var lista=document.getElementById('lista-deudas');
+    window._deudasMap={};
+    todas.forEach(function(d,i){window._deudasMap[i]=d;});
+    function fila(d){
+      var i=todas.indexOf(d);
+      return '<div class="deuda-row"><span class="deuda-nombre" onclick="verHistorialDesdeDeudaById('+i+')">'+esc(d.cliente)+chipCuenta(d.pan)+'</span><span class="badge badge-nopago">'+sol(d.monto)+'</span></div>';
+    }
+    var html=deudas.length?deudas.map(fila).join(''):'<div class="empty">Sin deudas 🎉</div>';
+    lista.innerHTML=html;
+  }).getDeudas(panActual);
+}
+
+function verHistorialDesdeDeudaById(idx){
+  var d=window._deudasMap?window._deudasMap[idx]:null;
+  if(!d) return;
+  verHistorialDesdeDeuda(d.cliente,d.pan);
+}
+
+// ---- HISTORIAL ----
+function setHistPeriodo(tipo,btn){
+  document.querySelectorAll('#panel-cliente .ftab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  var hoy=hoyISO();
+  if(tipo==='todo'){histPeriodo={desde:null,hasta:null};}
+  else if(tipo==='hoy'){histPeriodo={desde:hoy,hasta:hoy};}
+  else if(tipo==='ayer'){var a=sumarDias(hoy,-1);histPeriodo={desde:a,hasta:a};}
+  else if(tipo==='7d'){histPeriodo={desde:sumarDias(hoy,-6),hasta:hoy};}
+  else if(tipo==='mes'){var d=new Date();histPeriodo={desde:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01',hasta:hoy};}
+  else{document.getElementById('hist-rango-custom').style.display='block';document.getElementById('hist-desde').value=hoy;document.getElementById('hist-hasta').value=hoy;return;}
+  document.getElementById('hist-rango-custom').style.display='none';
+  cargarHistorial();
+}
+
+function verHistorialDesdeDeuda(nombre,pan){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab')[3].classList.add('active');
+  document.getElementById('panel-cliente').classList.add('active');
+  var v=claveCli(pan||panActual,nombre);
+  if(panActual==='*') poblarSelectTodas(configClientes,'sel-hist-cliente',v); else poblarSelect('sel-hist-cliente',todosClientes,nombre);
+  document.getElementById('sel-hist-cliente').value=v;
+  histPeriodo={desde:null,hasta:null};
+  document.querySelectorAll('#panel-cliente .ftab').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('hftab-todo').classList.add('active');
+  document.getElementById('hist-rango-custom').style.display='none';
+  cargarHistorial();
+}
+
+function cargarHistorial(){
+  var valorSel=document.getElementById('sel-hist-cliente').value, sh=partirClave(valorSel), cliente=sh.nombre;
+  if(!cliente){toast('Selecciona un cliente');return;}
+  window._histPan=sh.pan;
+  var desde=histPeriodo.desde,hasta=histPeriodo.hasta;
+  if(document.getElementById('hist-rango-custom').style.display!=='none'){
+    desde=document.getElementById('hist-desde').value;hasta=document.getElementById('hist-hasta').value;
+  }
+  // Si ya tenemos el historial de este cliente, solo se filtra aquí (sin esperar al servidor)
+  var clave=sh.pan+'|'+cliente; // "Rosa Balta" existe en ambas cuentas
+  if(histCache.cliente===clave&&histCache.regs){ pintarHistorial(cliente,histCache.regs,desde,hasta); return; }
+  document.getElementById('hist-resultado').innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(regs){
+    histCache={cliente:clave,regs:regs};
+    // Si mientras cargaba se eligió otro cliente, no pintar este
+    if(document.getElementById('sel-hist-cliente').value!==valorSel) return;
+    pintarHistorial(cliente,regs,desde,hasta);
+  }).withFailureHandler(errorCarga('hist-resultado')).getHistorialCliente(sh.pan,cliente);
+}
+
+function pintarHistorial(cliente,regs,desde,hasta){
+    var filtrados=regs.slice();
+    if(desde)filtrados=filtrados.filter(function(r){return r.fecha>=desde;});
+    if(hasta)filtrados=filtrados.filter(function(r){return r.fecha<=hasta;});
+    filtrados.sort(function(a,b){return b.fecha.localeCompare(a.fecha);});
+    var deuda=0,totalPagado=0;
+    filtrados.forEach(function(r){if(r.estado==='No Pago')deuda+=r.monto;if(r.estado==='Abonó')deuda-=r.monto;if(r.estado==='Pagó')totalPagado+=r.monto;});
+    deuda=Math.max(deuda,0);
+    var periodoLabel=desde&&hasta?(desde===hasta?fmtFecha(desde):fmtFecha(desde)+' al '+fmtFecha(hasta)):'Historial completo';
+    window._waData={cliente:cliente,periodo:periodoLabel,deuda:deuda,totalPagado:totalPagado,registros:filtrados};
+    var html='<div class="metrics-3">'+
+      '<div class="metric"><div class="metric-label">Deuda</div><div class="metric-value danger">'+sol(deuda)+'</div></div>'+
+      '<div class="metric"><div class="metric-label">Total pagado</div><div class="metric-value success">'+sol(totalPagado)+'</div></div>'+
+      '<div class="metric"><div class="metric-label">Registros</div><div class="metric-value">'+filtrados.length+'</div></div>'+
+      '</div>';
+    html+='<button class="btn-wa" onclick="enviarWhatsApp()">📲 Enviar reporte por WhatsApp</button>';
+    html+='<div class="card"><div class="card-title">Historial — '+periodoLabel+'</div>';
+    if(filtrados.length===0){html+='<div class="empty">Sin registros</div>';}
+    else{
+      filtrados.forEach(registrarEnMapa);
+      html+='<table><thead><tr><th>Fecha</th><th>Monto</th><th>Estado</th><th></th></tr></thead><tbody>';
+      filtrados.forEach(function(r){
+        html+='<tr><td>'+fmtFecha(r.fecha)+'</td><td>'+sol(r.monto)+'</td><td>'+badge(r.estado)+'</td>'+
+          '<td style="white-space:nowrap">'+botonesReg(r)+'</td></tr>';
+      });
+      html+='</tbody></table>';
+    }
+    html+='</div>';
+    document.getElementById('hist-resultado').innerHTML=html;
+}
+
+function enviarWhatsApp(){
+  var d=window._waData;if(!d)return;
+  var conf=configClientes.find(function(c){return c.nombre===d.cliente&&(!c.pan||!window._histPan||c.pan===window._histPan);});
+  var tel=conf&&conf.telefono?conf.telefono:'';
+  var msg='📦 *Reporte de cuenta*\n👤 *'+d.cliente+'*\n📅 '+d.periodo+'\n─────────────────\n';
+  d.registros.forEach(function(r){var icon=r.estado==='Pagó'?'✅':r.estado==='No Pago'?'❌':'💰';msg+=icon+' '+fmtFecha(r.fecha)+' — '+sol(r.monto)+' ('+r.estado+')\n';});
+  msg+='─────────────────\n✅ Total pagado: *'+sol(d.totalPagado)+'*\n';
+  msg+=d.deuda>0?'❌ Deuda: *'+sol(d.deuda)+'*\n':'🎉 Sin deuda\n';
+  window.open(tel?'https://wa.me/'+tel+'?text='+encodeURIComponent(msg):'https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ---- CUENTA SEMANAL ----
+function generarCuenta(){
+  var sc=partirClave(document.getElementById('sel-hist-cliente').value), cliente=sc.nombre;
+  var lunes=document.getElementById('inp-lunes').value;
+  if(!cliente){toast('Selecciona un cliente primero');return;}
+  if(!lunes){toast('Selecciona la semana');return;}
+  if(new Date(lunes+'T12:00:00').getDay()!==1){toast('⚠️ Selecciona un lunes');return;}
+  document.getElementById('cuenta-resultado').innerHTML='<div class="loading">Cargando cuenta...</div>';
+  gs().withSuccessHandler(function(regs){
+    if(regs.length===0){document.getElementById('cuenta-resultado').innerHTML='<div class="card"><div class="empty">Sin registros esta semana</div></div>';return;}
+    var totalBruto=0,totalDesc=0;
+    regs.forEach(function(r){if(r.estado!=='Abonó')totalBruto+=r.monto;totalDesc+=r.descuento;});
+    var totalNeto=Math.max(totalBruto-totalDesc,0);
+    var d=new Date(lunes+'T12:00:00');d.setDate(d.getDate()+6);
+    var domingo=fmtFecha(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));
+    var tieneDesc=regs.some(function(r){return r.descuento>0;});
+    var html='<div id="cuenta-imprimible" class="card">'+
+      '<div style="text-align:center;margin-bottom:16px;"><div style="font-size:18px;font-weight:700;">Cuenta Semanal</div>'+
+      '<div style="font-size:14px;color:#888;margin-top:4px;">👤 '+cliente+'</div>'+
+      '<div style="font-size:13px;color:#aaa;">'+fmtFecha(lunes)+' al '+domingo+'</div></div>';
+    if(tieneDesc){
+      html+='<table><thead><tr><th>Día</th><th>Monto</th><th>Desc.</th><th>A pagar</th><th>Estado</th></tr></thead><tbody>';
+      regs.forEach(function(r){var ap=r.estado==='Abonó'?0:Math.max(r.monto-r.descuento,0);
+        html+='<tr><td>'+fmtFecha(r.fecha)+'</td><td>'+sol(r.monto)+'</td><td style="color:#d68000;">'+(r.descuento>0?'-'+sol(r.descuento):'—')+'</td><td style="font-weight:500;">'+sol(ap)+'</td><td>'+badge(r.estado)+'</td></tr>';});
+    } else {
+      html+='<table><thead><tr><th>Día</th><th>Monto</th><th>Estado</th></tr></thead><tbody>';
+      regs.forEach(function(r){html+='<tr><td>'+fmtFecha(r.fecha)+'</td><td>'+sol(r.monto)+'</td><td>'+badge(r.estado)+'</td></tr>';});
+    }
+    html+='</tbody></table><div style="margin-top:14px;border-top:2px solid #1a1a1a;padding-top:12px;">';
+    if(tieneDesc){html+='<div style="display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:6px;"><span>Total bruto</span><span>'+sol(totalBruto)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;color:#d68000;margin-bottom:6px;"><span>Descuentos</span><span>- '+sol(totalDesc)+'</span></div>';}
+    html+='<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;"><span>TOTAL A PAGAR</span><span>'+sol(totalNeto)+'</span></div></div></div>';
+    window._cuentaData={cliente:cliente,desde:fmtFecha(lunes),hasta:domingo,bruto:totalBruto,desc:totalDesc,neto:totalNeto};
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">'+
+      '<button class="btn-dark" onclick="imprimirCuenta()">🖨️ Imprimir</button>'+
+      '<button class="btn-wa" style="margin-bottom:0;" onclick="enviarCuentaWAGuardada()">📲 WhatsApp</button></div>';
+    document.getElementById('cuenta-resultado').innerHTML=html;
+  }).getCuentaSemanal(sc.pan,cliente,lunes);
+}
+
+function imprimirCuenta(){
+  var contenido=document.getElementById('cuenta-imprimible').innerHTML;
+  var v=window.open('','_blank');
+  v.document.write('<html><head><title>Cuenta Semanal</title><style>body{font-family:sans-serif;padding:20px;max-width:420px;margin:auto;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:7px 8px;border-bottom:1px solid #ddd;text-align:left;}th{font-size:11px;color:#888;text-transform:uppercase;}.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;}.badge-pago{background:#e6f4ec;color:#1a7a4a;}.badge-nopago{background:#fde8e8;color:#c0392b;}.badge-abono{background:#fff3e0;color:#d68000;}@media print{button{display:none!important;}}</style></head><body>'+contenido+'<script>window.onload=function(){window.print();}<\/script></body></html>');
+  v.document.close();
+}
+
+function enviarCuentaWAGuardada(){
+  var d=window._cuentaData;if(!d)return;
+  var conf=configClientes.find(function(c){return c.nombre===d.cliente;});
+  var tel=conf&&conf.telefono?conf.telefono:'';
+  var msg='🧾 *Cuenta Semanal*\n👤 '+d.cliente+'\n📅 Semana del '+d.desde+' al '+d.hasta+'\n─────────────────\n';
+  if(d.desc>0){msg+='💰 Total bruto: '+sol(d.bruto)+'\n🏷️ Descuentos: - '+sol(d.desc)+'\n─────────────────\n';}
+  msg+='✅ *TOTAL A PAGAR: '+sol(d.neto)+'*\n';
+  window.open(tel?'https://wa.me/'+tel+'?text='+encodeURIComponent(msg):'https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ---- TABS ----
+function showTab(name,btn){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='registros')setPeriodo('hoy',document.getElementById('rtab-hoy'));
+  if(name==='deudas')cargarDeudas();
+  if(name==='config')renderConfigClientes();
+}
+
+// ---- ASISTENTE FLOTANTE (chat con IA) ----
+// Una conversación por persona ('u:<id>') y otra para la tablet sin PIN; se guarda solo en este navegador.
+var chatHist={}, chatAbierto=false, chatModo='chat';
+function chatClave(){ return ESTADO.usuario?'u:'+ESTADO.usuario.id:(ESTADO.tablet?'tablet':'anon'); }
+function chatCargar(){ try{ chatHist=JSON.parse(localStorage.getItem('chatHist2')||'{}')||{}; }catch(e){ chatHist={}; } lsQuitar('chatHist'); }
+function chatGuardar(){ try{ localStorage.setItem('chatHist2',JSON.stringify(chatHist)); }catch(e){} }
+function chatLista(){
+  var k=chatClave();
+  if(!chatHist[k]) chatHist[k]=[];
+  if(chatHist[k].length>60) chatHist[k]=chatHist[k].slice(-60);
+  return chatHist[k];
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function chatFormato(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
+function chatPuedeVentas(){ return !!((ESTADO.usuario||ESTADO.tablet)&&puede('ventas')&&cuentasEditables().length); }
+
+// Dónde está la persona, para que el asistente entienda el contexto
+function pantallaActual(){
+  var vis=function(id){ var el=document.getElementById(id); return el&&getComputedStyle(el).display!=='none'; };
+  if(vis('pantalla-cuadre')) return 'Lo que entrega Jhonatan';
+  if(vis('app-principal')){
+    var t=document.querySelector('.tab.active span:last-child');
+    return 'Ventas'+(t?' › '+t.textContent:'');
+  }
+  if(vis('pantalla-dashboard')) return 'Reportes';
+  if(vis('pantalla-usuarios')) return 'Configuración';
+  return 'Inicio';
+}
+
+function actualizarFab(){
+  var ok=!!(ESTADO.configurado&&(ESTADO.usuario||ESTADO.tablet));
+  document.getElementById('chat-fab-zona').style.display=(ok&&!chatAbierto)?'flex':'none';
+  pintarFab();
+  if(!ok&&chatAbierto) cerrarChat();
+  else if(chatAbierto&&chatModo==='chat') renderChat();
+  // después de que la pantalla nueva se muestre
+  setTimeout(posicionChat,0);
+}
+window.addEventListener('resize',function(){ if(chatAbierto) posicionChat(); });
+// El panel queda encima de las pestañas de Ventas (no las tapa) y deja ver la app arriba.
+function posicionChat(){
+  var tabs=document.querySelector('#app-principal .tabs'), abajo=0;
+  if(window.innerWidth<900&&tabs&&getComputedStyle(document.getElementById('app-principal')).display!=='none') abajo=tabs.offsetHeight;
+  document.documentElement.style.setProperty('--chat-abajo',(document.getElementById('chat-flot').classList.contains('grande')?0:abajo)+'px');
+}
+function toggleChatGrande(){
+  var f=document.getElementById('chat-flot'); f.classList.toggle('grande');
+  var g=f.classList.contains('grande'); lsPoner('chatGrande',g?'1':'0');
+  document.getElementById('chat-grande').textContent=g?'⤡':'⤢';
+  document.getElementById('chat-grande').title=g?'Achicar':'Agrandar';
+  posicionChat();
+  var cont=document.getElementById('chat-mensajes'); cont.scrollTop=cont.scrollHeight;
+}
+function abrirChat(){
+  chatAbierto=true; chatModo='chat';
+  var f=document.getElementById('chat-flot');
+  f.classList.toggle('grande',lsLeer('chatGrande')==='1');
+  document.getElementById('chat-grande').textContent=f.classList.contains('grande')?'⤡':'⤢';
+  posicionChat();
+  document.getElementById('chat-flot').style.display='flex';
+  document.getElementById('chat-fab-zona').style.display='none';
+  ocultarBurbuja();
+  volverAlChat();
+  try{ history.pushState({chat:1},''); }catch(e){}
+  if(window.innerWidth>=900) setTimeout(function(){ document.getElementById('chat-texto').focus(); },50);
+}
+function cerrarChat(desdeAtras){
+  if(!chatAbierto) return;
+  chatAbierto=false;
+  if(reconocedor) try{ reconocedor.stop(); }catch(e){}
+  document.getElementById('chat-flot').style.display='none';
+  actualizarFab();
+  if(!desdeAtras&&history.state&&history.state.chat) try{ history.back(); }catch(e){}
+}
+// Botón "atrás" del celular: cierra el chat en vez de salir de la app
+window.addEventListener('popstate',function(){ if(chatAbierto) cerrarChat(true); });
+
+function volverAlChat(){
+  chatModo='chat';
+  document.getElementById('chat-notas').style.display='none';
+  document.getElementById('chat-mensajes').style.display='';
+  document.getElementById('chat-input').style.display='';
+  document.getElementById('chat-volver').style.display='none';
+  document.getElementById('chat-flot-tit').textContent='🤖 Asistente';
+  pintarVoz(); renderChat();
+}
+
+function renderChat(){
+  var cont=document.getElementById('chat-mensajes'),lista=chatLista(),html='';
+  var conVentas=chatPuedeVentas();
+  document.getElementById('chat-texto').placeholder=conVentas?'Ej: Bombonera 30 pagó, Palma 35 fiado':'Escribe o toca 🎤 y habla';
+  if(!lista.length){
+    if(conVentas){
+      html='<div class="chat-vacio">Cuéntame qué apuntar o pregúntame algo, como se lo dirías a alguien:<br>'+
+        '<span>“Bombonera 30 pagó y Palma 35 fiado”</span><span>“Arbolito lo de siempre”</span><span>“¿Cuánto debe Palma?”</span>'+
+        '<small>Nada se guarda hasta que toques <b>Guardar</b>. Si me enseñas algo (“recuerda que…”), lo anoto en 🧠.</small></div>';
+    } else if(ESTADO.usuario||(ESTADO.cuentas||[]).length){
+      html='<div class="chat-vacio">Pregúntame lo que necesites de la panadería.<br>'+
+        ((ESTADO.cuentas||[]).length?'<span>“¿Cuánto debe Palma?”</span><span>“¿Qué se anotó ayer?”</span>':'')+
+        '<small>Si me enseñas algo (“recuerda que…”), lo anoto en 🧠.</small></div>';
+    } else {
+      html='<div class="chat-vacio">Hola 👋 Puedo ayudarte con dudas y anotar lo que me enseñes.<br>'+
+        '<small>Para ver o apuntar ventas, entra con tu PIN.</small>'+
+        '<button class="btn-sec chat-vacio-btn" onclick="cerrarChat();irVentas(\'*\')">Entrar con PIN</button></div>';
+    }
+  }
+  lista.forEach(function(m,i){
+    html+='<div class="msg '+(m.rol==='user'?'msg-user':'msg-ia')+'">'+chatFormato(m.texto)+'</div>';
+    if(m.notas&&m.notas.length) m.notas.forEach(function(n){ html+='<div class="msg-nota">🧠 Aprendí: '+esc(n)+'</div>'; });
+    if(m.propuestas&&m.propuestas.length) html+=renderPropuesta(m,i);
+    if(m.cambios&&m.cambios.length) html+=renderCambios(m,i);
+  });
+  if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
+  cont.innerHTML=html;
+  cont.scrollTop=cont.scrollHeight;
+}
+
+function renderPropuesta(m,i){
+  var validas=m.propuestas.filter(function(p){return !p.error;});
+  var h='<div class="prop-card">';
+  m.propuestas.forEach(function(p){
+    h+='<div class="prop-row'+(p.error?' prop-mala':'')+'"><div><b>'+esc(p.cliente)+'</b>'+chipCuenta(p.pan)+'<small>'+fmtFecha(p.fecha)+
+      (p.descuento>0?' · desc. '+sol(p.descuento):'')+(p.error?' · ⚠️ '+esc(p.error):'')+'</small></div>'+
+      '<div class="prop-der">'+sol(p.monto)+' '+badge(p.estado)+'</div></div>';
+  });
+  if(m.estadoProp==='guardado') h+='<div class="prop-hecho">✅ Guardado</div>';
+  else if(m.estadoProp==='descartado') h+='<div class="prop-hecho prop-desc">Descartado</div>';
+  else if(validas.length){
+    h+='<div class="prop-btns"><button class="btn-sec" onclick="descartarPropuesta('+i+')">Descartar</button>'+
+      '<button class="btn-dark" id="prop-btn-'+i+'" onclick="guardarPropuesta('+i+')">Guardar '+validas.length+'</button></div>';
+  }
+  return h+'</div>';
+}
+
+function renderCambios(m,i){
+  var validos=m.cambios.filter(function(c){return !c.error;});
+  var h='<div class="prop-card prop-cambios">';
+  m.cambios.forEach(function(c){
+    var que=c.accion==='eliminar'?'🗑️ Eliminar':'✏️ Corregir';
+    var corrige=c.accion==='corregir'&&!c.error;
+    var der=c.cliente?(corrige?sol(c.nuevoMonto)+' '+badge(c.nuevoEstado):sol(c.monto)+' '+badge(c.estado)):'';
+    h+='<div class="prop-row'+(c.error?' prop-mala':'')+'"><div><b>'+que+'</b>'+(c.cliente?' '+esc(c.cliente):'')+(c.pan?chipCuenta(c.pan):'')+
+      '<small>'+(c.fecha?fmtFecha(c.fecha):'')+(corrige?' · antes '+sol(c.monto)+' '+esc(c.estado):'')+(c.error?' · ⚠️ '+esc(c.error):'')+'</small></div>'+
+      '<div class="prop-der">'+der+'</div></div>';
+  });
+  if(m.estadoCambios==='hecho') h+='<div class="prop-hecho">✅ Hecho</div>';
+  else if(m.estadoCambios==='cancelado') h+='<div class="prop-hecho prop-desc">Cancelado</div>';
+  else if(validos.length){
+    var hayBorrar=validos.some(function(c){return c.accion==='eliminar';});
+    h+='<div class="prop-btns"><button class="btn-sec" onclick="cancelarCambios('+i+')">Cancelar</button>'+
+      '<button class="'+(hayBorrar?'btn-danger':'btn-dark')+'" id="camb-btn-'+i+'" onclick="aplicarCambios('+i+')">Confirmar '+validos.length+'</button></div>';
+  }
+  return h+'</div>';
+}
+// Aplica uno por uno con las mismas funciones que usan los botones ✏️ y 🗑️ (el servidor revisa permisos)
+function aplicarCambios(i){
+  var m=chatLista()[i]; if(!m||m.estadoCambios) return;
+  var lista=m.cambios.filter(function(c){return !c.error;});
+  var btn=document.getElementById('camb-btn-'+i);
+  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.textContent='Aplicando...'; }
+  var hechos=0;
+  var siguiente=function(k){
+    if(k>=lista.length){
+      m.estadoCambios='hecho'; chatGuardar(); renderChat();
+      toast('✅ '+hechos+' cambio'+(hechos===1?'':'s')+' aplicado'+(hechos===1?'':'s'));
+      if(panActual&&getComputedStyle(document.getElementById('app-principal')).display!=='none') refrescarTrasCambio();
+      return;
+    }
+    var c=lista[k];
+    var ok=function(){ hechos++; c.aplicado=true; siguiente(k+1); };
+    var mal=function(e){
+      chatGuardar();
+      if(btn){ btn.disabled=false; btn.textContent='Reintentar'; }
+      toast('❌ '+((e&&e.message)||'No se pudo')+(hechos?' (ya se aplicaron '+hechos+')':''));
+      m.cambios=m.cambios.filter(function(x){ return !x.aplicado; });
+      if(hechos&&panActual) refrescarTrasCambio();
+      renderChat();
+    };
+    if(c.accion==='eliminar') gs().withSuccessHandler(ok).withFailureHandler(mal).eliminarRegistro(c.pan,c.id,c.cliente);
+    else gs().withSuccessHandler(ok).withFailureHandler(mal).editarRegistro(c.pan,c.id,c.nuevoMonto,c.nuevoEstado,c.cliente);
+  };
+  siguiente(0);
+}
+function cancelarCambios(i){ var m=chatLista()[i]; if(!m) return; m.estadoCambios='cancelado'; chatGuardar(); renderChat(); }
+
+// Texto que la IA verá en el historial (incluye qué se propuso y qué pasó)
+function chatParaServidor(){
+  return chatLista().map(function(m){
+    var t=m.texto;
+    if(m.propuestas&&m.propuestas.length){
+      t+='\n[Propuse: '+m.propuestas.map(function(p){return p.cliente+' S/ '+p.monto+' '+p.estado+' '+p.fecha+(p.error?' (NO válido, no se guarda: '+p.error+')':'');}).join('; ')+
+        ' — '+(m.estadoProp==='guardado'?'el usuario lo GUARDÓ':m.estadoProp==='descartado'?'el usuario lo descartó':'pendiente de confirmar')+']';
+    }
+    if(m.cambios&&m.cambios.length){
+      t+='\n[Propuse cambios: '+m.cambios.map(function(c){return c.accion+' '+(c.cliente||c.id)+' '+(c.fecha||'')+(c.accion==='corregir'?' a S/ '+c.nuevoMonto+' '+c.nuevoEstado:'')+(c.error?' (NO válido: '+c.error+')':'');}).join('; ')+
+        ' — '+(m.estadoCambios==='hecho'?'el usuario CONFIRMÓ y se aplicó':m.estadoCambios==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
+    }
+    return {rol:m.rol,texto:t};
+  });
+}
+
+function enviarChat(){
+  var inp=document.getElementById('chat-texto'),texto=inp.value.trim();
+  if(!texto||window._chatEsperando) return;
+  inp.value='';ajustarAlturaChat();
+  mandarAlChat(texto,function(m){ if(m.rol==='assistant'&&m.texto.indexOf('❌')!==0) hablar(m.texto); });
+}
+// Manda un mensaje al asistente (desde el chat o desde la voz). alTerminar(m) recibe la respuesta.
+function mandarAlChat(texto,alTerminar){
+  if(window._chatEsperando) return false;
+  var historial=chatParaServidor(), clave=chatClave();
+  chatLista().push({rol:'user',texto:texto});
+  window._chatEsperando=true;document.getElementById('chat-enviar').disabled=true;
+  if(chatAbierto) renderChat(); chatGuardar();
+  var fin=function(m){
+    window._chatEsperando=false;document.getElementById('chat-enviar').disabled=false;
+    (chatHist[clave]=chatHist[clave]||[]).push(m);
+    chatGuardar();
+    if(clave===chatClave()&&chatAbierto&&chatModo==='chat') renderChat();
+    if(alTerminar) alTerminar(m);
+  };
+  gs()
+    .withSuccessHandler(function(res){
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+    })
+    .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
+    .chatIA(pantallaActual(),texto,historial);
+  return true;
+}
+
+// ---- MODO VOZ: tocas el botón, hablas, te responde en voz alta ----
+// Solo donde el navegador deja usar el micrófono (en la app con dirección propia).
+// La ventana del chat se abre sola cuando hay algo que confirmar.
+var vozEstado=null; // null | 'escuchando' | 'pensando'
+function modoVoz(){ return !!micDeLaApp(); }
+function pintarFab(){
+  var b=document.getElementById('chat-fab'), v=modoVoz();
+  b.textContent=vozEstado==='escuchando'?'⏹':vozEstado==='pensando'?'⏳':(v?'🎤':'💬');
+  b.classList.toggle('escuchando',vozEstado==='escuchando');
+  b.classList.toggle('pensando',vozEstado==='pensando');
+  b.setAttribute('aria-label',v?'Hablar con el asistente':'Abrir asistente');
+  document.getElementById('chat-fab-chat').style.display=v?'':'none';
+}
+function burbuja(html,segundos){
+  var el=document.getElementById('voz-burbuja');
+  el.innerHTML=html; el.style.display='';
+  clearTimeout(window._burbujaT);
+  if(segundos) window._burbujaT=setTimeout(ocultarBurbuja,segundos*1000);
+}
+function ocultarBurbuja(){ var el=document.getElementById('voz-burbuja'); if(el) el.style.display='none'; clearTimeout(window._burbujaT); }
+function tocarBurbuja(){ if(vozEstado) return; ocultarBurbuja(); abrirChat(); }
+function tocarFab(){
+  if(!modoVoz()){ abrirChat(); return; }
+  if(vozEstado==='escuchando'){ if(reconocedor) try{ reconocedor.stop(); }catch(e){} return; }
+  if(vozEstado==='pensando') return;
+  escucharVoz();
+}
+function recortar(t,n){ t=String(t||''); return t.length>n?t.slice(0,n-1)+'…':t; }
+function escucharVoz(){
+  var SR=micDeLaApp(); if(!SR){ abrirChat(); return; }
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  var rec; try{ rec=new SR(); }catch(e){ abrirChat(); return; }
+  reconocedor=rec; rec.lang='es-PE'; rec.interimResults=true; rec.continuous=false;
+  var texto='', bloqueado=false;
+  vozEstado='escuchando'; pintarFab(); burbuja('🎤 <b>Te escucho…</b>',0);
+  rec.onresult=function(ev){ texto=''; for(var k=0;k<ev.results.length;k++) texto+=ev.results[k][0].transcript; burbuja('🎤 '+esc(texto),0); };
+  rec.onerror=function(ev){
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ bloqueado=true; burbuja('🔒 Dale permiso al micrófono para hablarme. Mientras, toca 💬 para escribir.',8); }
+    else if(ev.error==='no-speech') burbuja('No te escuché. Toca 🎤 y habla.',4);
+    else if(ev.error!=='aborted') burbuja('No pude escuchar ('+esc(ev.error)+').',5);
+  };
+  rec.onend=function(){
+    reconocedor=null;
+    texto=texto.trim();
+    if(!texto){ vozEstado=null; pintarFab(); if(!bloqueado&&document.getElementById('voz-burbuja').textContent.indexOf('Te escucho')!==-1) ocultarBurbuja(); return; }
+    vozEstado='pensando'; pintarFab(); burbuja('⏳ '+esc(texto),0);
+    var mandado=mandarAlChat(texto,function(m){
+      vozEstado=null; pintarFab();
+      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length);
+      if(m.texto&&m.texto.indexOf('❌')!==0) hablar(m.texto,true);
+      if(hay){ ocultarBurbuja(); abrirChat(); }
+      else burbuja(chatFormato(recortar(m.texto,240))+'<div class="voz-abrir">Abrir chat ›</div>',12);
+    });
+    if(!mandado){ vozEstado=null; pintarFab(); burbuja('Espera, todavía estoy respondiendo lo anterior.',4); }
+  };
+  try{ rec.start(); }catch(e){ reconocedor=null; vozEstado=null; pintarFab(); abrirChat(); }
+}
+
+function guardarPropuesta(i){
+  var m=chatLista()[i];if(!m||m.estadoProp!=='pendiente') return;
+  var validas=m.propuestas.filter(function(p){return !p.error;});
+  var btn=document.getElementById('prop-btn-'+i);
+  if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='Guardando...';}
+  gs()
+    .withSuccessHandler(function(){
+      m.estadoProp='guardado';chatGuardar();renderChat();
+      toast('✅ '+validas.length+' registro'+(validas.length===1?'':'s')+' guardado'+(validas.length===1?'':'s'));
+      // si Ventas está abierta detrás, se actualiza
+      if(panActual&&getComputedStyle(document.getElementById('app-principal')).display!=='none') refrescarTrasCambio();
+    })
+    .withFailureHandler(function(e){if(btn){btn.disabled=false;btn.textContent='Guardar '+validas.length;}toast('❌ '+((e&&e.message)||'Error al guardar'));})
+    .guardarVarios('*',validas);
+}
+function descartarPropuesta(i){ var m=chatLista()[i];if(!m)return; m.estadoProp='descartado';chatGuardar();renderChat(); }
+function limpiarChat(){
+  if(chatModo!=='chat') volverAlChat();
+  if(chatLista().length&&!confirm('¿Empezar un chat nuevo?'))return;
+  chatHist[chatClave()]=[];chatGuardar();renderChat();
+}
+function ajustarAlturaChat(){ var t=document.getElementById('chat-texto');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'; }
+
+// ---- Lo que aprendió (notas) ----
+function verNotasIA(){
+  chatModo='notas';
+  var cont=document.getElementById('chat-notas');
+  document.getElementById('chat-mensajes').style.display='none';
+  document.getElementById('chat-input').style.display='none';
+  cont.style.display='';
+  document.getElementById('chat-volver').style.display='';
+  document.getElementById('chat-flot-tit').textContent='🧠 Notas';
+  cont.innerHTML='<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(notas){
+    if(chatModo!=='notas') return;
+    if(!notas.length){ cont.innerHTML='<div class="chat-vacio">Todavía no aprendió nada.<small>Enséñale en el chat, por ejemplo: “recuerda que Nely se anota por semana”.</small></div>'; return; }
+    cont.innerHTML='<div class="nota" style="margin-bottom:6px;">El asistente lee estas notas en cada conversación.</div>'+notas.map(function(n){
+      return '<div class="nota-row"><div>'+esc(n.nota)+'<small>'+esc(n.autor||'')+(n.fecha?' · '+fmtFecha(n.fecha):'')+'</small></div>'+
+        '<button class="icon-btn" title="Borrar" onclick="borrarNotaUI(\''+esc(n.id)+'\')">🗑️</button></div>';
+    }).join('');
+  }).withFailureHandler(function(e){ cont.innerHTML='<div class="empty">No se pudo cargar<small>'+esc(e.message||'')+'</small></div>'; }).listarNotasIA();
+}
+function borrarNotaUI(id){
+  if(!confirm('¿Borrar esta nota? El asistente ya no la recordará.')) return;
+  gs().withSuccessHandler(function(){ toast('🗑️ Nota borrada'); verNotasIA(); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).borrarNotaIA(id);
+}
+
+// ---- Leer respuestas en voz alta (opcional) ----
+var vozActiva=lsLeer('chatVoz')==='1';
+function pintarVoz(){
+  var b=document.getElementById('chat-voz');
+  b.style.display=window.speechSynthesis?'':'none';
+  b.textContent=vozActiva?'🔊':'🔇';
+  b.title=vozActiva?'Leyendo en voz alta (toca para apagar)':'Leer las respuestas en voz alta';
+}
+function toggleVoz(){
+  vozActiva=!vozActiva; lsPoner('chatVoz',vozActiva?'1':'0'); pintarVoz();
+  if(vozActiva) toast('🔊 Leeré las respuestas en voz alta'); else if(window.speechSynthesis) speechSynthesis.cancel();
+}
+function hablar(t,forzar){
+  if((!vozActiva&&!forzar)||!window.speechSynthesis||!t) return;
+  try{
+    var limpio=String(t).replace(/\*\*/g,'')
+      .replace(/S\/\.?\s?(\d+(?:[.,]\d+)?)/g,function(m,n){ return n.replace(/[.,]00$/,'')+' soles'; })
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'');
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(limpio); u.lang='es-PE';
+    var voces=speechSynthesis.getVoices().filter(function(v){ return /^es/i.test(v.lang); });
+    var v=voces.filter(function(x){ return x.lang==='es-PE'||x.lang==='es-US'||x.lang==='es-MX'; })[0]||voces[0];
+    if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+// Micrófono. Google muestra la app dentro de un marco que NO permite el micrófono,
+// así que normalmente se dicta con el 🎤 del teclado (Gboard / iPhone) o Windows + H en la PC.
+// Si algún día Google lo permite, se usa el reconocimiento de voz del navegador.
+var reconocedor=null;
+function micDeLaApp(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR) return null;
+  try{ if(document.featurePolicy&&!document.featurePolicy.allowsFeature('microphone')) return null; }catch(e){}
+  return SR;
+}
+function usarMicTeclado(){
+  var inp=document.getElementById('chat-texto'), tip=document.getElementById('chat-tip');
+  var tactil=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  tip.innerHTML=tactil
+    ? '🎤 Toca el <b>micrófono de tu teclado</b> y habla. Cuando termines, toca <b>➤</b>.'
+    : '🎤 En la computadora: presiona <b>Windows + H</b> para dictar. Cuando termines, presiona <b>Enter</b>.';
+  tip.style.display='';
+  clearTimeout(window._tipMic); window._tipMic=setTimeout(function(){ tip.style.display='none'; },9000);
+  inp.focus();
+}
+function dictar(){
+  var SR=micDeLaApp(),btn=document.getElementById('chat-mic');
+  if(reconocedor){reconocedor.stop();return;}
+  if(!SR){ usarMicTeclado(); return; }
+  var inp=document.getElementById('chat-texto'),base=inp.value?inp.value.trim()+' ':'', oyo=false;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  try{ reconocedor=new SR(); }catch(e){ usarMicTeclado(); return; }
+  reconocedor.lang='es-PE';reconocedor.interimResults=true;reconocedor.continuous=false;
+  reconocedor.onresult=function(ev){var t='';for(var k=0;k<ev.results.length;k++)t+=ev.results[k][0].transcript;inp.value=base+t;ajustarAlturaChat();oyo=!!t.trim();};
+  reconocedor.onerror=function(ev){
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed') usarMicTeclado();
+    else if(ev.error!=='no-speech'&&ev.error!=='aborted') toast('No se pudo dictar ('+ev.error+')');
+  };
+  reconocedor.onend=function(){reconocedor=null;btn.classList.remove('grabando'); if(oyo&&chatAbierto&&inp.value.trim()) enviarChat();};
+  btn.classList.add('grabando');
+  try{ reconocedor.start(); }catch(e){ reconocedor=null;btn.classList.remove('grabando');usarMicTeclado(); }
+}
+
+// Eventos
+window.onload = function() {
+  document.getElementById('inp-fecha').addEventListener('change', cargarPreview);
+  document.getElementById('inp-cliente').addEventListener('change', function(){mostrarAviso();mostrarCampoDescuento();});
+  document.getElementById('inp-estado').addEventListener('change', mostrarAviso);
+  document.getElementById('sel-hist-cliente').addEventListener('change', function(){ if(this.value) cargarHistorial(); });
+  chatCargar();
+  var ct=document.getElementById('chat-texto');
+  ct.addEventListener('input', ajustarAlturaChat);
+  ct.addEventListener('keydown', function(e){ if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>=900){e.preventDefault();enviarChat();} });
+  document.addEventListener('keydown', function(e){
+    if(!tecladoVisible()) return;
+    if(/^[0-9]$/.test(e.key)) pinTecla(e.key);
+    else if(e.key==='Backspace') pinBorrar();
+    else if(e.key==='Enter') enviarPin();
+  });
+  iniciarAuth();
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+var dashDesde = null, dashHasta = null;
+var chartBarras = null, chartLinea = null;
+
+function abrirDashboard() {
+  document.getElementById('pantalla-inicio').style.display = 'none';
+  document.getElementById('pantalla-dashboard').style.display = 'block';
+  // default 7 días
+  var hoy = hoyISO();
+  dashDesde = sumarDias(hoy, -6);
+  dashHasta = hoy;
+  cargarDashboard();
+}
+
+function setDashPeriodo(tipo, btn) {
+  document.querySelectorAll('#dash-ftabs .ftab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  var hoy = hoyISO();
+  if (tipo === '7d') { dashDesde = sumarDias(hoy,-6); dashHasta = hoy; document.getElementById('dash-rango-custom').style.display='none'; cargarDashboard(); }
+  else if (tipo === 'mes') { var d=new Date(); dashDesde=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'; dashHasta=hoy; document.getElementById('dash-rango-custom').style.display='none'; cargarDashboard(); }
+  else { document.getElementById('dash-rango-custom').style.display='block'; document.getElementById('dash-desde').value=sumarDias(hoy,-6); document.getElementById('dash-hasta').value=hoy; }
+}
+
+function cargarDashboard() {
+  // Si es rango custom, leer inputs
+  if (document.getElementById('dash-rango-custom').style.display !== 'none') {
+    dashDesde = document.getElementById('dash-desde').value;
+    dashHasta = document.getElementById('dash-hasta').value;
+    if (!dashDesde || !dashHasta) return;
+  }
+  var clienteFiltro = document.getElementById('dash-cliente').value;
+  document.getElementById('dash-metricas').innerHTML = '<div class="loading">Cargando...</div>';
+
+  gs().withSuccessHandler(function(data) {
+    // Poblar select de clientes
+    var sel = document.getElementById('dash-cliente');
+    var valActual = sel.value;
+    sel.innerHTML = '<option value="">Todos los clientes</option>';
+    data.clientes.forEach(function(c) {
+      var o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      if (c === valActual) o.selected = true;
+      sel.appendChild(o);
+    });
+
+    // Label línea
+    var label = clienteFiltro ? '— ' + clienteFiltro : '— Todos';
+    document.getElementById('dash-linea-label').textContent = label;
+
+    // Métricas por panadería
+    var htmlMet = '<div class="metrics">';
+    Object.keys(data.panaderias).forEach(function(panId) {
+      var p = data.panaderias[panId];
+      var total = Object.values(p.porDia).reduce(function(s,v){return s+v;},0);
+      htmlMet += '<div class="metric"><div class="metric-label">'+p.nombre+'</div><div class="metric-value success">'+sol(total)+'</div></div>';
+    });
+    htmlMet += '</div>';
+    document.getElementById('dash-metricas').innerHTML = htmlMet;
+
+    // Fechas formateadas para labels
+    var labels = data.fechas.map(function(f){ return fmtFecha(f); });
+
+    // GRÁFICO BARRAS — una serie por panadería
+    var colores = ['rgba(26,26,26,0.85)', 'rgba(26,122,74,0.85)', 'rgba(214,128,0,0.85)', 'rgba(26,86,219,0.85)', 'rgba(192,57,43,0.85)'];
+    var datasets = Object.keys(data.panaderias).map(function(panId, i) {
+      var p = data.panaderias[panId];
+      return {
+        label: p.nombre,
+        data: data.fechas.map(function(f){ return p.porDia[f] || 0; }),
+        backgroundColor: colores[i],
+        borderRadius: 4
+      };
+    });
+
+    if (chartBarras) chartBarras.destroy();
+    var ctxB = document.getElementById('chart-barras').getContext('2d');
+    chartBarras = new Chart(ctxB, {
+      type: 'bar',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
+          y: { ticks: { font: { size: 10 }, callback: function(v){ return 'S/.'+v; } }, beginAtZero: true }
+        }
+      }
+    });
+
+    // GRÁFICO LÍNEA — suma total
+    var totalData = data.fechas.map(function(f){ return data.totalCombinado[f] || 0; });
+
+    if (chartLinea) chartLinea.destroy();
+    var ctxL = document.getElementById('chart-linea').getContext('2d');
+    chartLinea = new Chart(ctxL, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: clienteFiltro || 'Total ambas panaderías',
+          data: totalData,
+          borderColor: '#1a1a1a',
+          backgroundColor: 'rgba(26,26,26,0.08)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: '#1a1a1a',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
+          y: { ticks: { font: { size: 10 }, callback: function(v){ return 'S/.'+v; } }, beginAtZero: true }
+        }
+      }
+    });
+
+  }).getDashboardGraficos(dashDesde, dashHasta, clienteFiltro);
+}
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+</body>
+</html>
