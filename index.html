@@ -2007,7 +2007,7 @@ function showTab(name,btn){
   document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
   btn.classList.add('active');
   document.getElementById('panel-'+name).classList.add('active');
-  if(name==='registros')setPeriodo('hoy',document.getElementById('rtab-hoy'));
+  if(name==='registros'&&!window._sinPeriodoAuto)setPeriodo('hoy',document.getElementById('rtab-hoy'));
   if(name==='deudas')cargarDeudas();
   if(name==='config')renderConfigClientes();
 }
@@ -2232,14 +2232,69 @@ function mandarAlChat(texto,alTerminar){
     chatGuardar();
     if(clave===chatClave()&&chatAbierto&&chatModo==='chat') renderChat();
     if(alTerminar) alTerminar(m);
+    if(m.navegar&&clave===chatClave()){
+      var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length);
+      // en el celular se cierra el chat para que se vea la pantalla (la conversación queda guardada)
+      if(chatAbierto&&!confirmar&&window.innerWidth<900) cerrarChat();
+      setTimeout(function(){ irA(m.navegar); },50);
+    }
   };
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
   return true;
+}
+
+// ---- El asistente maneja la app: lleva a la pantalla que pidió (no cambia datos) ----
+function tabBtn(n){ return document.querySelector('.tab[onclick*="\''+n+'\'"]'); }
+function ventasVisible(){ return !!panActual&&getComputedStyle(document.getElementById('app-principal')).display!=='none'; }
+function enVentas(cb){
+  if(ventasVisible()&&configClientes.length){ cb(); return; }
+  configClientes=[]; // para esperar la lista nueva antes de elegir un cliente
+  irVentas('*');
+  var t0=Date.now();
+  (function esperar(){
+    if(ventasVisible()&&configClientes.length) cb();
+    else if(Date.now()-t0<10000) setTimeout(esperar,150);
+  })();
+}
+function irA(nav){
+  if(!nav||!nav.pantalla) return;
+  var p=nav.pantalla, hoy=hoyISO();
+  if(p==='inicio'){ volverInicio(); return; }
+  if(p==='reportes'){ irArea('reportes',abrirDashboard); return; }
+  if(p==='configuracion'){ irArea('config',abrirUsuarios); return; }
+  if(p==='entrega'){ irArea(areaVentas(),function(){ abrirCuadre(nav.pan,nav.desde||hoy); }); return; }
+  enVentas(function(){
+    var c=nav.cliente, clave=c?claveCli(c.pan,c.nombre):'';
+    window.scrollTo(0,0);
+    if(p==='registrar'){
+      showTab('registrar',tabBtn('registrar'));
+      if(clave){ var s=document.getElementById('inp-cliente'); s.value=clave; s.dispatchEvent(new Event('change')); }
+    } else if(p==='deudas') showTab('deudas',tabBtn('deudas'));
+    else if(p==='clientes_config') showTab('config',tabBtn('config'));
+    else if(p==='registros'){
+      if(nav.desde){
+        window._sinPeriodoAuto=true; showTab('registros',tabBtn('registros')); window._sinPeriodoAuto=false;
+        var bts=document.querySelectorAll('#panel-registros .ftab');
+        bts.forEach(function(b){b.classList.remove('active');}); bts[bts.length-1].classList.add('active');
+        document.getElementById('rango-custom').style.display='block';
+        document.getElementById('rango-desde').value=nav.desde; document.getElementById('rango-hasta').value=nav.hasta||nav.desde;
+        cargarRango();
+      } else showTab('registros',tabBtn('registros'));
+    } else if(p==='cliente'||p==='cuenta_semanal'){
+      if(!clave){ showTab('cliente',tabBtn('cliente')); return; }
+      verHistorialDesdeDeuda(c.nombre,c.pan);
+      if(p==='cuenta_semanal'){
+        document.getElementById('inp-lunes').value=nav.desde||lunesActual();
+        generarCuenta();
+        setTimeout(function(){ var el=document.getElementById('cuenta-resultado'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },900);
+      }
+    }
+  });
 }
 
 // ---- MODO VOZ: tocas el botón, hablas, te responde en voz alta ----
@@ -2293,7 +2348,8 @@ function escucharVoz(){
       var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length);
       if(m.texto&&m.texto.indexOf('❌')!==0) hablar(m.texto,true);
       if(hay){ ocultarBurbuja(); abrirChat(); }
-      else burbuja(chatFormato(recortar(m.texto,240))+'<div class="voz-abrir">Abrir chat ›</div>',12);
+      else if(m.navegar) burbuja(chatFormato(recortar(m.texto,160)),6);
+      if(!hay&&!m.navegar) burbuja(chatFormato(recortar(m.texto,240))+'<div class="voz-abrir">Abrir chat ›</div>',12);
     });
     if(!mandado){ vozEstado=null; pintarFab(); burbuja('Espera, todavía estoy respondiendo lo anterior.',4); }
   };
