@@ -176,6 +176,14 @@ tr.new-row td { background: #eef7f1; }
 .ia-opc .ia-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #bbb; flex: none; margin-top: 2px; }
 .ia-opc.sel .ia-radio { border-color: var(--pri); background: radial-gradient(var(--pri) 45%, transparent 50%); }
 .ia-opc small { display: block; color: var(--mut); font-size: 13px; margin-top: 2px; }
+.res-faltan { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: #fff3e0; color: #8a4b00; font-size: 15px; cursor: pointer; }
+.res-faltan b { white-space: nowrap; }
+.falt-row { display: grid; grid-template-columns: 26px 1fr 86px 104px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.falt-row input[type=number], .falt-row select { padding: 8px 6px; font-size: 15px; width: 100%; }
+.falt-row input[type=checkbox] { width: 20px; height: 20px; }
+.falt-row.solo-ver { grid-template-columns: 1fr auto; color: var(--mut); }
+.aviso-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
+.aviso-fila input[type=time], .aviso-fila select { padding: 7px 8px; font-size: 15px; }
 .msg-nota { align-self: flex-start; font-size: 12px; color: var(--mut); background: #f6f3ff; border-radius: 10px; padding: 5px 10px; }
 .nota-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
 .nota-row div { flex: 1; }
@@ -526,6 +534,7 @@ tr.new-row td { background: #eef7f1; }
           <div class="res-box res-pend"><div class="res-label">Pendiente</div><div class="res-val" id="res-pendiente">S/ 0.00</div></div>
         </div>
         <div id="res-cuadres"></div>
+        <div id="res-faltan"></div>
       </div>
       <div class="card">
         <div class="card-head"><span class="card-h">Nuevo registro</span></div>
@@ -653,6 +662,20 @@ tr.new-row td { background: #eef7f1; }
     <div id="lista-config-clientes"><div class="loading">Cargando...</div></div>
   </div>
 
+</div>
+
+<!-- MODAL: FALTA APUNTAR HOY -->
+<div class="overlay" id="modal-falt-overlay">
+  <div class="modal">
+    <div class="modal-title">⚠️ Falta apuntar hoy</div>
+    <p class="nota" style="margin-top:4px;">Clientes que vienen casi todos los días y hoy no tienen registro. Corrige el monto si hace falta.</p>
+    <div id="falt-lista" style="margin-top:10px;"></div>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="noVinieronMarcados()">No vinieron</button>
+      <button class="btn-dark" id="falt-btn" onclick="apuntarMarcados()">Apuntar</button>
+    </div>
+    <button class="pin-cancelar" style="width:100%;margin-top:8px;" onclick="cerrarFaltantes()">Cerrar</button>
+  </div>
 </div>
 
 <!-- MODAL EDITAR REGISTRO -->
@@ -1268,13 +1291,26 @@ function cargarConfigIA(){
     h+='<div class="ia-gasto">Gastado en '+nombreMes(c.mes.id)+': <b>'+dolares(c.mes.costo)+'</b> (≈ '+enSoles(c.mes.costo)+') · '+c.mes.mensajes+' mensaje'+(c.mes.mensajes===1?'':'s')+
       (c.mesAnterior.mensajes?'<br><span style="color:var(--mut);">'+nombreMes(c.mesAnterior.id)+': '+dolares(c.mesAnterior.costo)+' · '+c.mesAnterior.mensajes+' mensajes</span>':'')+
       '<br><small style="color:var(--mut);">Lo que gastaste antes de este contador no aparece aquí; el total exacto está en la consola de Anthropic (Usage).</small></div>';
-    h+='<div class="nota" style="margin-top:12px;">Modelo que usa el asistente:</div>';
+    var av=c.avisos||{activo:true,desde:'11:00',hasta:'20:00',cada:60,voz:true};
+    h+='<div class="nota" style="margin-top:14px;"><b>🔔 Avisar quién falta apuntar</b></div>'+
+      '<div class="toggle-row" style="padding:4px 0;"><span class="toggle-label">Avisos activados</span><label class="toggle"><input type="checkbox" id="av-activo"'+(av.activo?' checked':'')+'><span class="toggle-slider"></span></label></div>'+
+      '<div class="aviso-fila">Desde <input type="time" id="av-desde" value="'+av.desde+'"> hasta <input type="time" id="av-hasta" value="'+av.hasta+'"></div>'+
+      '<div class="aviso-fila">Repetir cada <select id="av-cada">'+[30,45,60,90,120].map(function(m){return '<option value="'+m+'"'+(m===av.cada?' selected':'')+'>'+(m<60?m+' min':(m/60)+(m===60?' hora':' horas'))+'</option>';}).join('')+'</select></div>'+
+      '<div class="toggle-row" style="padding:4px 0;"><span class="toggle-label">Decirlo en voz alta</span><label class="toggle"><input type="checkbox" id="av-voz"'+(av.voz?' checked':'')+'><span class="toggle-slider"></span></label></div>'+
+      '<button class="btn-sec" style="width:100%;margin-top:6px;" onclick="guardarAvisosUI()">Guardar avisos</button>';
+    h+='<div class="nota" style="margin-top:14px;">Modelo que usa el asistente:</div>';
     c.modelos.forEach(function(m){
       h+='<div class="ia-opc'+(m.id===c.modelo?' sel':'')+'" onclick="elegirModeloIA(\''+m.id+'\')"><span class="ia-radio"></span><div><b>'+esc(m.nombre)+'</b>'+
         '<small>'+esc(m.desc)+'</small><small>'+(m.medido?'':'≈ ')+dolares(m.porMensaje)+' por mensaje (≈ '+enSoles(m.porMensaje)+')'+(m.medido?' · según tu uso':'')+'</small></div></div>';
     });
     cont.innerHTML=h;
   }).withFailureHandler(function(e){ cont.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; }).getConfigIA();
+}
+function guardarAvisosUI(){
+  var d={activo:document.getElementById('av-activo').checked,desde:document.getElementById('av-desde').value,hasta:document.getElementById('av-hasta').value,
+    cada:Number(document.getElementById('av-cada').value),voz:document.getElementById('av-voz').checked};
+  gs().withSuccessHandler(function(){ toast('🔔 Avisos guardados'); faltantesCargado=0; })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).guardarAvisos(d);
 }
 function elegirModeloIA(id){
   gs().withSuccessHandler(function(){ toast('🤖 Listo: el asistente usa el modelo nuevo'); cargarConfigIA(); })
@@ -1564,6 +1600,7 @@ function mostrarCampoDescuento(){
 
 // ---- REGISTRAR ----
 function cargarPreview(){
+  cargarFaltantes();
   var fecha=document.getElementById('inp-fecha').value;
   mostrarCampoDescuento();
   document.getElementById('preview-body').innerHTML='<div class="loading">Cargando...</div>';
@@ -2232,6 +2269,7 @@ function mandarAlChat(texto,alTerminar){
     chatGuardar();
     if(clave===chatClave()&&chatAbierto&&chatModo==='chat') renderChat();
     if(alTerminar) alTerminar(m);
+    if(m.noVino&&m.noVino.length) cargarFaltantes();
     if(m.navegar&&clave===chatClave()){
       var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length);
       // en el celular se cierra el chat para que se vea la pantalla (la conversación queda guardada)
@@ -2247,6 +2285,87 @@ function mandarAlChat(texto,alTerminar){
     .chatIA(pantallaActual(),texto,historial);
   return true;
 }
+
+// ---- QUIÉN FALTA APUNTAR HOY: línea en el resumen, ventana rápida y aviso con voz ----
+var faltantesData=null, faltantesCargado=0;
+function puedeVerVentas(){ return (puede('ventas')||puede('clientes'))&&(ESTADO.cuentas||[]).length>0; }
+function cargarFaltantes(cb){
+  if(!puedeVerVentas()){ faltantesData=null; pintarFaltantes(); return; }
+  gs().withSuccessHandler(function(d){ faltantesData=d; faltantesCargado=Date.now(); pintarFaltantes(); if(cb) cb(); })
+    .withFailureHandler(function(){}).getFaltantes();
+}
+function unirNombres(l){ return l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' y '+l[l.length-1]; }
+function pintarFaltantes(){
+  var cont=document.getElementById('res-faltan'); if(!cont) return;
+  var fecha=document.getElementById('inp-fecha').value||hoyISO();
+  var l=(faltantesData&&fecha===faltantesData.hoy)?faltantesData.faltan:[];
+  cont.innerHTML=l.length?'<div class="res-faltan" onclick="abrirFaltantes()"><span>⚠️ Falta apuntar: '+esc(unirNombres(l.map(function(f){return f.cliente;})))+'</span><b>Ver ›</b></div>':'';
+}
+function modalFaltantesAbierto(){ return document.getElementById('modal-falt-overlay').classList.contains('open'); }
+function abrirFaltantes(){
+  var l=faltantesData?faltantesData.faltan:[];
+  if(!l.length){ toast('✅ Hoy ya están todos apuntados'); return; }
+  document.getElementById('falt-lista').innerHTML=l.map(function(f,i){
+    if(!f.editable) return '<div class="falt-row solo-ver"><span>'+esc(f.cliente)+chipCuenta(f.pan)+'</span><span>suele '+sol(f.usual)+'</span></div>';
+    return '<div class="falt-row" data-i="'+i+'"><input type="checkbox" checked><span><b>'+esc(f.cliente)+'</b>'+chipCuenta(f.pan)+'</span>'+
+      '<input type="number" step="0.10" min="0" inputmode="decimal" value="'+f.usual+'">'+
+      '<select><option>Pagó</option><option>No Pago</option></select></div>';
+  }).join('');
+  var hayEditables=l.some(function(f){return f.editable;});
+  document.querySelectorAll('#modal-falt-overlay .modal-btns button').forEach(function(b){ b.style.display=hayEditables?'':'none'; });
+  document.getElementById('modal-falt-overlay').classList.add('open');
+}
+function cerrarFaltantes(){ document.getElementById('modal-falt-overlay').classList.remove('open'); }
+function faltantesMarcados(){
+  var l=faltantesData?faltantesData.faltan:[], out=[];
+  document.querySelectorAll('#falt-lista .falt-row[data-i]').forEach(function(row){
+    if(!row.querySelector('input[type=checkbox]').checked) return;
+    var f=l[Number(row.getAttribute('data-i'))];
+    out.push({pan:f.pan,cliente:f.cliente,monto:parseFloat(row.querySelector('input[type=number]').value),estado:row.querySelector('select').value});
+  });
+  return out;
+}
+function apuntarMarcados(){
+  var m=faltantesMarcados();
+  if(!m.length){ toast('Marca a quién apuntar'); return; }
+  if(m.some(function(x){return !(x.monto>0);})){ toast('Revisa los montos'); return; }
+  var btn=document.getElementById('falt-btn'); if(btn.disabled) return; btn.disabled=true; btn.textContent='Guardando...';
+  var hoy=hoyISO();
+  gs().withSuccessHandler(function(){
+    btn.disabled=false; btn.textContent='Apuntar'; cerrarFaltantes();
+    toast('✅ '+m.length+' apuntado'+(m.length===1?'':'s'));
+    if(ventasVisible()) refrescarTrasCambio(); else cargarFaltantes();
+  }).withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Apuntar'; toast('❌ '+e.message); })
+    .guardarVarios('*',m.map(function(x){ return {pan:x.pan,cliente:x.cliente,monto:x.monto,estado:x.estado,fecha:hoy,descuento:0}; }));
+}
+function noVinieronMarcados(){
+  var m=faltantesMarcados();
+  if(!m.length){ toast('Marca quiénes no vinieron'); return; }
+  gs().withSuccessHandler(function(){ cerrarFaltantes(); toast('👍 Listo, ya no aviso por '+unirNombres(m.map(function(x){return x.cliente;}))); cargarFaltantes(); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); })
+    .marcarNoVino(m.map(function(x){ return {pan:x.pan,cliente:x.cliente}; }));
+}
+// Cada minuto revisa si toca avisar (la lista se actualiza cada 5 minutos)
+function revisarAvisos(){
+  if(document.visibilityState&&document.visibilityState!=='visible') return;
+  if(!ESTADO.configurado||!(ESTADO.usuario||ESTADO.tablet)||!puedeVerVentas()) return;
+  if(Date.now()-faltantesCargado>5*60000) cargarFaltantes(avisarSiToca); else avisarSiToca();
+}
+function avisarSiToca(){
+  var d=faltantesData; if(!d||!d.avisos||!d.avisos.activo) return;
+  var l=d.faltan.filter(function(f){return f.editable;}); if(!l.length) return;
+  var a=new Date(), hm=pad(a.getHours())+':'+pad(a.getMinutes());
+  if(hm<d.avisos.desde||hm>=d.avisos.hasta) return;
+  if(chatAbierto||vozEstado||pinVisible()||modalFaltantesAbierto()) return;
+  var k='avisoFalt_'+d.hoy, ult=Number(lsLeer(k)||0);
+  if(Date.now()-ult<d.avisos.cada*60000) return;
+  lsPoner(k,String(Date.now()));
+  var txt='Hoy falta apuntar a '+unirNombres(l.map(function(f){return f.cliente;}))+'.';
+  burbuja('⚠️ '+esc(txt)+'<div class="voz-abrir">Ver y apuntar ›</div>',30,abrirFaltantes);
+  if(d.avisos.voz) hablar(txt,true);
+}
+setInterval(revisarAvisos,60000);
+setTimeout(revisarAvisos,8000);
 
 // ---- El asistente maneja la app: lleva a la pantalla que pidió (no cambia datos) ----
 function tabBtn(n){ return document.querySelector('.tab[onclick*="\''+n+'\'"]'); }
@@ -2310,14 +2429,20 @@ function pintarFab(){
   b.setAttribute('aria-label',v?'Hablar con el asistente':'Abrir asistente');
   document.getElementById('chat-fab-chat').style.display=v?'':'none';
 }
-function burbuja(html,segundos){
+function burbuja(html,segundos,accion){
   var el=document.getElementById('voz-burbuja');
+  window._burbujaAccion=accion||null;
   el.innerHTML=html; el.style.display='';
   clearTimeout(window._burbujaT);
   if(segundos) window._burbujaT=setTimeout(ocultarBurbuja,segundos*1000);
 }
-function ocultarBurbuja(){ var el=document.getElementById('voz-burbuja'); if(el) el.style.display='none'; clearTimeout(window._burbujaT); }
-function tocarBurbuja(){ if(vozEstado) return; ocultarBurbuja(); abrirChat(); }
+function ocultarBurbuja(){ var el=document.getElementById('voz-burbuja'); if(el) el.style.display='none'; clearTimeout(window._burbujaT); window._burbujaAccion=null; }
+function tocarBurbuja(){
+  if(vozEstado) return;
+  var accion=window._burbujaAccion; window._burbujaAccion=null;
+  ocultarBurbuja();
+  if(accion) accion(); else abrirChat();
+}
 function tocarFab(){
   if(!modoVoz()){ abrirChat(); return; }
   if(vozEstado==='escuchando'){ if(reconocedor) try{ reconocedor.stop(); }catch(e){} return; }
@@ -2365,6 +2490,7 @@ function guardarPropuesta(i){
     .withSuccessHandler(function(){
       m.estadoProp='guardado';chatGuardar();renderChat();
       toast('✅ '+validas.length+' registro'+(validas.length===1?'':'s')+' guardado'+(validas.length===1?'':'s'));
+      cargarFaltantes();
       // si Ventas está abierta detrás, se actualiza
       if(panActual&&getComputedStyle(document.getElementById('app-principal')).display!=='none') refrescarTrasCambio();
     })
