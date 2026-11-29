@@ -585,13 +585,13 @@ tr.new-row td { background: #eef7f1; }
   </header>
   <div class="pantalla-cuerpo" style="padding-bottom:110px;">
     <div class="etabs">
-      <button class="etab active" id="etab-asis" onclick="tabEmp('asis')">Asistencia</button>
+      <button class="etab active" id="etab-adel" onclick="tabEmp('adel')">Adelantos</button>
+      <button class="etab" id="etab-asis" onclick="tabEmp('asis')">Asistencia</button>
       <button class="etab" id="etab-sem" onclick="tabEmp('sem')">Semana</button>
-      <button class="etab" id="etab-adel" onclick="tabEmp('adel')">Adelantos</button>
       <button class="etab" id="etab-emp" onclick="tabEmp('emp')">Empleados</button>
     </div>
     <!-- Asistencia de un día -->
-    <div class="card" id="emp-t-asis">
+    <div class="card" id="emp-t-asis" style="display:none;">
       <div class="asis-top">
         <div><div class="emp-dia-tit">Registro de asistencia</div><div class="emp-cargo" id="asis-sub">Control diario de personal</div></div>
         <div class="asis-fecha">
@@ -615,7 +615,7 @@ tr.new-row td { background: #eef7f1; }
       <div id="emp-semana"><div class="loading">Cargando...</div></div>
     </div>
     <!-- Adelantos -->
-    <div class="card" id="emp-t-adel" style="display:none;">
+    <div class="card" id="emp-t-adel">
       <div class="emp-dia-tit">💵 Adelantos</div>
       <div class="emp-cargo">Lo que deben los trabajadores. Toca a uno para ver su cuenta.</div>
       <div class="adel-btns">
@@ -2517,7 +2517,7 @@ function mandarAlChat(texto,alTerminar){
 
 // ---- EMPLEADOS: pestañas Asistencia (por día) · Semana (tabla y pagos) · Adelantos (cuenta corriente) · Empleados (fichas) ----
 var empSemana=null, empLunes=null, empModalId=null, empAdel=null, empCfg=null, empCalMes=null, empCalDes=[], empRecargar=false;
-var empTab='asis', empFecha=null, empDia=null, empLista=[];
+var empTab='adel', empFecha=null, empDia=null, empLista=[];
 var MESES_CORTOS=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
 function empleadosVisible(){ var el=document.getElementById('pantalla-empleados'); return el&&getComputedStyle(el).display!=='none'; }
 function abrirEmpleados(){
@@ -2526,7 +2526,7 @@ function abrirEmpleados(){
   window.scrollTo(0,0);
   empLunes=lunesDeISO(hoyISO()); empFecha=hoyISO();
   cargarListaEmp();
-  tabEmp(empTab||'asis');
+  tabEmp('adel');
 }
 function tabEmp(t){
   empTab=t;
