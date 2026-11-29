@@ -181,6 +181,7 @@ tr.new-row td { background: #eef7f1; }
 .falt-row { display: grid; grid-template-columns: 26px 1fr 86px 104px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .falt-row input[type=number], .falt-row select { padding: 8px 6px; font-size: 15px; width: 100%; }
 .falt-row input[type=checkbox] { width: 20px; height: 20px; }
+.falt-nocompra { display: block; font-size: 12px; color: #c0392b; cursor: pointer; margin-top: 2px; text-decoration: underline; }
 .falt-row.solo-ver { grid-template-columns: 1fr auto; color: var(--mut); }
 .aviso-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
 .aviso-fila input[type=time], .aviso-fila select { padding: 7px 8px; font-size: 15px; }
@@ -704,6 +705,10 @@ tr.new-row td { background: #eef7f1; }
       <div class="form-group" style="margin-bottom:10px;"><label>Teléfono</label><input type="text" id="mc-telefono" placeholder="Ej: 51987654321"></div>
       <div class="form-group" style="margin-bottom:10px;"><label>Tipo de cliente</label>
         <select id="mc-tipo"><option value="Diario">Diario</option><option value="Semanal">Semanal</option><option value="Otro">Otro</option><option value="Trabajador">Trabajador (adelantos, no entra al cuadre)</option></select>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;"><label>¿Cómo compra? (para los avisos)</label>
+        <select id="mc-compra"><option value="">Automático (la app decide)</option><option value="diario">Todos los días: avisar si falta</option><option value="aveces">A veces: no avisar</option><option value="no">Ya no compra</option></select>
+        <div class="nota" id="mc-compra-auto" style="margin-top:4px;"></div>
       </div>
       <div class="form-group" id="mc-cuenta-row" style="margin-bottom:10px;"><label>¿De quién es?</label><select id="mc-cuenta"></select></div>
       <div class="toggle-row" style="margin-bottom:6px;">
@@ -1442,7 +1447,15 @@ function poblarSelect(id, lista, val) {
   lista.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;if(c===val)o.selected=true;sel.appendChild(o);});
 }
 
-function renderConfigClientes() {
+var NOMBRE_COMPRA={diario:'todos los días',aveces:'a veces',no:'ya no compra'};
+var ICONO_COMPRA={diario:'📅',aveces:'🔸',no:'🚫'};
+// "Cómo compra" calculado por la app (para mostrar "(auto)"); se pide al abrir la lista de clientes
+function cargarComoCompran(){
+  if(!puedeVerVentas()) return;
+  gs().withSuccessHandler(function(m){ window._comoCompran=m; renderConfigClientes(true); }).withFailureHandler(function(){}).getComoCompran();
+}
+function renderConfigClientes(sinPedir) {
+  if(sinPedir!==true) cargarComoCompran();
   var cont=document.getElementById('lista-config-clientes');
   if(configClientes.length===0){cont.innerHTML='<div class="empty">Sin clientes aún</div>';return;}
   window._cliMap={};
@@ -1451,6 +1464,8 @@ function renderConfigClientes() {
   configClientes.forEach(function(c){
     var meta=[];
     if(c.nombreCompleto&&c.nombreCompleto!==c.nombre) meta.push(c.nombreCompleto);
+    var cc=window._comoCompran?window._comoCompran[(c.pan||panActual)+'|'+c.nombre]:null;
+    if(c.tipo!=='Trabajador'&&(c.compra||cc)) meta.push(ICONO_COMPRA[c.compra||cc.auto]+' '+NOMBRE_COMPRA[c.compra||cc.auto]+(c.compra?'':' (auto)'));
     if(c.telefono) meta.push('📞 '+c.telefono);
     if(c.tipo) meta.push(c.tipo);
     if(c.descuento) meta.push('🏷️ Con descuento ('+(c.diasDescuento||'Todos')+')');
@@ -1471,6 +1486,9 @@ function abrirModalCliente(datos) {
   mcNombreTocado=false;
   document.getElementById('mc-telefono').value=datos?datos.telefono:'';
   document.getElementById('mc-tipo').value=datos?(datos.tipo||'Diario'):'Diario';
+  document.getElementById('mc-compra').value=datos?(datos.compra||''):'';
+  var cc=datos&&window._comoCompran?window._comoCompran[(datos.pan||panActual)+'|'+datos.nombre]:null;
+  document.getElementById('mc-compra-auto').textContent=cc?'Según lo que compra, la app lo pone en: '+NOMBRE_COMPRA[cc.auto]+'.':'';
   document.getElementById('mc-descuento').checked=datos?datos.descuento:false;
   document.getElementById('mc-notas').value=datos?datos.notas:'';
   document.getElementById('mc-delete-row').style.display=datos?'block':'none';
@@ -1516,7 +1534,8 @@ function guardarClienteConfig() {
   var datos={fila:editCliData?editCliData.fila:null,id:editCliData?editCliData.id:null,nombre:nombre,telefono:document.getElementById('mc-telefono').value.trim(),
     tipo:document.getElementById('mc-tipo').value,descuento:document.getElementById('mc-descuento').checked,
     diasDescuento:document.getElementById('mc-descuento').checked?getDiasSeleccionados():'',
-    notas:document.getElementById('mc-notas').value.trim(),nombreCompleto:document.getElementById('mc-completo').value.trim()};
+    notas:document.getElementById('mc-notas').value.trim(),nombreCompleto:document.getElementById('mc-completo').value.trim(),
+    compra:document.getElementById('mc-compra').value};
   var ctaNueva=panActual==='*'?document.getElementById('mc-cuenta').value:panActual;
   var ctaVieja=editCliData?(editCliData.pan||panActual):ctaNueva;
   var btn=document.getElementById('modal-cli-btn');
@@ -2307,7 +2326,8 @@ function abrirFaltantes(){
   if(!l.length){ toast('✅ Hoy ya están todos apuntados'); return; }
   document.getElementById('falt-lista').innerHTML=l.map(function(f,i){
     if(!f.editable) return '<div class="falt-row solo-ver"><span>'+esc(f.cliente)+chipCuenta(f.pan)+'</span><span>suele '+sol(f.usual)+'</span></div>';
-    return '<div class="falt-row" data-i="'+i+'"><input type="checkbox" checked><span><b>'+esc(f.cliente)+'</b>'+chipCuenta(f.pan)+'</span>'+
+    return '<div class="falt-row" data-i="'+i+'"><input type="checkbox" checked><span><b>'+esc(f.cliente)+'</b>'+chipCuenta(f.pan)+
+      '<a class="falt-nocompra" onclick="yaNoCompra('+i+')">ya no compra</a></span>'+
       '<input type="number" step="0.10" min="0" inputmode="decimal" value="'+f.usual+'">'+
       '<select><option>Pagó</option><option>No Pago</option></select></div>';
   }).join('');
@@ -2337,6 +2357,12 @@ function apuntarMarcados(){
     if(ventasVisible()) refrescarTrasCambio(); else cargarFaltantes();
   }).withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Apuntar'; toast('❌ '+e.message); })
     .guardarVarios('*',m.map(function(x){ return {pan:x.pan,cliente:x.cliente,monto:x.monto,estado:x.estado,fecha:hoy,descuento:0}; }));
+}
+function yaNoCompra(i){
+  var f=(faltantesData?faltantesData.faltan:[])[i]; if(!f) return;
+  if(!confirm(f.cliente+' ya no compra: ¿dejar de avisar por '+f.cliente+'? Lo puedes cambiar en su ficha de cliente.')) return;
+  gs().withSuccessHandler(function(){ toast('🚫 '+f.cliente+': ya no compra'); cargarFaltantes(function(){ if(modalFaltantesAbierto()){ if(faltantesData.faltan.length) abrirFaltantes(); else cerrarFaltantes(); } }); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).cambiarCompraCliente(f.pan,f.cliente,'no');
 }
 function noVinieronMarcados(){
   var m=faltantesMarcados();
