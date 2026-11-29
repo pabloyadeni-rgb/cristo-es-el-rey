@@ -212,6 +212,46 @@ tr.new-row td { background: #eef7f1; }
 .emp-d .menos { color: #c0392b; font-weight: 700; }
 .emp-tot { display: flex; justify-content: space-between; padding: 6px 0; font-size: 15px; }
 .emp-tot.grande { font-size: 18px; font-weight: 800; border-top: 2px solid var(--line); margin-top: 4px; padding-top: 10px; }
+.emp-card { padding: 12px 10px; }
+.emp-grid-wrap { overflow-x: auto; }
+.emp-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+.emp-grid th { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700; color: #555; padding: 4px 1px; text-align: center; cursor: pointer; line-height: 1.15; border-radius: 6px 6px 0 0; }
+.emp-grid th small { display: block; font-weight: 400; color: var(--mut); font-size: 11px; }
+.emp-grid th span { display: block; font-size: 11px; }
+.emp-grid td { text-align: center; padding: 6px 1px; border-top: 1px solid var(--line); vertical-align: top; }
+.emp-grid .hoy { background: #eef7f1; }
+.emp-grid .des { background: #fff3e0; }
+.emp-grid .emp-gn { text-align: left; font-weight: 700; font-size: 13px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding-right: 4px; color: var(--pri); }
+.emp-grid .emp-gn small { display: block; font-weight: 400; color: var(--mut); font-size: 10.5px; }
+.emp-grid .emp-gt { text-align: right; white-space: nowrap; cursor: pointer; padding-left: 4px; font-size: 13px; }
+.emp-grid .emp-gt small { display: block; font-size: 10.5px; color: var(--pri); font-weight: 600; }
+.emp-box { width: 28px; height: 28px; border: 2px solid #c9c9c2; border-radius: 7px; background: #fff; font-size: 16px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; color: #fff; }
+.emp-box.on { background: var(--pri); border-color: var(--pri); }
+.emp-box.no { border-color: #e2a39b; background: #fdf0ee; }
+.emp-box.fut { border-style: dashed; opacity: .6; }
+.emp-box.fuera { opacity: .3; }
+.emp-m { display: block; font-size: 10.5px; color: #555; margin-top: 2px; cursor: default; }
+.emp-m.menos { color: #c0392b; font-weight: 700; }
+.emp-m.conf { color: #b26b00; text-decoration: underline dotted; cursor: pointer; }
+.emp-m.var { cursor: pointer; text-decoration: underline dotted; }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .dn { font-size: 12px; color: var(--mut); text-align: center; font-weight: 700; }
+.cal button { aspect-ratio: 1; border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 15px; cursor: pointer; padding: 0; line-height: 1.1; }
+.cal button.des { background: #fff3e0; border-color: #f0b35a; color: #8a4b00; font-weight: 800; }
+.cal button.hoy { outline: 2px solid var(--pri); }
+.cal button small { display: block; font-size: 10px; }
+.adel-emp { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.adel-emp:last-child { border-bottom: none; }
+.adel-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0 6px 8px; font-size: 14px; }
+.adel-row small { color: var(--mut); }
+.adel-row .pend { color: #b26b00; font-weight: 700; }
+.adel-row .ok { color: #1a7a4a; }
+.adel-row button { padding: 5px 12px; font-size: 13px; }
+.cfg-sec { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.cfg-sec .emp-opc { margin-top: 4px; }
+.cfg-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.cfg-fila input[type=number] { width: 90px; }
 .msg-nota { align-self: flex-start; font-size: 12px; color: var(--mut); background: #f6f3ff; border-radius: 10px; padding: 5px 10px; }
 .nota-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
 .nota-row div { flex: 1; }
@@ -476,24 +516,21 @@ tr.new-row td { background: #eef7f1; }
     <button class="btn-back" onclick="volverInicio()">‹</button>
     <h1>🧑‍🍳 Empleados</h1>
   </header>
-  <div class="pantalla-cuerpo">
-    <div class="card">
-      <div class="emp-dia-nav">
-        <button class="btn-sec" onclick="moverDiaEmp(-1)">‹</button>
-        <div style="flex:1;text-align:center;"><div class="emp-dia-tit" id="emp-dia-tit">Hoy</div><input type="date" id="emp-fecha" onchange="cargarEmpleadosHoy()"></div>
-        <button class="btn-sec" onclick="moverDiaEmp(1)">›</button>
-      </div>
-      <div class="nota" style="margin:6px 0 10px;">Día de pan: el día en que se vende. Luis y Jhonatan se dan por presentes; solo marca si faltan.</div>
-      <button class="btn-sec emp-descanso" id="emp-btn-descanso" onclick="toggleDescansoEmp()">🛌 Este día descansa la panadería</button>
-      <div id="emp-hoy"><div class="loading">Cargando...</div></div>
-    </div>
-    <div class="card">
+  <div class="pantalla-cuerpo" style="padding-bottom:110px;">
+    <div class="card emp-card">
       <div class="emp-dia-nav">
         <button class="btn-sec" onclick="moverSemanaEmp(-7)">‹</button>
         <div style="flex:1;text-align:center;" class="emp-dia-tit" id="emp-sem-tit">Esta semana</div>
         <button class="btn-sec" onclick="moverSemanaEmp(7)">›</button>
+        <button class="btn-sec" onclick="abrirCalendarioEmp()" title="Días que no se trabaja">📅</button>
       </div>
-      <div id="emp-semana" style="margin-top:8px;"><div class="loading">Cargando...</div></div>
+      <div class="nota" style="margin:6px 2px 8px;">Toca un cuadrito: <b>✓</b> asistió, vacío no asistió. El turno de noche del domingo se marca en el lunes. 🛌 = día que no se trabaja (📅 para cambiarlo).</div>
+      <div id="emp-semana"><div class="loading">Cargando...</div></div>
+      <button class="btn-sec" style="width:100%;margin-top:10px;" onclick="configEmp('')">＋ Agregar empleado</button>
+    </div>
+    <div class="card">
+      <div class="emp-cab"><div class="emp-dia-tit">💵 Adelantos</div><button class="btn-dark" onclick="nuevoAdelantoEmp('')">＋ Agregar</button></div>
+      <div id="emp-adelantos" style="margin-top:6px;"><div class="loading">Cargando...</div></div>
     </div>
   </div>
 </div>
@@ -2379,136 +2416,237 @@ function mandarAlChat(texto,alTerminar){
   return true;
 }
 
-// ---- EMPLEADOS: asistencia del día, semana de cada uno, adelantos y pagos ----
-var empHoy=null, empSemana=null, empLunes=null, empModalId=null;
+// ---- EMPLEADOS: tabla de asistencia por semana, configuración, descansos, adelantos y pagos ----
+var empSemana=null, empLunes=null, empModalId=null, empAdel=null, empCfg=null, empCalMes=null, empCalDes=[], empRecargar=false;
 function empleadosVisible(){ var el=document.getElementById('pantalla-empleados'); return el&&getComputedStyle(el).display!=='none'; }
 function abrirEmpleados(){
   ocultarPantallas();
   document.getElementById('pantalla-empleados').style.display='block';
   window.scrollTo(0,0);
-  document.getElementById('emp-fecha').value=hoyISO();
   empLunes=lunesDeISO(hoyISO());
   cargarEmpleados();
 }
 function lunesDeISO(f){ var d=new Date(f+'T12:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
-function cargarEmpleados(){ cargarEmpleadosHoy(); cargarSemanaEmp(); }
-function moverDiaEmp(n){ var inp=document.getElementById('emp-fecha'); inp.value=sumarDias(inp.value||hoyISO(),n); cargarEmpleadosHoy(); }
+function cargarEmpleados(){ cargarSemanaEmp(); cargarAdelantosEmp(); }
 function moverSemanaEmp(n){ empLunes=sumarDias(empLunes||lunesDeISO(hoyISO()),n); cargarSemanaEmp(); }
 function nombreDia(f){ var h=hoyISO(); if(f===h) return 'Hoy'; if(f===sumarDias(h,1)) return 'Mañana'; if(f===sumarDias(h,-1)) return 'Ayer';
   return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(f+'T12:00:00').getDay()]+' '+fmtFecha(f); }
-function cargarEmpleadosHoy(){
-  var f=document.getElementById('emp-fecha').value||hoyISO();
-  document.getElementById('emp-dia-tit').textContent=nombreDia(f);
-  gs().withSuccessHandler(function(d){ empHoy=d; pintarEmpleadosHoy(); })
-    .withFailureHandler(errorCarga('emp-hoy')).getEmpleadosHoy(f);
+function numEmp(n){ return String(Math.round((Number(n)||0)*100)/100); }
+function nombreCortoEmp(nombre){
+  var p=nombre.split(' '), lista=(empSemana&&empSemana.empleados||[]).map(function(s){return s.empleado.nombre;});
+  var rep=lista.filter(function(n){ return n.split(' ')[0]===p[0]; }).length>1;
+  return rep&&p[1]?p[0]+' '+p[1].charAt(0)+'.':p[0];
 }
-function pintarEmpleadosHoy(){
-  var d=empHoy, b=document.getElementById('emp-btn-descanso');
-  b.classList.toggle('activo',d.descanso);
-  b.textContent=d.descanso?'🛌 Este día descansa la panadería (tocar para quitar)':'🛌 Este día descansa la panadería';
-  if(d.descanso){ document.getElementById('emp-hoy').innerHTML='<div class="empty">Día de descanso<small>A Luis se le paga si no faltó en los días antes; a Jhonatan se le descuenta.</small></div>'; return; }
-  document.getElementById('emp-hoy').innerHTML=d.empleados.map(function(e,i){
-    var h='<div class="emp-row"><div class="emp-cab"><div><div class="emp-nom">'+esc(e.nombre)+'</div><div class="emp-cargo">'+esc(e.cargo)+(e.horario?' · '+esc(e.horario):'')+'</div></div></div><div class="emp-opc">';
-    if(e.pago==='semanal'){
-      h+='<button class="emp-chip'+(e.estado==='vino'?' sel':'')+(e.implicito?' tenue':'')+'" onclick="marcarEmp('+i+',\'vino\')">✅ Vino</button>'+
-         '<button class="emp-chip falta'+(e.estado==='falto'?' sel':'')+'" onclick="marcarEmp('+i+',\'falto\')">❌ Faltó</button>'+
-         '<button class="emp-chip aviso'+(e.estado==='permiso'?' sel':'')+'" onclick="marcarEmp('+i+',\'permiso\')">🟡 Faltó con aviso</button>';
-    } else {
-      h+='<button class="emp-chip'+(e.estado!=='vino'?' sel':'')+'" onclick="marcarEmp('+i+',\'no\')">No vino</button>';
-      (e.montos.length?e.montos:[30,40,50]).forEach(function(m){
-        h+='<button class="emp-chip'+(e.estado==='vino'&&e.monto===m?' sel':'')+'" onclick="marcarEmp('+i+',\'vino\','+m+')">Vino · S/ '+m+'</button>';
-      });
-      var otro=e.estado==='vino'&&e.montos.indexOf(e.monto)===-1?e.monto:'';
-      h+='<input class="emp-otro" type="number" inputmode="decimal" placeholder="Otro" value="'+otro+'" onchange="marcarEmp('+i+',\'vino\',Number(this.value))">';
-      if(e.estado==='vino') h+='<label style="font-size:13px;display:flex;gap:4px;align-items:center;"><input type="checkbox"'+(e.pagado?' checked':'')+' onchange="pagadoEmp('+i+',this.checked)"> Ya se le pagó</label>';
-    }
-    return h+'</div></div>';
-  }).join('');
+function empModal(titulo,html){
+  document.getElementById('memp-titulo').textContent=titulo;
+  document.getElementById('memp-cuerpo').innerHTML=html;
+  document.getElementById('modal-emp-overlay').classList.add('open');
 }
-function marcarEmp(i,estado,monto){
-  var e=empHoy.empleados[i], f=empHoy.fecha;
-  if(e.pago==='diario'&&estado==='vino'&&!(monto>0)){ toast('Pon cuánto se le pagó'); return; }
-  var pagado=e.pago==='diario'&&estado==='vino'?(e.estado==='vino'?e.pagado:true):false;
-  gs().withSuccessHandler(function(){ cargarEmpleados(); })
-    .withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarAsistencia(f,e.id,estado,monto||0,pagado,'');
+function cerrarModalEmp(){
+  empModalId=null; document.getElementById('modal-emp-overlay').classList.remove('open');
+  if(empRecargar){ empRecargar=false; cargarEmpleados(); }
 }
-function pagadoEmp(i,v){ var e=empHoy.empleados[i]; gs().withSuccessHandler(function(){ cargarEmpleados(); }).withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarAsistencia(empHoy.fecha,e.id,'vino',e.monto,v,''); }
-function toggleDescansoEmp(){
-  var d=empHoy; if(!d) return;
-  if(!d.descanso&&!confirm('¿'+nombreDia(d.fecha)+' descansa la panadería? Ese día no hay pan.')) return;
-  gs().withSuccessHandler(function(){ toast(d.descanso?'Se quitó el descanso':'🛌 Descanso marcado'); cargarEmpleados(); })
-    .withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarDescanso(d.fecha,!d.descanso);
-}
+// --- Tabla de la semana ---
 function cargarSemanaEmp(){
   var lun=empLunes||lunesDeISO(hoyISO()), dom=sumarDias(lun,6);
-  document.getElementById('emp-sem-tit').textContent=(lun===lunesDeISO(hoyISO())?'Esta semana':'Semana')+' · '+fmtFecha(lun)+' al '+fmtFecha(dom);
+  document.getElementById('emp-sem-tit').textContent=(lun===lunesDeISO(hoyISO())?'Esta semana':'Semana')+' · '+fmtFecha(lun).slice(0,5)+' al '+fmtFecha(dom).slice(0,5);
   gs().withSuccessHandler(function(r){ empSemana=r; pintarSemanaEmp(); if(empModalId) abrirModalEmp(empModalId,true); })
     .withFailureHandler(errorCarga('emp-semana')).getSemanaEmpleados(lun);
 }
 function pintarSemanaEmp(){
-  document.getElementById('emp-semana').innerHTML=empSemana.empleados.map(function(s){
-    var e=s.empleado, sub;
-    if(e.pago==='semanal') sub=(s.pago?'✅ Pagado '+sol(s.pago.neto):(s.semanaCompleta?'Falta pagar':'En curso'))+(s.descuentos?' · descuentos '+sol(s.descuentos):'');
-    else sub='Pago diario'+(s.pendienteDiario?' · falta pagar '+sol(s.pendienteDiario):'');
-    if(s.saldoAdelantos>0) sub+=' · debe adelantos '+sol(s.saldoAdelantos);
-    return '<div class="emp-sem" onclick="abrirModalEmp(\''+e.id+'\')"><div><b>'+esc(e.nombre)+'</b><small>'+esc(sub)+'</small></div>'+
-      '<div class="monto">'+sol(s.bruto)+'<small>'+(e.pago==='semanal'?'le toca':'en la semana')+'</small></div></div>';
-  }).join('')||'<div class="empty">Sin trabajadores</div>';
+  var S=empSemana, hoy=S.hoy||hoyISO(), dn=['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+  if(!S.empleados.length){ document.getElementById('emp-semana').innerHTML='<div class="empty">Sin empleados<small>Toca "Agregar empleado".</small></div>'; return; }
+  var esDes=function(f){ return S.descansos.indexOf(f)!==-1; };
+  var h='<div class="emp-grid-wrap"><table class="emp-grid"><thead><tr><th></th>';
+  S.dias.forEach(function(f,k){
+    h+='<th class="'+(f===hoy?'hoy ':'')+(esDes(f)?'des':'')+'" onclick="toggleDescansoEmp(\''+f+'\')">'+dn[k]+'<small>'+f.slice(8)+'</small>'+(esDes(f)?'<span>🛌</span>':'')+'</th>';
+  });
+  h+='<th class="emp-gt" style="cursor:default;">Total</th></tr></thead><tbody>';
+  S.empleados.forEach(function(s,i){
+    var e=s.empleado;
+    var info=e.tipo==='fijo'?numEmp(e.monto)+(e.cada==='dia'?'/día':'/sem'):'variable';
+    h+='<tr><td class="emp-gn" onclick="configEmp(\''+e.id+'\')">'+esc(nombreCortoEmp(e.nombre))+'<small>'+info+' ✎</small></td>';
+    s.dias.forEach(function(d,k){
+      var pasado=!d.futuro&&!d.fuera;
+      var cls='emp-box'+(d.asistio?' on':(pasado?' no':''))+(d.futuro&&!d.asistio?' fut':'')+(d.fuera&&!d.asistio?' fuera':'');
+      var sub='';
+      if(e.tipo==='variable'&&d.asistio) sub='<small class="emp-m '+(d.porConfirmar?'conf':'var')+'" onclick="montoEmp('+i+','+k+')">'+numEmp(d.monto)+(d.porConfirmar?'?':'')+'</small>';
+      else if(e.tipo==='fijo'&&d.descuento) sub='<small class="emp-m menos">−'+numEmp(d.descuento)+'</small>';
+      else if(e.tipo==='fijo'&&e.cada==='dia'&&d.asistio) sub='<small class="emp-m">'+numEmp(e.monto)+'</small>';
+      h+='<td class="'+(esDes(d.fecha)?'des ':'')+(d.fecha===hoy?'hoy':'')+'"><button class="'+cls+'" onclick="tocarEmp('+i+','+k+')">'+(d.asistio?'✓':'')+'</button>'+sub+'</td>';
+    });
+    h+='<td class="emp-gt" onclick="abrirModalEmp(\''+e.id+'\')"><b>'+numEmp(s.bruto)+'</b><small>'+(s.pago?'✅ pagó':'pagar')+'</small></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  var conf=S.empleados.filter(function(s){ return s.porConfirmar; });
+  if(conf.length) h+='<div class="nota" style="margin:8px 2px 0;">Los montos con <b style="color:#b26b00;">?</b> son los de siempre: tócalos para confirmar o cambiar lo que se le pagó.</div>';
+  document.getElementById('emp-semana').innerHTML=h;
 }
+function pedirMontoEmp(e,def){
+  var m=prompt('¿Cuánto se le pagó a '+e.nombre+'?'+(e.montos&&e.montos.length?' (de siempre: '+e.montos.join(', ')+')':''),def||'');
+  if(m===null) return null;
+  m=parseFloat(String(m).replace(',','.'));
+  if(!(m>0)){ toast('Monto inválido'); return null; }
+  return m;
+}
+function guardarAsisEmp(id,fecha,estado,monto){
+  gs().withSuccessHandler(function(){ cargarSemanaEmp(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); cargarSemanaEmp(); }).marcarAsistencia(fecha,id,estado,monto||0,false,'');
+}
+function tocarEmp(i,k){
+  var s=empSemana.empleados[i], e=s.empleado, d=s.dias[k];
+  if(d.asistio){
+    d.asistio=false; d.implicito=false; d.porConfirmar=false; pintarSemanaEmp();
+    guardarAsisEmp(e.id,d.fecha,'falto',0);
+  } else {
+    var m=0;
+    if(e.tipo==='variable'){ m=pedirMontoEmp(e,d.monto||e.comun); if(m===null) return; d.monto=m; }
+    d.asistio=true; d.implicito=false; d.porConfirmar=false; d.descuento=0; pintarSemanaEmp();
+    guardarAsisEmp(e.id,d.fecha,'vino',m);
+  }
+}
+function montoEmp(i,k){
+  var s=empSemana.empleados[i], e=s.empleado, d=s.dias[k];
+  var m=pedirMontoEmp(e,d.monto||e.comun); if(m===null) return;
+  d.monto=m; d.porConfirmar=false; pintarSemanaEmp();
+  guardarAsisEmp(e.id,d.fecha,'vino',m);
+}
+function toggleDescansoEmp(f){
+  var des=empSemana&&empSemana.descansos.indexOf(f)!==-1;
+  if(!confirm(des?'¿Quitar el descanso del '+nombreDia(f)+'? Ese día sí se trabaja.':'¿El '+nombreDia(f)+' no se trabaja (día de descanso)? Ese día no hay pan.')) return;
+  gs().withSuccessHandler(function(){ toast(des?'Se quitó el descanso':'🛌 Descanso marcado'); cargarSemanaEmp(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarDescanso(f,!des);
+}
+// --- Calendario de días de descanso ---
+var MESES_EMP=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function abrirCalendarioEmp(){ empCalMes=(empLunes||hoyISO()).slice(0,7); empModal('📅 Días que no se trabaja','<div class="loading">Cargando...</div>'); cargarCalEmp(); }
+function moverCalEmp(n){ var d=new Date(+empCalMes.slice(0,4),+empCalMes.slice(5,7)-1+n,1); empCalMes=d.getFullYear()+'-'+pad(d.getMonth()+1); cargarCalEmp(); }
+function cargarCalEmp(){
+  var y=+empCalMes.slice(0,4), m=+empCalMes.slice(5,7), n=new Date(y,m,0).getDate();
+  gs().withSuccessHandler(function(lista){ empCalDes=lista||[]; pintarCalEmp(); })
+    .withFailureHandler(function(err){ document.getElementById('memp-cuerpo').innerHTML='<div class="empty">'+esc(err.message)+'</div>'; })
+    .getDescansos(empCalMes+'-01',empCalMes+'-'+pad(n));
+}
+function pintarCalEmp(){
+  var y=+empCalMes.slice(0,4), m=+empCalMes.slice(5,7), n=new Date(y,m,0).getDate(), hoy=hoyISO();
+  var vacios=(new Date(empCalMes+'-01T12:00:00').getDay()+6)%7;
+  var h='<div class="cal-cab"><button class="btn-sec" onclick="moverCalEmp(-1)">‹</button><b>'+MESES_EMP[m-1]+' '+y+'</b><button class="btn-sec" onclick="moverCalEmp(1)">›</button></div><div class="cal">';
+  ['Lu','Ma','Mi','Ju','Vi','Sa','Do'].forEach(function(d){ h+='<div class="dn">'+d+'</div>'; });
+  for(var v=0;v<vacios;v++) h+='<div></div>';
+  for(var dd=1;dd<=n;dd++){
+    var f=empCalMes+'-'+pad(dd), des=empCalDes.indexOf(f)!==-1;
+    h+='<button class="'+(des?'des ':'')+(f===hoy?'hoy':'')+'" onclick="toggleCalEmp(\''+f+'\')">'+dd+(des?'<small>🛌</small>':'')+'</button>';
+  }
+  h+='</div><div class="nota" style="margin-top:10px;">Toca un día para marcarlo o quitarlo como día de descanso. A quien se le paga el descanso le sale como asistió; a los demás, como no asistió.</div>';
+  document.getElementById('memp-cuerpo').innerHTML=h;
+}
+function toggleCalEmp(f){
+  var des=empCalDes.indexOf(f)!==-1;
+  if(des) empCalDes=empCalDes.filter(function(x){ return x!==f; }); else empCalDes.push(f);
+  pintarCalEmp(); empRecargar=true;
+  gs().withSuccessHandler(function(){ toast(des?'Se quitó el descanso del '+fmtFecha(f).slice(0,5):'🛌 Descanso: '+fmtFecha(f).slice(0,5)); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); cargarCalEmp(); }).marcarDescanso(f,!des);
+}
+// --- Configurar / agregar empleado ---
+function configEmp(id){
+  var s=(empSemana&&empSemana.empleados||[]).filter(function(x){ return x.empleado.id===id; })[0], e=s?s.empleado:null;
+  empCfg=e?{id:e.id,nombre:e.nombre,cargo:e.cargo,horario:e.horario,tipo:e.tipo,cada:e.cada,monto:e.monto,descuento:e.descuento,extra:e.extra,
+    montos:(e.montos||[]).join(', '),pagaDescanso:e.pagaDescanso,porDefecto:e.porDefecto,activo:true}
+    :{id:'',nombre:'',cargo:'',horario:'',tipo:'fijo',cada:'dia',monto:'',descuento:'',extra:0,montos:'',pagaDescanso:false,porDefecto:'vino',activo:true};
+  empModalId=null;
+  empModal(e?'✎ '+e.nombre:'＋ Nuevo empleado','');
+  pintarCfgEmp();
+}
+function leerCfgEmp(){
+  var v=function(id){ var el=document.getElementById(id); return el?el.value:undefined; };
+  ['nombre','cargo','horario','monto','descuento','extra','montos'].forEach(function(k){ var x=v('cfg-'+k); if(x!==undefined) empCfg[k]=x; });
+  var a=document.getElementById('cfg-inactivo'); if(a) empCfg.activo=!a.checked;
+}
+function setCfgEmp(campo,valor){ leerCfgEmp(); empCfg[campo]=valor; pintarCfgEmp(); }
+function chipCfg(campo,valor,texto){ return '<button class="emp-chip'+(empCfg[campo]===valor?' sel':'')+'" onclick="setCfgEmp(\''+campo+'\','+(typeof valor==='string'?'\''+valor+'\'':valor)+')">'+texto+'</button>'; }
+function pintarCfgEmp(){
+  var c=empCfg, h='';
+  h+='<div class="form-group"><label>Nombre</label><input type="text" id="cfg-nombre" value="'+esc(c.nombre)+'" placeholder="Nombre y apellido"></div>';
+  h+='<div class="form-group"><label>Qué hace</label><input type="text" id="cfg-cargo" value="'+esc(c.cargo)+'" placeholder="Ej. Maestro panadero"></div>';
+  h+='<div class="form-group"><label>Horario</label><input type="text" id="cfg-horario" value="'+esc(c.horario)+'" placeholder="Ej. 8:00 pm a 8:00 am"></div>';
+  h+='<div class="cfg-sec"><label style="font-size:13px;color:#555;font-weight:600;">Pago</label><div class="emp-opc">'+chipCfg('tipo','fijo','Fijo')+chipCfg('tipo','variable','Variable (no fijo)')+'</div>';
+  if(c.tipo==='fijo'){
+    h+='<div class="cfg-fila" style="margin-top:10px;">Gana S/ <input id="cfg-monto" type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(c.monto)+'"> por</div>'+
+       '<div class="emp-opc">'+chipCfg('cada','dia','Día')+chipCfg('cada','semana','Semana')+'</div>'+
+       '<div class="cfg-fila" style="margin-top:10px;">Si no asiste se descuenta S/ <input id="cfg-descuento" type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(c.descuento)+'" placeholder="'+(c.cada==='dia'?'igual al día':'')+'"></div>'+
+       '<div class="cfg-fila" style="margin-top:10px;">Extra fijo por semana S/ <input id="cfg-extra" type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(c.extra||0)+'"></div>';
+  } else {
+    h+='<div class="form-group" style="margin-top:10px;"><label>Lo que se le suele pagar por día</label><input type="text" id="cfg-montos" value="'+esc(c.montos)+'" placeholder="Ej. 50, 80, 90"></div>'+
+       '<div class="nota">En la tabla sale el monto más común; al tocarlo te pregunta cuánto se le pagó.</div>';
+  }
+  h+='</div>';
+  h+='<div class="cfg-sec"><label style="font-size:13px;color:#555;font-weight:600;">¿Se le paga el día de descanso?</label><div class="emp-opc">'+chipCfg('pagaDescanso',true,'Sí')+chipCfg('pagaDescanso',false,'No')+'</div>'+
+     '<div class="nota" style="margin-top:4px;">Sí: ese día sale como asistió. No: sale como no asistió.</div></div>';
+  h+='<div class="cfg-sec"><label style="font-size:13px;color:#555;font-weight:600;">¿Sale marcado como asistió sin tocar nada?</label><div class="emp-opc">'+chipCfg('porDefecto','vino','Sí')+chipCfg('porDefecto','no','No')+'</div></div>';
+  if(c.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 8px;"><input type="checkbox" id="cfg-inactivo"'+(c.activo?'':' checked')+'> Ya no trabaja aquí (ocultarlo)</label>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="cfg-guardar" onclick="guardarCfgEmp()">Guardar</button>';
+  document.getElementById('memp-cuerpo').innerHTML=h;
+}
+function guardarCfgEmp(){
+  leerCfgEmp();
+  var c=empCfg, b=document.getElementById('cfg-guardar');
+  var d={id:c.id,nombre:c.nombre,cargo:c.cargo,horario:c.horario,tipo:c.tipo,cada:c.cada,monto:parseFloat(c.monto)||0,
+    extra:parseFloat(c.extra)||0,montos:String(c.montos||'').split(/[,\s]+/).map(function(x){ return parseFloat(x); }).filter(function(x){ return x>0; }),
+    pagaDescanso:!!c.pagaDescanso,porDefecto:c.porDefecto,activo:c.activo!==false};
+  if(String(c.descuento).trim()!=='') d.descuento=parseFloat(c.descuento)||0;
+  if(c.id&&!d.activo&&!confirm('¿Ocultar a '+d.nombre+'? Ya no saldrá en la tabla (su historial se guarda).')) return;
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(){ toast('✅ Guardado'); empRecargar=true; cerrarModalEmp(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar'; toast('❌ '+err.message); }).guardarEmpleado(d);
+}
+// --- Semana de un trabajador: detalle y pago ---
 function abrirModalEmp(id,refrescar){
   var s=(empSemana&&empSemana.empleados||[]).filter(function(x){return x.empleado.id===id;})[0]; if(!s) return;
   empModalId=id;
-  var e=s.empleado, h='<div class="nota">'+esc(e.cargo)+' · '+(e.pago==='semanal'?sol(e.semana)+(e.extra?' + '+sol(e.extra):'')+' por semana; por falta se descuenta '+sol(e.descuento):'pago por día')+'</div><div class="emp-dias">';
+  var e=s.empleado;
+  var h='<div class="nota">'+esc(e.cargo)+' · '+(e.tipo==='fijo'?sol(e.monto)+(e.cada==='dia'?' por día':' por semana')+(e.extra?' + '+sol(e.extra)+' por semana':'')+'; si no asiste se descuenta '+sol(e.descuento):'pago variable')+'</div><div class="emp-dias">';
   s.dias.forEach(function(d){
-    var est=d.futuro?'—':d.estado==='vino'?(d.implicito?'✅ Vino':'✅ Vino')+(d.monto?' · '+sol(d.monto)+(d.pagado?' (pagado)':' (falta pagar)'):''):d.estado==='falto'?'❌ Faltó':d.estado==='permiso'?'🟡 Faltó con aviso':d.estado==='descanso'?'🛌 Descanso':'—';
-    h+='<div class="emp-d"><span>'+nombreDia(d.fecha)+'</span><span>'+esc(est)+(d.descuento?' <span class="menos">−'+sol(d.descuento)+'</span>':'')+(d.motivo&&(d.estado==='descanso'||d.estado==='permiso')?'<br><small style="color:var(--mut);">'+esc(d.motivo)+'</small>':'')+'</span></div>';
+    var est=d.fuera?'—':d.asistio?'✅ Asistió'+(e.tipo==='variable'?' · '+sol(d.monto)+(d.porConfirmar?' (por confirmar)':''):''):(d.futuro?'—':'❌ No asistió');
+    if(d.descanso) est='🛌 '+(d.asistio?'Descanso pagado':(d.motivo||'Descanso'));
+    h+='<div class="emp-d"><span>'+nombreDia(d.fecha)+'</span><span>'+esc(est)+(d.descuento?' <span class="menos">−'+sol(d.descuento)+'</span>':'')+'</span></div>';
   });
   h+='</div>';
-  if(e.pago==='semanal'){
+  if(e.tipo==='fijo'){
     h+='<div class="emp-tot"><span>Sueldo de la semana</span><span>'+sol(e.semana+e.extra)+'</span></div>'+
-       (s.descuentos?'<div class="emp-tot"><span>Descuentos</span><span class="menos" style="color:#c0392b;">−'+sol(s.descuentos)+'</span></div>':'')+
-       '<div class="emp-tot"><span>Le toca</span><b>'+sol(s.bruto)+'</b></div>'+
-       '<div class="emp-tot"><span>Debe en adelantos</span><span>'+sol(s.saldoAdelantos)+'</span></div>';
-    if(s.pago){
-      h+='<div class="emp-tot grande"><span>✅ Pagado</span><span>'+sol(s.pago.neto)+'</span></div>'+
-         '<div class="nota">'+(s.pago.descuento?'Se descontó '+sol(s.pago.descuento)+' de adelantos. ':'')+'Pagó: '+esc(s.pago.usuario||'')+' · '+fmtFecha(s.pago.fecha)+'</div>'+
-         '<button class="btn-danger" style="width:100%;margin-top:10px;" onclick="anularPagoEmp(\''+e.id+'\')">Anular este pago</button>';
-    } else {
-      h+='<div class="form-group" style="margin-top:10px;"><label>Descontar de adelantos esta semana (S/)</label><input type="number" id="memp-desc" inputmode="decimal" min="0" step="0.10" value="'+s.sugeridoDescontar+'" oninput="netoEmp()"></div>'+
-         '<div class="emp-tot grande"><span>A pagar</span><span id="memp-neto">'+sol(s.bruto-s.sugeridoDescontar)+'</span></div>'+
-         (s.semanaCompleta?'':'<div class="nota">La semana todavía no termina; si pagas ahora se calcula con lo que va.</div>')+
-         '<button class="btn-dark" style="width:100%;margin-top:10px;padding:13px;" id="memp-pagar" onclick="pagarEmp(\''+e.id+'\')">Registrar pago</button>';
-    }
-  } else {
-    h+='<div class="emp-tot grande"><span>Total de la semana</span><span>'+sol(s.bruto)+'</span></div>'+(s.pendienteDiario?'<div class="nota">Falta pagar '+sol(s.pendienteDiario)+'. Márcalo en la asistencia del día con "Ya se le pagó".</div>':'');
+       (s.descuentos?'<div class="emp-tot"><span>Descuentos</span><span class="menos" style="color:#c0392b;">−'+sol(s.descuentos)+'</span></div>':'');
   }
-  h+='<button class="btn-sec" style="width:100%;margin-top:12px;" onclick="adelantoEmp(\''+e.id+'\')">＋ Apuntar adelanto</button>'+
-     '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="historialEmp(\''+e.id+'\')">Ver adelantos y pagos</button>';
-  document.getElementById('memp-titulo').textContent=e.nombre;
-  document.getElementById('memp-cuerpo').innerHTML=h;
+  h+='<div class="emp-tot"><span>Le toca</span><b>'+sol(s.bruto)+'</b></div>'+
+     (s.porConfirmar?'<div class="nota">Hay '+s.porConfirmar+' día(s) con el monto de siempre sin confirmar.</div>':'')+
+     '<div class="emp-tot"><span>Debe en adelantos</span><span>'+sol(s.saldoAdelantos)+'</span></div>';
+  if(s.pago){
+    h+='<div class="emp-tot grande"><span>✅ Pagado</span><span>'+sol(s.pago.neto)+'</span></div>'+
+       '<div class="nota">'+(s.pago.descuento?'Se descontó '+sol(s.pago.descuento)+' de adelantos. ':'')+'Pagó: '+esc(s.pago.usuario||'')+' · '+fmtFecha(s.pago.fecha)+'</div>'+
+       '<button class="btn-danger" style="width:100%;margin-top:10px;" onclick="anularPagoEmp(\''+e.id+'\')">Anular este pago</button>';
+  } else {
+    h+='<div class="form-group" style="margin-top:10px;"><label>Descontar de adelantos esta semana (S/)</label><input type="number" id="memp-desc" inputmode="decimal" min="0" step="0.10" value="'+s.sugeridoDescontar+'" oninput="netoEmp()"></div>'+
+       '<div class="emp-tot grande"><span>A pagar</span><span id="memp-neto">'+sol(s.bruto-s.sugeridoDescontar)+'</span></div>'+
+       (s.semanaCompleta?'':'<div class="nota">La semana todavía no termina; si pagas ahora se calcula con lo que va.</div>')+
+       '<button class="btn-dark" style="width:100%;margin-top:10px;padding:13px;" id="memp-pagar" onclick="pagarEmp(\''+e.id+'\')">Registrar pago</button>';
+  }
+  h+='<button class="btn-sec" style="width:100%;margin-top:12px;" onclick="nuevoAdelantoEmp(\''+e.id+'\')">＋ Apuntar adelanto</button>'+
+     '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="historialEmp(\''+e.id+'\')">Ver adelantos y pagos</button>'+
+     '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="configEmp(\''+e.id+'\')">✎ Configurar su pago</button>';
   window._empSem=s;
-  if(!refrescar) document.getElementById('modal-emp-overlay').classList.add('open');
+  if(refrescar){ document.getElementById('memp-titulo').textContent=e.nombre; document.getElementById('memp-cuerpo').innerHTML=h; }
+  else empModal(e.nombre,h);
 }
-function cerrarModalEmp(){ empModalId=null; document.getElementById('modal-emp-overlay').classList.remove('open'); }
 function netoEmp(){ var s=window._empSem, v=parseFloat(document.getElementById('memp-desc').value)||0; document.getElementById('memp-neto').textContent=sol(s.bruto-v); }
 function pagarEmp(id){
   var s=window._empSem, v=parseFloat(document.getElementById('memp-desc').value)||0, b=document.getElementById('memp-pagar');
   if(!confirm('¿Registrar el pago de '+s.empleado.nombre+': '+sol(s.bruto-v)+(v?' (descontando '+sol(v)+' de adelantos)':'')+'?')) return;
   b.disabled=true; b.textContent='Guardando...';
-  gs().withSuccessHandler(function(r){ toast('✅ Pago registrado: '+sol(r.neto)); cargarSemanaEmp(); })
+  gs().withSuccessHandler(function(r){ toast('✅ Pago registrado: '+sol(r.neto)); cargarEmpleados(); })
     .withFailureHandler(function(err){ b.disabled=false; b.textContent='Registrar pago'; toast('❌ '+err.message); }).pagarSemana(id,s.lunes,v,'');
 }
 function anularPagoEmp(id){
   var s=window._empSem;
   if(!confirm('¿Anular el pago de '+s.empleado.nombre+' de esta semana? Si se descontaron adelantos, vuelven a quedar pendientes.')) return;
-  gs().withSuccessHandler(function(){ toast('Pago anulado'); cargarSemanaEmp(); }).withFailureHandler(function(err){ toast('❌ '+err.message); }).anularPagoSemana(id,s.lunes);
-}
-function adelantoEmp(id){
-  var s=window._empSem, m=prompt('Adelanto para '+s.empleado.nombre+' (S/):');
-  if(m===null) return; m=parseFloat(String(m).replace(',','.'));
-  if(!(m>0)){ toast('Monto inválido'); return; }
-  gs().withSuccessHandler(function(r){ toast('✅ Adelanto apuntado. Debe '+sol(r.saldo)); cargarSemanaEmp(); })
-    .withFailureHandler(function(err){ toast('❌ '+err.message); }).registrarAdelanto(id,hoyISO(),m,'');
+  gs().withSuccessHandler(function(){ toast('Pago anulado'); cargarEmpleados(); }).withFailureHandler(function(err){ toast('❌ '+err.message); }).anularPagoSemana(id,s.lunes);
 }
 function historialEmp(id){
   var c=document.getElementById('memp-cuerpo'); c.innerHTML='<div class="loading">Cargando...</div>';
@@ -2519,6 +2657,52 @@ function historialEmp(id){
       '<button class="btn-sec" style="width:100%;" onclick="abrirModalEmp(\''+id+'\',true)">‹ Volver a la semana</button>';
     c.innerHTML=h;
   }).withFailureHandler(function(err){ c.innerHTML='<div class="empty">'+esc(err.message)+'</div>'; }).getHistorialEmpleado(id);
+}
+// --- Apartado de adelantos ---
+function cargarAdelantosEmp(){
+  gs().withSuccessHandler(function(r){ empAdel=r||[]; pintarAdelantosEmp(); })
+    .withFailureHandler(errorCarga('emp-adelantos')).getAdelantos();
+}
+function pintarAdelantosEmp(){
+  var con=empAdel.filter(function(x){ return x.adelantos.length||x.saldo; });
+  if(!con.length){ document.getElementById('emp-adelantos').innerHTML='<div class="empty">Sin adelantos<small>Toca "Agregar" cuando le des un adelanto a alguien.</small></div>'; return; }
+  document.getElementById('emp-adelantos').innerHTML=con.map(function(x){
+    var h='<div class="adel-emp"><div class="emp-cab"><b>'+esc(x.nombre)+'</b><span'+(x.saldo>0?' class="menos" style="color:#b26b00;font-weight:700;"':' style="color:#1a7a4a;"')+'>'+(x.saldo>0?'Debe '+sol(x.saldo):'No debe')+'</span></div>';
+    x.adelantos.forEach(function(a){
+      h+='<div class="adel-row"><span>'+fmtFecha(a.fecha).slice(0,5)+' · '+sol(a.monto)+(a.nota&&a.nota!=='Desde Ventas'?' <small>'+esc(a.nota)+'</small>':'')+'</span>'+
+        (a.pendiente>0?'<span><span class="pend">'+(a.pendiente<a.monto?'falta '+sol(a.pendiente):'pendiente')+'</span> <button class="btn-sec" onclick="pagoAdelantoEmp(\''+x.id+'\','+a.pendiente+',\''+a.fecha+'\')">Pagó</button></span>':'<span class="ok">✅ pagado</span>')+'</div>';
+    });
+    if(x.totalPagados>5) h+='<div class="nota" style="padding-left:8px;">y '+(x.totalPagados-5)+' pagados más antiguos</div>';
+    return h+'</div>';
+  }).join('');
+}
+function pagoAdelantoEmp(id,pendiente,fecha){
+  var x=empAdel.filter(function(a){ return a.id===id; })[0]; if(!x) return;
+  var m=prompt('¿Cuánto pagó '+x.nombre+' de su adelanto del '+fmtFecha(fecha).slice(0,5)+'?',pendiente);
+  if(m===null) return; m=parseFloat(String(m).replace(',','.'));
+  if(!(m>0)){ toast('Monto inválido'); return; }
+  gs().withSuccessHandler(function(r){ toast('✅ Pago de adelanto apuntado. '+(r.saldo>0?'Debe '+sol(r.saldo):'Ya no debe')); cargarEmpleados(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).pagarAdelanto(id,hoyISO(),m,'Pagó');
+}
+function nuevoAdelantoEmp(id){
+  var lista=(empSemana&&empSemana.empleados||[]).map(function(s){ return s.empleado; });
+  if(!lista.length){ toast('Primero agrega un empleado'); return; }
+  empModalId=null;
+  var h='<div class="form-group"><label>Empleado</label><select id="adel-emp">'+lista.map(function(e){ return '<option value="'+e.id+'"'+(e.id===id?' selected':'')+'>'+esc(e.nombre)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="form-group"><label>Monto (S/)</label><input id="adel-monto" type="number" inputmode="decimal" min="0" step="0.5"></div>'+
+    '<div class="form-group"><label>Fecha</label><input id="adel-fecha" type="date" value="'+hoyISO()+'"></div>'+
+    '<div class="form-group"><label>Nota (opcional)</label><input type="text" id="adel-nota" placeholder="Ej. para su pasaje"></div>'+
+    '<button class="btn-dark" style="width:100%;padding:13px;" id="adel-guardar" onclick="guardarAdelantoEmp()">Apuntar adelanto</button>';
+  empModal('💵 Nuevo adelanto',h);
+  setTimeout(function(){ var el=document.getElementById('adel-monto'); if(el) el.focus(); },50);
+}
+function guardarAdelantoEmp(){
+  var id=document.getElementById('adel-emp').value, m=parseFloat(String(document.getElementById('adel-monto').value).replace(',','.'));
+  var f=document.getElementById('adel-fecha').value||hoyISO(), nota=document.getElementById('adel-nota').value, b=document.getElementById('adel-guardar');
+  if(!(m>0)){ toast('Pon el monto'); return; }
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(r){ toast('✅ Adelanto apuntado. Debe '+sol(r.saldo)); empRecargar=true; cerrarModalEmp(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Apuntar adelanto'; toast('❌ '+err.message); }).registrarAdelanto(id,f,m,nota);
 }
 // Adelanto propuesto por el asistente
 function renderAdelantosChat(m,i){
