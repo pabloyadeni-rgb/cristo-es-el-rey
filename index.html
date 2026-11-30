@@ -342,6 +342,14 @@ tr.new-row td { background: #eef7f1; }
 .nc-info { font-size: 11.5px; color: var(--mut); margin-top: 4px; }
 .nc-sub { font-weight: 800; font-size: 14px; margin-top: 8px; white-space: nowrap; }
 .nc-quitar { background: none; border: none; color: #c0392b; font-size: 16px; cursor: pointer; padding: 2px 4px; }
+.nc-texto { font-size: 11.5px; color: var(--mut); margin-top: 2px; overflow-wrap: anywhere; }
+.nc-texto.falta { color: #b26b00; font-weight: 700; font-size: 12.5px; }
+.nc-linea.falta { border-color: #f0c890; background: #fffaf2; }
+.nc-elegir { margin-top: 5px; padding: 8px 30px 8px 9px !important; font-size: 14px !important; }
+.nc-boleta { margin-bottom: 10px; }
+.nc-boleta summary { cursor: pointer; font-weight: 600; color: var(--pri); font-size: 14px; padding: 4px 0; }
+.nc-boleta img, .nc-prev { width: 100%; border-radius: 10px; border: 1px solid var(--line); margin-top: 6px; display: block; }
+.alerta-ia { background: #fff8e6; border: 1px solid #f0d49a; border-radius: 10px; padding: 8px 10px; color: #7a5000; margin-bottom: 10px; }
 .precio-box { background: #f7f7f3; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
 .prov-btn { padding: 8px 11px; font-size: 16px; text-decoration: none; }
 @media (min-width: 700px) { .ins-grid { grid-template-columns: repeat(5, 1fr); } }
@@ -676,7 +684,10 @@ tr.new-row td { background: #eef7f1; }
     <div class="card" id="comp-t-com">
       <div class="emp-dia-tit">Compras</div>
       <div class="emp-cargo">Lo que compraste. Toca una para ver el detalle.</div>
-      <button class="btn-dark" style="width:100%;margin:10px 0 8px;padding:13px;" onclick="nuevaCompra()">＋ Nueva compra</button>
+      <div class="adel-btns" style="margin:10px 0 8px;">
+        <button class="btn-dark" onclick="nuevaCompra()">＋ Nueva compra</button>
+        <label class="btn-sec" style="flex:1;padding:12px;text-align:center;cursor:pointer;">📷 Leer boleta<input type="file" accept="image/*" style="display:none;" onchange="leerBoletaFoto(this)"></label>
+      </div>
       <div id="comp-lista"><div class="loading">Cargando...</div></div>
     </div>
     <div class="card" id="comp-t-ins" style="display:none;">
@@ -2457,6 +2468,7 @@ function renderChat(){
     if(m.propuestas&&m.propuestas.length) html+=renderPropuesta(m,i);
     if(m.cambios&&m.cambios.length) html+=renderCambios(m,i);
     if(m.adelantos&&m.adelantos.length) html+=renderAdelantosChat(m,i);
+    if(m.compras&&m.compras.length) html+=renderComprasChat(m,i);
   });
   if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
   cont.innerHTML=html;
@@ -2581,7 +2593,7 @@ function mandarAlChat(texto,alTerminar){
   };
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
@@ -3129,8 +3141,8 @@ function tabCompras(t){
   });
   if(comprasData) pintarCompras();
 }
-function cargarCompras(){
-  gs().withSuccessHandler(function(r){ comprasData=r; pintarCompras(); })
+function cargarCompras(cb){
+  gs().withSuccessHandler(function(r){ comprasData=r; pintarCompras(); if(cb) cb(); })
     .withFailureHandler(function(err){ errorCarga(compTab==='com'?'comp-lista':compTab==='ins'?'comp-insumos':'comp-proveedores')(err); }).getDatosCompras();
 }
 function pintarCompras(){ if(compTab==='com') pintarComprasLista(); else if(compTab==='ins') pintarInsumos(); else pintarProveedores(); }
@@ -3316,6 +3328,7 @@ function verCompra(i){
         '<td class="n">'+numEmp(it.cantidad)+' '+esc(it.unidadCompra)+'</td><td class="n">'+precioUnit(it.precio)+'</td><td class="n"><b>'+solC(it.subtotal)+'</b></td></tr>'; }).join('')+
     '</tbody></table><div class="emp-tot grande"><span>Total</span><span>'+solC(x.total)+'</span></div>'+
     (x.nota?'<div class="nota">📝 '+esc(x.nota)+'</div>':'')+
+    (x.boleta?'<button class="btn-sec" style="width:100%;margin-top:10px;" onclick="verBoletaCompra(\''+x.id+'\')">📄 Ver la boleta</button><div id="vb-'+x.id+'"></div>':'')+
     (x.anulada?'<button class="btn-sec" style="width:100%;margin-top:10px;" onclick="anularCompraUI(\''+x.id+'\',false)">Volver a activar esta compra</button>'
       :'<button class="btn-danger" style="width:100%;margin-top:10px;" onclick="anularCompraUI(\''+x.id+'\',true)">Anular (se apuntó mal)</button>');
   compModal('🧾 '+nombreProv(x.proveedorId),h);
@@ -3341,20 +3354,28 @@ function nuevaCompra(){
 }
 function pintarNuevaCompra(){
   var C=compraNueva, provs=comprasData.proveedores.filter(function(p){ return p.activo||p.id===C.proveedorId; });
-  var h='<div class="ficha-2"><div class="form-group"><label>Fecha</label><input type="date" id="nc-fecha" max="'+hoyISO()+'" value="'+C.fecha+'" onchange="compraNueva.fecha=this.value"></div>'+
+  var h='';
+  if(C.boleta) h+='<details class="nc-boleta"><summary>📄 Ver la foto de la boleta</summary><img src="'+C.boleta+'" alt="Boleta"></details>';
+  if(C.origen) h+='<div class="nota alerta-ia">'+esc(C.origen)+' Revisa cada línea antes de guardar.'+(C.aviso?'<br>🤖 '+esc(C.aviso):'')+'</div>';
+  h+='<div class="ficha-2"><div class="form-group"><label>Fecha</label><input type="date" id="nc-fecha" max="'+hoyISO()+'" value="'+C.fecha+'" onchange="compraNueva.fecha=this.value"></div>'+
     '<div class="form-group"><label>Proveedor</label><select id="nc-prov" onchange="cambiarProvCompra(this.value)"><option value="">Sin proveedor (mercado…)</option>'+
     provs.map(function(p){ return '<option value="'+p.id+'"'+(p.id===C.proveedorId?' selected':'')+'>'+esc(p.nombre)+'</option>'; }).join('')+'</select></div></div>';
+  if(C.provTexto&&!C.proveedorId) h+='<div class="nota" style="margin:-6px 0 10px;">En la boleta dice «'+esc(C.provTexto)+'». <button class="asis-link" onclick="agregarProvBoleta()">＋ Agregarlo como proveedor</button></div>';
   h+='<div class="ficha-tit" style="margin-top:2px;">Lo que compraste</div>';
   if(!C.items.length) h+='<div class="nota" style="margin-bottom:8px;">Toca abajo los insumos que compraste.</div>';
   C.items.forEach(function(it,k){
     var ins=insumoPorId(it.insumoId), p=(comprasData.precios||{})[it.insumoId];
-    h+='<div class="nc-linea">'+fotoIns(ins,'nc-foto')+'<div style="flex:1;min-width:0;"><div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+
-      '<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(it.cantidad)+'" oninput="lineaCompra('+k+',\'cantidad\',this.value)"><span>'+esc(ins.unidadCompra)+' × S/</span>'+
+    var cab=it.insumoId?'<div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+(it.texto&&it.texto.toLowerCase()!==ins.nombre.toLowerCase()?'<div class="nc-texto">📄 '+esc(it.texto)+'</div>':'')
+      :'<div class="nc-texto falta">📄 «'+esc(it.texto)+'» — ¿qué insumo es?</div><select class="nc-elegir" onchange="elegirInsumoLinea('+k+',this.value)"><option value="">— Elegir insumo —</option>'+
+        comprasData.insumos.filter(function(x){ return x.activo; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); }).map(function(x){ return '<option value="'+x.id+'">'+esc(x.nombre)+'</option>'; }).join('')+
+        '<option value="__nuevo">＋ Crear insumo nuevo…</option></select>';
+    h+='<div class="nc-linea'+(it.insumoId?'':' falta')+'">'+(it.insumoId?fotoIns(ins,'nc-foto'):'<div class="nc-foto sinfoto">❓</div>')+'<div style="flex:1;min-width:0;">'+cab+
+      '<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(it.cantidad)+'" oninput="lineaCompra('+k+',\'cantidad\',this.value)"><span>'+esc(it.insumoId?ins.unidadCompra:(it.unidad||''))+' × S/</span>'+
       '<input type="number" inputmode="decimal" min="0" step="0.1" value="'+esc(it.precio)+'" placeholder="precio" oninput="lineaCompra('+k+',\'precio\',this.value)"></div>'+
       '<div class="nc-info" id="nc-info-'+k+'"></div></div>'+
       '<div style="text-align:right;"><button class="nc-quitar" onclick="quitarLineaCompra('+k+')">✕</button><div class="nc-sub" id="nc-sub-'+k+'"></div></div></div>';
   });
-  h+='<div class="emp-tot grande" style="margin-bottom:6px;"><span>Total</span><span id="nc-total"></span></div>';
+  h+='<div class="emp-tot grande" style="margin-bottom:6px;"><span>Total</span><span id="nc-total"></span></div><div class="nota alerta-ia" id="nc-difboleta" style="display:none;"></div>';
   h+='<div class="ficha-tit">Toca para agregar</div><input type="text" id="nc-buscar" placeholder="🔍 Buscar insumo" value="'+esc(C.q)+'" oninput="compraNueva.q=this.value;pintarGridCompra()">'+
      '<div class="ins-grid" id="nc-grid" style="margin-top:8px;"></div>';
   h+='<div class="form-group" style="margin-top:12px;"><label>Nota (opcional)</label><input type="text" id="nc-nota" value="'+esc(C.nota)+'" placeholder="Ej. boleta 0012" oninput="compraNueva.nota=this.value"></div>'+
@@ -3387,7 +3408,7 @@ function lineaCompra(k,campo,v){ compraNueva.items[k][campo]=v; totalesCompra();
 function totalesCompra(){
   var C=compraNueva, total=0;
   C.items.forEach(function(it,k){
-    var ins=insumoPorId(it.insumoId), cant=parseFloat(String(it.cantidad).replace(',','.'))||0, pr=parseFloat(String(it.precio).replace(',','.'));
+    var ins=it.insumoId?insumoPorId(it.insumoId):{contenido:0}, cant=parseFloat(String(it.cantidad).replace(',','.'))||0, pr=parseFloat(String(it.precio).replace(',','.'));
     var sub=cant*(pr||0); total+=sub;
     var el=document.getElementById('nc-sub-'+k); if(el) el.textContent=solC(sub);
     var inf='', p=(comprasData.precios||{})[it.insumoId];
@@ -3395,14 +3416,18 @@ function totalesCompra(){
     if(p&&pr>0){
       var cb=ins.contenido>0?pr/ins.contenido:pr, ant=p.ultimo.costoBase, c=ant>0?Math.round((cb-ant)/ant*1000)/10:0;
       inf+=(inf?' · ':'')+'antes '+precioUnit(p.ultimo.precio)+(c?' '+flechaCambio(c):' (igual)');
-    } else if(!p) inf+=(inf?' · ':'')+'primera compra';
+    } else if(!p&&it.insumoId) inf+=(inf?' · ':'')+'primera compra';
     var ei=document.getElementById('nc-info-'+k); if(ei) ei.innerHTML=inf;
   });
   var t=document.getElementById('nc-total'); if(t) t.textContent=solC(total);
+  var dfb=document.getElementById('nc-difboleta');
+  if(dfb){ var dif=C.totalBoleta>0&&Math.abs(C.totalBoleta-total)>0.5; dfb.style.display=dif?'block':'none'; if(dif) dfb.textContent='⚠️ La boleta dice total '+solC(C.totalBoleta)+' y la suma da '+solC(total)+'. Revisa.'; }
 }
 function guardarCompra(){
   var C=compraNueva, b=document.getElementById('nc-guardar');
   if(!C.items.length){ toast('Toca los insumos que compraste'); return; }
+  var sinElegir=C.items.filter(function(it){ return !it.insumoId; })[0];
+  if(sinElegir){ toast('Elige qué insumo es «'+sinElegir.texto+'» o quita esa línea'); return; }
   var items=[], mal='';
   C.items.forEach(function(it){
     var cant=parseFloat(String(it.cantidad).replace(',','.')), pr=parseFloat(String(it.precio).replace(',','.'));
@@ -3415,7 +3440,7 @@ function guardarCompra(){
   b.disabled=true; b.textContent='Guardando...';
   gs().withSuccessHandler(function(r){ toast('✅ Compra guardada: '+solC(r.total)); compraNueva=null; cerrarModalComp(); cargarCompras(); })
     .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar compra'; toast('❌ '+err.message); })
-    .registrarCompra({fecha:C.fecha,proveedorId:C.proveedorId,nota:C.nota,items:items});
+    .registrarCompra({fecha:C.fecha,proveedorId:C.proveedorId,nota:C.nota,items:items,boleta:C.boleta||''});
 }
 // Precios dentro de la ficha del insumo
 function htmlPreciosInsumo(id){
@@ -3427,6 +3452,104 @@ function htmlPreciosInsumo(id){
   h+='<div class="ficha-tit" style="margin:10px 0 4px;">Historial</div>'+p.historial.map(function(x){
       return '<div class="emp-d"><span>'+fmtFecha(x.fecha).slice(0,5)+' · '+esc(nombreProv(x.proveedorId))+' <small style="color:var(--mut);">('+numEmp(x.cantidad)+' '+esc(x.unidadCompra)+')</small></span><span>'+precioUnit(x.precio)+'</span></div>'; }).join('');
   return h+'</div>';
+}
+
+
+// --- Boleta: foto → la IA la lee → misma lista de "Nueva compra" para corregir y guardar ---
+function achicarBoleta(file,cb){
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var tams=[1568,1280,1024,800];
+      for(var i=0;i<tams.length;i++){
+        var k=Math.min(1,tams[i]/Math.max(img.width,img.height)), cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(img.width*k)); cv.height=Math.max(1,Math.round(img.height*k));
+        var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+        for(var q=0.8;q>=0.5;q-=0.1){ var d=cv.toDataURL('image/jpeg',q); if(d.length<=1400000) return cb(d); }
+      }
+      toast('La foto es muy pesada, prueba con otra');
+    };
+    img.onerror=function(){ toast('No pude abrir esa imagen'); };
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
+}
+function leerBoletaFoto(inp){
+  var f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  achicarBoleta(f,function(foto){
+    compModal('🧾 Leyendo la boleta…','<img src="'+foto+'" class="nc-prev" alt=""><div class="loading" style="margin-top:10px;">La IA está leyendo la boleta. Tarda unos segundos…</div>');
+    gs().withSuccessHandler(function(r){ abrirCompraPropuesta(r,foto,'🤖 La IA leyó la boleta.'); })
+      .withFailureHandler(function(err){ document.getElementById('mcomp-titulo').textContent='🧾 Boleta'; document.getElementById('mcomp-cuerpo').innerHTML='<div class="empty">No pude leer la boleta 😕<small>'+esc(err.message)+'</small></div>'+
+        '<button class="btn-sec" style="width:100%;margin-top:10px;" onclick="nuevaCompra()">Apuntarla a mano</button>'; })
+      .leerBoleta(foto);
+  });
+}
+// p: {fecha, proveedorId, proveedorTexto, total, items:[{insumoId, texto, cantidad, precio, unidad}], notas}
+function abrirCompraPropuesta(p,foto,origen){
+  compraNueva={fecha:p.fecha||hoyISO(),proveedorId:p.proveedorId||'',provTexto:p.proveedorTexto||'',items:(p.items||[]).map(function(it){
+      return {insumoId:it.insumoId||'',texto:it.texto||'',cantidad:it.cantidad||1,precio:it.precio===''||it.precio==null?(it.insumoId?precioSugerido(it.insumoId,p.proveedorId):''):it.precio,unidad:it.unidad||''}; }),
+    nota:p.nota||'',q:'',boleta:foto||'',totalBoleta:Number(p.total)||0,aviso:p.notas||'',origen:origen||''};
+  compModal('🧾 Revisa la compra','');
+  document.querySelector('#modal-comp-overlay .modal').classList.add('ancho');
+  pintarNuevaCompra();
+}
+function unidadDeTexto(u){
+  u=String(u||'').toLowerCase();
+  if(/^sac/.test(u)) return 'saco'; if(/^bol/.test(u)) return 'bolsa'; if(/^(cj|caj)/.test(u)) return 'caja'; if(/^paq/.test(u)) return 'paquete';
+  if(/^(kg|kilo)/.test(u)) return 'kg'; if(/^bal/.test(u)) return 'balde'; if(/^lat/.test(u)) return 'lata'; if(/^bot/.test(u)) return 'botella';
+  return 'unidad';
+}
+function elegirInsumoLinea(k,v){
+  var it=compraNueva.items[k]; if(!v) return;
+  if(v!=='__nuevo'){ it.insumoId=v; if(it.precio===''||it.precio==null) it.precio=precioSugerido(v,compraNueva.proveedorId); pintarNuevaCompra(); return; }
+  var nombre=prompt('Nombre del insumo nuevo (con su marca):',String(it.texto||'').toLowerCase().replace(/(^|\s)\S/g,function(c){ return c.toUpperCase(); }));
+  if(!nombre||!nombre.trim()){ pintarNuevaCompra(); return; }
+  var uc=unidadDeTexto(it.unidad);
+  gs().withSuccessHandler(function(r){
+    toast('✅ Insumo creado (se compra por '+uc+'; puedes cambiarlo en Insumos)');
+    cargarCompras(function(){ if(compraNueva&&compraNueva.items[k]){ compraNueva.items[k].insumoId=r.id; pintarNuevaCompra(); } });
+  }).withFailureHandler(function(err){ toast('❌ '+err.message); pintarNuevaCompra(); }).guardarInsumo({nombre:nombre.trim(),categoria:'',unidadCompra:uc,contenido:'',unidadBase:'',notas:''});
+}
+function agregarProvBoleta(){
+  var nombre=prompt('Nombre del proveedor:',compraNueva.provTexto||'');
+  if(!nombre||!nombre.trim()) return;
+  gs().withSuccessHandler(function(r){
+    toast('✅ Proveedor agregado');
+    cargarCompras(function(){ if(compraNueva){ compraNueva.proveedorId=r.id; pintarNuevaCompra(); } });
+  }).withFailureHandler(function(err){ toast('❌ '+err.message); }).guardarProveedor({nombre:nombre.trim(),telefono:'',vende:'',notas:''});
+}
+function verBoletaCompra(id){
+  var c=document.getElementById('vb-'+id); if(!c) return;
+  c.innerHTML='<div class="loading">Cargando la boleta…</div>';
+  gs().withSuccessHandler(function(foto){ c.innerHTML='<img src="'+foto+'" class="nc-prev" style="margin-top:10px;" alt="Boleta">'; })
+    .withFailureHandler(function(err){ c.innerHTML='<div class="nota">'+esc(err.message)+'</div>'; }).getBoletaCompra(id);
+}
+// Compra propuesta por el asistente
+function renderComprasChat(m,i){
+  var h='<div class="prop-card">';
+  m.compras.forEach(function(c,j){
+    var tot=c.items.reduce(function(s,it){ return s+(Number(it.cantidad)||0)*(Number(it.precio)||0); },0);
+    h+='<div class="prop-row"><div><b>🧾 Compra · '+esc(c.proveedorTexto||'sin proveedor')+'</b><small>'+fmtFecha(c.fecha)+' · '+
+      c.items.map(function(it){ return numEmp(it.cantidad)+' '+esc(it.texto)+(it.insumoId?'':' ❓'); }).join(', ')+'</small></div><div class="prop-der">'+solC(tot)+'</div></div>'+
+      (m.estadoCompra&&m.estadoCompra[j]==='abierta'?'<div class="prop-hecho">Abierta en Compras</div>':
+      '<div class="prop-btns"><button class="btn-dark" onclick="abrirCompraDesdeChat('+i+','+j+')">Revisar y guardar</button></div>');
+  });
+  return h+'</div>';
+}
+function abrirCompraDesdeChat(i,j){
+  var m=chatLista()[i]; if(!m||!m.compras||!m.compras[j]) return;
+  var c=m.compras[j];
+  m.estadoCompra=m.estadoCompra||{}; m.estadoCompra[j]='abierta'; chatGuardar(); renderChat();
+  irArea('compras',function(){
+    if(window.innerWidth<700) cerrarChat();
+    abrirCompras();
+    var t0=Date.now();
+    (function esperar(){
+      if(comprasData) abrirCompraPropuesta(c,'','🤖 El asistente preparó esta compra.');
+      else if(Date.now()-t0<15000) setTimeout(esperar,200);
+    })();
+  });
 }
 
 // ---- QUIÉN FALTA APUNTAR HOY: línea en el resumen, ventana rápida y aviso con voz ----
