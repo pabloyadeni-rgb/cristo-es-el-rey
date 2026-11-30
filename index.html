@@ -3204,14 +3204,18 @@ function pintarFormInsumo(){
        return '<button class="emp-chip'+(c.unidadCompra===u?' sel':'')+'" onclick="setInsumo(\'unidadCompra\',\''+u+'\')">'+u+'</button>'; }).join('')+'</div>'+
      '<input type="text" id="ins-unidadCompra" value="'+esc(c.unidadCompra)+'" placeholder="u otra: costal, galonera…"></div>';
   var uc=c.unidadCompra||'…';
-  h+='<div class="form-group"><label>¿Cuánto trae cada '+esc(uc)+'? (opcional)</label><div class="cfg-fila">1 '+esc(uc)+' = <input type="number" id="ins-contenido" inputmode="decimal" min="0" step="0.001" value="'+esc(c.contenido)+'" placeholder="50"></div>'+
+  h+='<div class="form-group"><label>¿Cuánto trae cada '+esc(uc)+'?'+(c.desdeCompra!=null&&['kg','unidad'].indexOf(c.unidadCompra)===-1?'':' (opcional)')+'</label><div class="cfg-fila">1 '+esc(uc)+' = <input type="number" id="ins-contenido" inputmode="decimal" min="0" step="0.001" value="'+esc(c.contenido)+'" placeholder="50"></div>'+
      '<div class="emp-opc" style="margin-top:6px;">'+UNIDADES_BASE.map(function(u){
        return '<button class="emp-chip'+(c.unidadBase===u?' sel':'')+'" onclick="setInsumo(\'unidadBase\',\''+u+'\')">'+u+'</button>'; }).join('')+'</div>'+
      '<input type="hidden" id="ins-unidadBase" value="'+esc(c.unidadBase)+'">'+
      '<div class="nota">Sirve para el inventario y las recetas (ej. 1 saco = 50 kg, 1 caja = 30 unidades).</div></div>';
   h+='<div class="form-group"><label>Notas (opcional)</label><input type="text" id="ins-notas" value="'+esc(c.notas)+'" placeholder="Ej. la de bolsa azul"></div>';
   if(c.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-oculto"'+(c.activo?'':' checked')+'> Ya no se usa (ocultarlo)</label>';
-  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="ins-guardar" onclick="guardarInsumoForm()">Guardar</button>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="ins-guardar" onclick="guardarInsumoForm()">'+(c.desdeCompra!=null?'Crear y volver a la compra':'Guardar')+'</button>';
+  if(c.desdeCompra!=null){
+    h='<div class="nota alerta-ia">📄 En la boleta dice «'+esc(c.textoBoleta||'')+'». Completa sus datos (sobre todo <b>cuánto trae</b>, para el inventario) y vuelves a la compra.</div>'+h+
+      '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="volverACompra()">‹ Volver a la compra sin crearlo</button>';
+  }
   document.getElementById('mcomp-cuerpo').innerHTML=h;
 }
 // Achica la foto (JPEG, máx. ~300 px) para que entre en la hoja
@@ -3248,9 +3252,19 @@ function guardarInsumoForm(){
   if(c.fotoCambio||!c.id) d.foto=c.foto||'';
   if(!String(d.nombre).trim()){ toast('Escribe el nombre'); return; }
   if(!String(d.unidadCompra).trim()){ toast('Elige cómo se compra'); return; }
+  if(c.desdeCompra!=null){
+    if(!String(d.categoria).trim()){ toast('Pon la categoría'); return; }
+    if(['kg','unidad'].indexOf(String(d.unidadCompra).trim().toLowerCase())===-1&&!(d.contenido>0)){ toast('Pon cuánto trae cada '+d.unidadCompra); return; }
+  }
+  var txtB=b.textContent;
   b.disabled=true; b.textContent='Guardando...';
-  gs().withSuccessHandler(function(){ toast('✅ Guardado'); cerrarModalComp(); cargarCompras(); })
-    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar'; toast('❌ '+err.message); }).guardarInsumo(d);
+  gs().withSuccessHandler(function(r){
+    toast('✅ Guardado');
+    if(c.desdeCompra!=null&&compraGuardada){
+      var k=c.desdeCompra;
+      cargarCompras(function(){ var C=compraGuardada; if(C&&C.items[k]){ C.items[k].insumoId=r.id; } volverACompra(); });
+    } else { cerrarModalComp(); cargarCompras(); }
+  }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txtB; toast('❌ '+err.message); }).guardarInsumo(d);
 }
 
 // --- Proveedores ---
@@ -3282,8 +3296,12 @@ function guardarProveedorForm(){
   var d={id:provEdit.id,nombre:v('nombre'),telefono:v('telefono'),vende:v('vende'),notas:v('notas'),activo:!(o&&o.checked)};
   if(!d.nombre.trim()){ toast('Escribe el nombre'); return; }
   b.disabled=true; b.textContent='Guardando...';
-  gs().withSuccessHandler(function(){ toast('✅ Guardado'); cerrarModalComp(); cargarCompras(); })
-    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar'; toast('❌ '+err.message); }).guardarProveedor(d);
+  var txtB=b.textContent, desde=provEdit.desdeCompra&&compraGuardada;
+  gs().withSuccessHandler(function(r){
+    toast('✅ Guardado');
+    if(desde) cargarCompras(function(){ if(compraGuardada) compraGuardada.proveedorId=r.id; volverACompra(); });
+    else { cerrarModalComp(); cargarCompras(); }
+  }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txtB; toast('❌ '+err.message); }).guardarProveedor(d);
 }
 function compModal(titulo,html){
   document.querySelector('#modal-comp-overlay .modal').classList.remove('ancho');
@@ -3291,8 +3309,9 @@ function compModal(titulo,html){
   document.getElementById('mcomp-cuerpo').innerHTML=html;
   document.getElementById('modal-comp-overlay').classList.add('open');
 }
-function cerrarModalComp(){ document.getElementById('modal-comp-overlay').classList.remove('open'); compraNueva=null; }
+function cerrarModalComp(){ document.getElementById('modal-comp-overlay').classList.remove('open'); compraNueva=null; compraGuardada=null; }
 function cerrarModalCompBoton(){
+  if(compraGuardada){ volverACompra(); return; }
   if(compraNueva&&compraNueva.items.length&&!confirm('¿Salir sin guardar esta compra?')) return;
   cerrarModalComp();
 }
@@ -3503,21 +3522,48 @@ function unidadDeTexto(u){
 function elegirInsumoLinea(k,v){
   var it=compraNueva.items[k]; if(!v) return;
   if(v!=='__nuevo'){ it.insumoId=v; if(it.precio===''||it.precio==null) it.precio=precioSugerido(v,compraNueva.proveedorId); pintarNuevaCompra(); return; }
-  var nombre=prompt('Nombre del insumo nuevo (con su marca):',String(it.texto||'').toLowerCase().replace(/(^|\s)\S/g,function(c){ return c.toUpperCase(); }));
-  if(!nombre||!nombre.trim()){ pintarNuevaCompra(); return; }
-  var uc=unidadDeTexto(it.unidad);
-  gs().withSuccessHandler(function(r){
-    toast('✅ Insumo creado (se compra por '+uc+'; puedes cambiarlo en Insumos)');
-    cargarCompras(function(){ if(compraNueva&&compraNueva.items[k]){ compraNueva.items[k].insumoId=r.id; pintarNuevaCompra(); } });
-  }).withFailureHandler(function(err){ toast('❌ '+err.message); pintarNuevaCompra(); }).guardarInsumo({nombre:nombre.trim(),categoria:'',unidadCompra:uc,contenido:'',unidadBase:'',notas:''});
+  crearInsumoDesdeCompra(k);
+}
+// "50KG", "500 G", "1 LT", "x12 UND" en el texto de la boleta → cuánto trae
+function contenidoDeTexto(t){
+  var m=String(t||'').toLowerCase().replace(',','.').match(/(\d+(?:\.\d+)?)\s*(kg|kilos?|gr?s?|g|lts?|litros?|l|ml|und|unid(?:ades)?|u)\b/);
+  if(!m) return null;
+  var u=m[2], base=/^k/.test(u)?'kg':/^g/.test(u)?'g':/^ml/.test(u)?'ml':/^l/.test(u)?'litros':'unidades';
+  return {contenido:parseFloat(m[1]),unidadBase:base};
+}
+function nombreBonito(t){
+  return String(t||'').toLowerCase().replace(/\b\d+(?:[.,]\d+)?\s*(kg|kilos?|gr?|g|lts?|litros?|l|ml|und|unid|u|sac|saco|bol|bolsa|cja|caja|x)\b/g,'').replace(/\s+/g,' ').trim()
+    .replace(/(^|\s)\S/g,function(c){ return c.toUpperCase(); });
+}
+var compraGuardada=null; // la compra que se estaba revisando mientras se crea un insumo o proveedor
+function crearInsumoDesdeCompra(k){
+  var it=compraNueva.items[k], uc=unidadDeTexto(it.unidad), cont=contenidoDeTexto(it.texto);
+  compraGuardada=compraNueva;
+  insEdit={id:'',nombre:nombreBonito(it.texto)||it.texto,categoria:'',unidadCompra:uc,contenido:cont&&uc!=='kg'&&uc!=='unidad'?cont.contenido:'',
+    unidadBase:cont?cont.unidadBase:'kg',foto:'',notas:'',activo:true,fotoCambio:false,desdeCompra:k,textoBoleta:it.texto};
+  compModal('＋ Insumo nuevo','');
+  pintarFormInsumo();
+}
+function volverACompra(){
+  if(!compraGuardada) { cerrarModalComp(); return; }
+  compraNueva=compraGuardada; compraGuardada=null; insEdit=null; provEdit=null;
+  compModal('🧾 Revisa la compra','');
+  document.querySelector('#modal-comp-overlay .modal').classList.add('ancho');
+  pintarNuevaCompra();
 }
 function agregarProvBoleta(){
-  var nombre=prompt('Nombre del proveedor:',compraNueva.provTexto||'');
-  if(!nombre||!nombre.trim()) return;
-  gs().withSuccessHandler(function(r){
-    toast('✅ Proveedor agregado');
-    cargarCompras(function(){ if(compraNueva){ compraNueva.proveedorId=r.id; pintarNuevaCompra(); } });
-  }).withFailureHandler(function(err){ toast('❌ '+err.message); }).guardarProveedor({nombre:nombre.trim(),telefono:'',vende:'',notas:''});
+  var texto=compraNueva.provTexto||'';
+  compraGuardada=compraNueva;
+  editarProveedor('');
+  provEdit.desdeCompra=true;
+  document.getElementById('mcomp-titulo').textContent='＋ Proveedor nuevo';
+  document.getElementById('prov-nombre').value=nombreBonito(texto)||texto;
+  var vende=(compraGuardada.items||[]).filter(function(it){ return it.insumoId; }).map(function(it){ return insumoPorId(it.insumoId).categoria||''; })
+    .filter(function(x,i,a){ return x&&a.indexOf(x)===i; }).join(', ');
+  if(vende) document.getElementById('prov-vende').value=vende.toLowerCase();
+  document.getElementById('prov-guardar').textContent='Crear y volver a la compra';
+  document.getElementById('mcomp-cuerpo').insertAdjacentHTML('afterbegin','<div class="nota alerta-ia">📄 En la boleta dice «'+esc(texto)+'». Completa sus datos y vuelves a la compra.</div>');
+  document.getElementById('mcomp-cuerpo').insertAdjacentHTML('beforeend','<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="volverACompra()">‹ Volver a la compra sin crearlo</button>');
 }
 function verBoletaCompra(id){
   var c=document.getElementById('vb-'+id); if(!c) return;
