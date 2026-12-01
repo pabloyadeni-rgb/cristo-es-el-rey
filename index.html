@@ -2784,7 +2784,7 @@ function montoDiaEmp(i,v){
 function descansoDiaEmp(des){
   var f=empDia.fecha;
   if(!confirm(des?'¿El '+nombreDia(f)+' no se trabaja (día de descanso)? Ese día no hay pan.':'¿Quitar el descanso del '+nombreDia(f)+'? Ese día sí se trabaja.')) return;
-  gs().withSuccessHandler(function(){ toast(des?'🛌 Descanso marcado':'Se quitó el descanso'); cargarDiaEmp(); })
+  gs().withSuccessHandler(function(){ toast(des?'🛌 Descanso marcado':'Se quitó el descanso'); cargarDiaEmp(); cargarFaltantes(); })
     .withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarDescanso(f,des);
 }
 
@@ -2867,7 +2867,7 @@ function montoEmp(i,k){
 function toggleDescansoEmp(f){
   var des=empSemana&&empSemana.descansos.indexOf(f)!==-1;
   if(!confirm(des?'¿Quitar el descanso del '+nombreDia(f)+'? Ese día sí se trabaja.':'¿El '+nombreDia(f)+' no se trabaja (día de descanso)? Ese día no hay pan.')) return;
-  gs().withSuccessHandler(function(){ toast(des?'Se quitó el descanso':'🛌 Descanso marcado'); cargarSemanaEmp(); })
+  gs().withSuccessHandler(function(){ toast(des?'Se quitó el descanso':'🛌 Descanso marcado'); cargarSemanaEmp(); cargarFaltantes(); })
     .withFailureHandler(function(err){ toast('❌ '+err.message); }).marcarDescanso(f,!des);
 }
 // --- Calendario de días de descanso ---
