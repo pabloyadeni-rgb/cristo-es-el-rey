@@ -3246,7 +3246,7 @@ function confirmarCntChat(i){
   var sig=function(){
     if(k>=lista.length){
       m.estadoCnt='hecho'; chatGuardar(); renderChat(); toast('✅ Conteo guardado');
-      if(avisoCntData) avisoCntData.falta=false;
+      avisoCntData=null;
       if(conteoVisible()) cargarConteo();
       return;
     }
@@ -3554,8 +3554,10 @@ function subConteo(x,it){
 }
 function pintarConteo(){
   var D=contData, ids=idsConteo(), est=document.getElementById('cnt-estado');
-  if(D.contadoPor.length) est.innerHTML='<div class="cnt-estado ok">✓ '+(D.fecha===hoyISO()?'Hoy ya se contó':'Este día ya se contó')+' (por '+esc(D.contadoPor.join(', '))+'). Para cambiar algo, toca <b>✏️ Editar</b> en ese producto.</div>';
-  else if(D.fecha===hoyISO()) est.innerHTML='<div class="cnt-estado">⏰ Falta el conteo de hoy.</div>';
+  var faltanM=ids.filter(function(id){ var x=insConteo(id); return x.conteo&&x.activo&&!guardadoConteo(id); }).map(function(id){ return insConteo(id).nombre; });
+  if(D.fecha===hoyISO()&&D.contadoPor.length&&faltanM.length) est.innerHTML='<div class="cnt-estado">⏰ Falta contar: <b>'+esc(unirNombres(faltanM))+'</b>. Te seguiré avisando hasta que esté todo.</div>';
+  else if(D.contadoPor.length) est.innerHTML='<div class="cnt-estado ok">✓ '+(D.fecha===hoyISO()?'Hoy ya se contó todo':'Este día ya se contó')+' (por '+esc(D.contadoPor.join(', '))+'). Para cambiar algo, toca <b>✏️ Editar</b> en ese producto.</div>';
+  else if(D.fecha===hoyISO()) est.innerHTML='<div class="cnt-estado">⏰ Falta el conteo de hoy'+(faltanM.length?': '+esc(unirNombres(faltanM)):'')+'.</div>';
   else est.innerHTML='<div class="cnt-estado">Ese día no se contó. Puedes apuntarlo ahora.</div>';
   var dc=(D.diasContados||[]);
   if(dc.length) est.innerHTML+='<div class="cnt-dias"><span>Días contados (toca uno para ver o editar):</span>'+dc.map(function(f){
@@ -3579,7 +3581,7 @@ function pintarConteo(){
         '<div class="cnt-ok">✓ Guardado: <b>'+esc(cantUni(it.contado,x.unidadCompra))+'</b></div></div>'+
         '<div class="cnt-acc"><button class="cnt-mini" onclick="editarFilaConteo('+q+')">✏️ Editar</button><button class="cnt-mini rojo" onclick="borrarFilaConteo('+q+')">🗑️ Borrar</button></div></div>';
     }
-    var normal=it&&it.esperado!==null&&!contEdit[id]?'<div class="cnt-sub">Si no lo guardas, queda en '+esc(cantUni(Math.max(0,Math.round(it.esperado)),x.unidadCompra))+'.</div>':'';
+    var normal=it&&it.esperado!==null&&!contEdit[id]?'<div class="cnt-sub">'+(x.conteo?'⏰ Falta contar · ':'')+'debería haber '+esc(cantUni(Math.max(0,Math.round(it.esperado)),x.unidadCompra))+'</div>':'';
     return '<div class="cnt-fila'+(contTocado[id]?'':' sintocar')+'" id="cntf-'+id+'">'+fotoIns(x,'cnt-foto')+
       '<div class="cnt-info"><div class="cnt-nom">'+esc(x.nombre)+'</div><div class="cnt-sub">'+esc(subConteo(x,it))+'</div>'+normal+'<div class="cnt-aviso" id="cntw-'+id+'">'+esc(avisoConteo(id))+'</div></div>'+
       '<div><div class="cnt-step"><button class="cnt-btn" onclick="pasoConteo('+q+',-1)" aria-label="menos">−</button>'+
@@ -3593,7 +3595,7 @@ function pintarConteo(){
   pie.innerHTML='<div class="adel-btns" style="margin:0 0 8px;">'+btnElegir+
       '<button class="btn-sec" style="flex:1;padding:11px;" onclick="contarOtro()">＋ Contar otro</button></div>'+
     (pend>1?'<button class="btn-sec" style="width:100%;padding:11px;" id="cnt-guardar" onclick="guardarConteoUI()">Guardar todos los que faltan ('+pend+')</button>':'')+
-    '<div class="nota" style="text-align:center;margin:6px 0;">Guarda cada producto con su botón. Lo que no registres queda como está (lo de antes más lo que compraste).</div>'+
+    '<div class="nota" style="text-align:center;margin:6px 0;">Guarda cada producto con su botón. El aviso sigue hasta que estén contados todos los de "⚙️ Qué se cuenta".</div>'+
     (alguno?'<button class="btn-sec" style="width:100%;margin-top:4px;padding:11px;color:#c0392b;" onclick="borrarConteoUI()">🗑️ Borrar el conteo de este día</button>':'');
 }
 function guardadoConteo(id){ var it=contData.items[id]; return !!(it&&it.contado!==null&&!contEdit[id]); }
@@ -3609,7 +3611,7 @@ function guardarFilaConteo(id){
   gs().withSuccessHandler(function(){
     var it=contData.items[id]||(contData.items[id]={contado:null,anterior:null,compras:0,esperado:null});
     it.contado=Number(v); contEdit[id]=false; contTocado[id]=true; marcarDiaContado();
-    if(avisoCntData&&contData.fecha===avisoCntData.hoy) avisoCntData.falta=false;
+    avisoCntData=null;
     toast('✅ Guardado'); pintarConteo();
   }).withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar'; } toast('❌ '+err.message); })
     .guardarConteo({fecha:contData.fecha,items:[{insumoId:id,cantidad:v}]});
@@ -3670,7 +3672,7 @@ function guardarConteoUI(){
   var b=document.getElementById('cnt-guardar'), txt=b.textContent;
   b.disabled=true; b.textContent='Guardando...';
   gs().withSuccessHandler(function(){
-    toast('✅ Conteo guardado'); if(avisoCntData&&contData.fecha===avisoCntData.hoy) avisoCntData.falta=false; cargarConteo();
+    toast('✅ Conteo guardado'); avisoCntData=null; cargarConteo();
   }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txt; toast('❌ '+err.message); })
     .guardarConteo({fecha:contData.fecha,items:ids.map(function(id){ return {insumoId:id,cantidad:contVals[id]}; })});
 }
@@ -4230,8 +4232,9 @@ function revisarAvisoConteo(){
     var k='avisoCnt_'+d.hoy, ult=Number(lsLeer(k)||0);
     if(Date.now()-ult<d.aviso.cada*60000) return;
     lsPoner(k,String(Date.now()));
-    burbuja('📦 Falta el conteo de hoy.<div class="voz-abrir">Contar ahora ›</div>',30,function(){ irInventario('cnt'); });
-    if(d.aviso.voz) hablar('Falta el conteo de hoy.',true);
+    var txt=d.empezado?'Falta contar '+unirNombres(d.faltan)+'.':'Falta el conteo de hoy: '+unirNombres(d.faltan)+'.';
+    burbuja('📦 '+esc(txt)+'<div class="voz-abrir">Contar ahora ›</div>',30,function(){ irInventario('cnt'); });
+    if(d.aviso.voz) hablar(txt,true);
   };
   if(!avisoCntData||Date.now()-avisoCntCargado>5*60000||avisoCntData.hoy!==hoyISO()){
     gs().withSuccessHandler(function(d){ avisoCntData=d; avisoCntCargado=Date.now(); toca(); }).withFailureHandler(function(){}).getAvisoConteo();
