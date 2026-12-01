@@ -2824,7 +2824,7 @@ function pintarSemanaEmp(){
     if(s.porConfirmar) conf++;
     h+='<tr><td class="sn" onclick="configEmp(\''+e.id+'\')">'+esc(nombreCortoEmp(e.nombre))+'<small>'+(e.tipo==='fijo'?numEmp(e.monto)+(e.cada==='dia'?'/día':'/sem'):'variable')+'</small></td>';
     s.dias.forEach(function(d,k){ h+='<td>'+pillEmp(e,d,i,k)+'</td>'; });
-    h+='<td class="st" onclick="abrirModalEmp(\''+e.id+'\')">'+numEmp(s.bruto)+'<small>'+(s.pago?'✅ pagado':'pagar ›')+'</small></td></tr>';
+    h+='<td class="st" onclick="abrirModalEmp(\''+e.id+'\')">'+numEmp(s.bruto)+'<small>'+(s.pago?'✅ pagado':s.semanaCompleta?'pagar ›':'va sumando')+'</small></td></tr>';
   });
   h+='</tbody></table></div>';
   h+='<div class="sem-ley"><span><i style="background:#e3f3e8;border:1px solid #c4e3cf;"></i>Asistencia</span><span><i style="background:#fde8e6;border:1px solid #f2c2bc;"></i>Falta</span><span>– Sin registro</span>'+
@@ -2832,8 +2832,9 @@ function pintarSemanaEmp(){
   h+='<div class="nota" style="margin:2px;">Toca una cajita para cambiarla. ✓ = sueldo semanal normal. El turno de noche del domingo se marca en el lunes.</div>';
   h+='<div class="sem-total"><div class="lbl">Remuneraciones de la semana</div><div class="big">'+sol(total)+'</div>'+
      '<div class="emp-tot"><span>✅ Ya pagado</span><span>'+sol(pagado)+'</span></div>'+
-     '<div class="emp-tot"><span>Falta pagar</span><b>'+sol(falta)+'</b></div>'+
-     '<div class="nota">Toca el total de cada uno para pagarle su semana.</div></div>';
+     (S.empleados.every(function(s){ return s.semanaCompleta; })
+       ?'<div class="emp-tot"><span>Falta pagar</span><b>'+sol(falta)+'</b></div><div class="nota">Toca el total de cada uno para pagarle su semana.</div></div>'
+       :'<div class="emp-tot"><span>Va sumando (se paga el domingo)</span><b>'+sol(falta)+'</b></div><div class="nota">La semana todavía no termina. El domingo te sale para pagar.</div></div>');
   document.getElementById('emp-semana').innerHTML=h;
 }
 function guardarAsisEmp(id,fecha,estado,monto){
