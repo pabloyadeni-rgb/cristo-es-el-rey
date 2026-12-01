@@ -702,80 +702,84 @@ tr.new-row td { background: #eef7f1; }
   </div>
 </div>
 
-<!-- COMPRAS -->
+<!-- INVENTARIO: Inventario (lo que hay y su valor), Abastecimiento (compras), Conteo, Insumos y proveedores -->
 <div id="pantalla-compras" style="display:none;">
   <header>
     <button class="btn-back" onclick="volverInicio()">‹</button>
-    <h1>🚚 Compras</h1>
-  </header>
-  <div class="pantalla-cuerpo" style="padding-bottom:110px;">
-    <div class="etabs">
-      <button class="etab active" id="ctab-com" onclick="tabCompras('com')">Compras</button>
-      <button class="etab" id="ctab-ins" onclick="tabCompras('ins')">Insumos</button>
-      <button class="etab" id="ctab-prov" onclick="tabCompras('prov')">Proveedores</button>
-    </div>
-    <div class="card" id="comp-t-com">
-      <div class="emp-dia-tit">Compras</div>
-      <div class="emp-cargo">Lo que compraste. Toca una para ver el detalle.</div>
-      <div class="adel-btns" style="margin:10px 0 8px;">
-        <button class="btn-dark" onclick="nuevaCompra()">＋ Nueva compra</button>
-        <label class="btn-sec" style="flex:1;padding:12px;text-align:center;cursor:pointer;">📷 Leer boleta<input type="file" accept="image/*" style="display:none;" onchange="leerBoletaFoto(this)"></label>
-      </div>
-      <div id="comp-lista"><div class="loading">Cargando...</div></div>
-    </div>
-    <div class="card" id="comp-t-ins" style="display:none;">
-      <div class="asis-top" style="margin-bottom:8px;">
-        <div><div class="emp-dia-tit">Insumos</div><div class="emp-cargo">Cada marca por separado. Toca uno para cambiarlo.</div></div>
-      </div>
-      <input type="text" id="ins-buscar" placeholder="🔍 Buscar insumo" oninput="if(comprasData) pintarInsumos()">
-      <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarInsumo('')">＋ Nuevo insumo</button>
-      <div id="comp-insumos"><div class="loading">Cargando...</div></div>
-    </div>
-    <div class="card" id="comp-t-prov" style="display:none;">
-      <div class="emp-dia-tit">Proveedores</div>
-      <div class="emp-cargo">A quién le compras. 📞 llamar · 💬 WhatsApp.</div>
-      <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarProveedor('')">＋ Nuevo proveedor</button>
-      <div id="comp-proveedores"><div class="loading">Cargando...</div></div>
-    </div>
-  </div>
-</div>
-
-<!-- CONTEO DIARIO (Etapa 7) -->
-<div id="pantalla-conteo" style="display:none;">
-  <header>
-    <button class="btn-back" onclick="volverInicio()">‹</button>
-    <h1>📦 Conteo</h1>
+    <h1>📦 Inventario</h1>
   </header>
   <div class="pantalla-cuerpo" style="padding-bottom:40px;">
     <div class="etabs">
-      <button class="etab active" id="cntab-contar" onclick="tabConteo('contar')">Contar</button>
-      <button class="etab" id="cntab-consumo" onclick="tabConteo('consumo')">Gasto</button>
-      <button class="etab" id="cntab-almacen" onclick="tabConteo('almacen')">Almacén</button>
+      <button class="etab active" id="itab-inv" onclick="tabInv('inv')">Inventario</button>
+      <button class="etab" id="itab-com" onclick="tabInv('com')">Abastecimiento</button>
+      <button class="etab" id="itab-cnt" onclick="tabInv('cnt')">Conteo</button>
+      <button class="etab" id="itab-ins" onclick="tabInv('ins')">Insumos</button>
     </div>
-    <div id="cnt-t-consumo" style="display:none;">
+
+    <div id="inv-t-inv">
+      <div id="alm-cuerpo"><div class="card"><div class="loading">Cargando...</div></div></div>
       <div class="card" style="padding:12px 16px;">
         <div class="fecha-tabs" id="cns-periodos">
-          <button class="ftab active" data-p="semana" onclick="periodoConsumo('semana')">Esta semana</button>
+          <button class="ftab active" data-p="30" onclick="periodoConsumo('30')">30 días</button>
+          <button class="ftab" data-p="semana" onclick="periodoConsumo('semana')">Esta semana</button>
           <button class="ftab" data-p="pasada" onclick="periodoConsumo('pasada')">Semana pasada</button>
-          <button class="ftab" data-p="30" onclick="periodoConsumo('30')">30 días</button>
         </div>
-        <div id="cns-resumen"><div class="loading">Cargando...</div></div>
+        <div id="inv-graf" style="display:none;">
+          <div class="emp-dia-tit" style="margin-top:6px;">Valor del inventario</div>
+          <div class="emp-cargo">Según cada conteo.</div>
+          <div style="height:190px;margin:6px 0 14px;"><canvas id="inv-graf-valor"></canvas></div>
+          <div class="emp-dia-tit">Gasto por día</div>
+          <div style="height:170px;margin-top:6px;"><canvas id="inv-graf-gasto"></canvas></div>
+        </div>
+        <div id="inv-graf-nota" class="nota" style="display:none;margin-top:8px;">📈 Los gráficos salen cuando haya conteos de al menos 2 días.</div>
+        <div id="cns-resumen"></div>
       </div>
       <div id="cns-cuerpo"></div>
     </div>
-    <div id="cnt-t-almacen" style="display:none;">
-      <div id="alm-cuerpo"><div class="loading">Cargando...</div></div>
+
+    <div id="inv-t-com" style="display:none;">
+      <div class="card" id="comp-t-com">
+        <div class="emp-dia-tit">Abastecimiento</div>
+        <div class="emp-cargo">Lo que compras. Toca una compra para verla, editarla o borrarla.</div>
+        <div class="adel-btns" style="margin:10px 0 8px;">
+          <button class="btn-dark" onclick="nuevaCompra()">＋ Nueva compra</button>
+          <label class="btn-sec" style="flex:1;padding:12px;text-align:center;cursor:pointer;">📷 Leer boleta<input type="file" accept="image/*" style="display:none;" onchange="leerBoletaFoto(this)"></label>
+        </div>
+        <div id="comp-lista"><div class="loading">Cargando...</div></div>
+      </div>
     </div>
-    <div id="cnt-t-contar">
-    <div class="card" style="padding:12px 16px;">
-      <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cargarConteo()"></div>
-      <div class="nota">Cuenta <b>solo lo cerrado</b> (sacos, bolsas o cajas sin abrir), en números enteros. Lo abierto no cuenta.</div>
-      <div id="cnt-estado"></div>
+
+    <div id="inv-t-cnt" style="display:none;">
+      <div class="card" style="padding:12px 16px;">
+        <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cargarConteo()"></div>
+        <div class="nota">Cuenta <b>solo lo cerrado</b> (sacos, bolsas o cajas sin abrir), en números enteros. Lo abierto no cuenta.</div>
+        <div id="cnt-estado"></div>
+      </div>
+      <div class="card" style="padding:6px 14px;">
+        <div id="cnt-lista"><div class="loading">Cargando...</div></div>
+      </div>
+      <div id="cnt-pie"></div>
     </div>
-    <div class="card" style="padding:6px 14px;">
-      <div id="cnt-lista"><div class="loading">Cargando...</div></div>
-    </div>
-    <div id="cnt-pie"></div>
+
+    <div id="inv-t-ins" style="display:none;">
+      <div class="fecha-tabs" style="margin:0 0 10px;">
+        <button class="ftab active" id="isub-ins" onclick="subInsumos('ins')">Insumos</button>
+        <button class="ftab" id="isub-prov" onclick="subInsumos('prov')">Proveedores</button>
+      </div>
+      <div class="card" id="comp-t-ins">
+        <div class="asis-top" style="margin-bottom:8px;">
+          <div><div class="emp-dia-tit">Insumos</div><div class="emp-cargo">Cada marca por separado. Toca uno para cambiarlo.</div></div>
+        </div>
+        <input type="text" id="ins-buscar" placeholder="🔍 Buscar insumo" oninput="if(comprasData) pintarInsumos()">
+        <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarInsumo('')">＋ Nuevo insumo</button>
+        <div id="comp-insumos"><div class="loading">Cargando...</div></div>
+      </div>
+      <div class="card" id="comp-t-prov" style="display:none;">
+        <div class="emp-dia-tit">Proveedores</div>
+        <div class="emp-cargo">A quién le compras. 📞 llamar · 💬 WhatsApp.</div>
+        <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarProveedor('')">＋ Nuevo proveedor</button>
+        <div id="comp-proveedores"><div class="loading">Cargando...</div></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1387,8 +1391,7 @@ function renderInicio(){
   }
   if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
   if(ver('empleados')) h+=tarjetaArea('🧑‍🍳','Empleados','Asistencia, adelantos y pagos',"irArea('empleados',abrirEmpleados)",cls('empleados'));
-  if(ver('compras')) h+=tarjetaArea('🚚','Compras','Insumos y proveedores',"irArea('compras',abrirCompras)",cls('compras'));
-  if(ver('conteo')) h+=tarjetaArea('📦','Conteo','Lo que queda en el almacén (8:30 a.m.)',"irArea('conteo',abrirConteo)",cls('conteo'));
+  if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
     h+=tarjetaArea(a.icono,a.nombre,'Próximamente',"irArea('"+a.id+"',function(){})",'pronto '+cls(a.id),'<span class="chip-pronto">Pronto</span>');
@@ -1452,7 +1455,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-conteo'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -2464,8 +2467,7 @@ function pantallaActual(){
   if(vis('pantalla-dashboard')) return 'Reportes';
   if(vis('pantalla-usuarios')) return 'Configuración';
   if(vis('pantalla-empleados')) return 'Empleados';
-  if(vis('pantalla-compras')) return 'Compras';
-  if(vis('pantalla-conteo')) return 'Conteo de inventario';
+  if(vis('pantalla-compras')) return 'Inventario › '+(INV_TABS[invTab]||'');
   return 'Inicio';
 }
 
@@ -3214,22 +3216,47 @@ var comprasData=null, compTab='com', insEdit=null, provEdit=null;
 var UNIDADES_COMPRA=['saco','bolsa','caja','paquete','balde','lata','botella','kg','unidad'];
 var UNIDADES_BASE=['kg','g','litros','ml','unidades'];
 var CATEGORIAS_BASE=['Harinas','Azúcar','Grasas (manteca, margarina)','Levadura','Huevos','Lácteos','Esencias y colorantes','Rellenos','Empaques (bolsas)','Gas y combustible','Limpieza','Otros'];
-function comprasVisible(){ var el=document.getElementById('pantalla-compras'); return el&&getComputedStyle(el).display!=='none'; }
-function abrirCompras(){
+// ---- INVENTARIO: una sola pantalla con 4 pestañas (Inventario, Abastecimiento, Conteo, Insumos) ----
+var invTab='inv', insSub='ins';
+var INV_TABS={inv:'Inventario',com:'Abastecimiento',cnt:'Conteo',ins:'Insumos y proveedores'};
+function invPuede(t){ return t==='inv'?(puede('compras')||puede('conteo')||puede('reportes')):t==='cnt'?puede('conteo'):puede('compras'); }
+function irInventario(t){
+  var area=puede('compras')?'compras':puede('conteo')?'conteo':(t==='cnt'?'conteo':'compras');
+  irArea(area,function(){ abrirInventario(t); });
+}
+function abrirInventario(t){
   ocultarPantallas();
   document.getElementById('pantalla-compras').style.display='block';
   window.scrollTo(0,0);
-  tabCompras(compTab||'com');
-  cargarCompras();
+  ['inv','com','cnt','ins'].forEach(function(x){ document.getElementById('itab-'+x).style.display=invPuede(x)?'':'none'; });
+  var f=document.getElementById('cnt-fecha'); f.value=hoyISO(); f.max=hoyISO();
+  tabInv(t&&invPuede(t)?t:(['inv','com','cnt','ins'].filter(invPuede)[0]||'inv'));
 }
-function tabCompras(t){
-  compTab=t;
-  ['com','ins','prov'].forEach(function(x){
-    document.getElementById('ctab-'+x).classList.toggle('active',x===t);
-    document.getElementById('comp-t-'+x).style.display=x===t?'block':'none';
+function tabInv(t){
+  invTab=t;
+  ['inv','com','cnt','ins'].forEach(function(x){
+    document.getElementById('itab-'+x).classList.toggle('active',x===t);
+    document.getElementById('inv-t-'+x).style.display=x===t?'block':'none';
   });
-  if(comprasData) pintarCompras();
+  if(t==='com'||t==='ins'){
+    compTab=t==='com'?'com':insSub;
+    if(t==='ins') subInsumos(insSub,true);
+    if(comprasData) pintarCompras();
+    cargarCompras();
+  } else if(t==='cnt') cargarConteo();
+  else cargarConsumo();
 }
+function subInsumos(sb,sinPintar){
+  insSub=sb; compTab=sb;
+  ['ins','prov'].forEach(function(x){
+    document.getElementById('isub-'+x).classList.toggle('active',x===sb);
+    document.getElementById('comp-t-'+x).style.display=x===sb?'block':'none';
+  });
+  if(!sinPintar&&comprasData) pintarCompras();
+}
+function abrirCompras(){ abrirInventario('com'); }
+function tabCompras(t){ if(t==='com') tabInv('com'); else { insSub=t; tabInv('ins'); } }
+function comprasVisible(){ var el=document.getElementById('pantalla-compras'); return el&&getComputedStyle(el).display!=='none'&&(invTab==='com'||invTab==='ins'); }
 function cargarCompras(cb){
   gs().withSuccessHandler(function(r){ comprasData=r; pintarCompras(); if(cb) cb(); })
     .withFailureHandler(function(err){ errorCarga(compTab==='com'?'comp-lista':compTab==='ins'?'comp-insumos':'comp-proveedores')(err); }).getDatosCompras();
@@ -3411,15 +3438,8 @@ function cerrarModalCompBoton(){
 // Se cuenta lo CERRADO, en la unidad de compra y en enteros. Cada número empieza con lo esperado
 // (conteo anterior + lo comprado desde entonces); los que no se tocan se ven punteados.
 var contData=null, contVals={}, contTocado={}, contExtra=[];
-function conteoVisible(){ var el=document.getElementById('pantalla-conteo'); return el&&getComputedStyle(el).display!=='none'; }
-function abrirConteo(){
-  ocultarPantallas();
-  document.getElementById('pantalla-conteo').style.display='block';
-  window.scrollTo(0,0);
-  var f=document.getElementById('cnt-fecha'); f.value=hoyISO(); f.max=hoyISO();
-  tabConteo('contar');
-  cargarConteo();
-}
+function conteoVisible(){ var el=document.getElementById('pantalla-compras'); return el&&getComputedStyle(el).display!=='none'&&invTab==='cnt'; }
+function abrirConteo(){ abrirInventario('cnt'); }
 function cargarConteo(){
   var f=document.getElementById('cnt-fecha'), fecha=f.value||hoyISO();
   if(fecha>hoyISO()){ fecha=hoyISO(); f.value=fecha; }
@@ -3542,15 +3562,7 @@ function guardarConteoUI(){
     .guardarConteo({fecha:contData.fecha,items:ids.map(function(id){ return {insumoId:id,cantidad:contVals[id]}; })});
 }
 // --- Gasto (consumo) y Almacén: Etapa 7 parte 2 ---
-var cntTab='contar', cnsPeriodo='semana', cnsData=null, cnsAbierto={}, cnsPedido=0;
-function tabConteo(t){
-  cntTab=t;
-  ['contar','consumo','almacen'].forEach(function(x){
-    document.getElementById('cntab-'+x).classList.toggle('active',x===t);
-    document.getElementById('cnt-t-'+x).style.display=x===t?'block':'none';
-  });
-  if(t!=='contar') cargarConsumo();
-}
+var cnsPeriodo='30', cnsData=null, cnsAbierto={}, cnsPedido=0, invGrafV=null, invGrafG=null;
 function rangoConsumo(){
   var hoy=hoyISO(), lun=lunesDeISO(hoy);
   if(cnsPeriodo==='pasada') return [sumarDias(lun,-7),sumarDias(lun,-1)];
@@ -3564,11 +3576,26 @@ function periodoConsumo(p){
 }
 function cargarConsumo(){
   var r=rangoConsumo();
-  if(cntTab==='consumo') document.getElementById('cns-resumen').innerHTML='<div class="loading">Cargando...</div>';
-  else document.getElementById('alm-cuerpo').innerHTML='<div class="loading">Cargando...</div>';
+  if(!cnsData) document.getElementById('alm-cuerpo').innerHTML='<div class="card"><div class="loading">Cargando...</div></div>';
+  document.getElementById('cns-resumen').innerHTML='<div class="loading">Cargando...</div>';
   var pide=++cnsPedido;
-  gs().withSuccessHandler(function(d){ if(pide!==cnsPedido) return; cnsData=d; cnsAbierto={}; if(cntTab==='consumo') pintarConsumo(); else pintarAlmacen(); })
-    .withFailureHandler(errorCarga(cntTab==='consumo'?'cns-resumen':'alm-cuerpo')).getConsumo(r[0],r[1]);
+  gs().withSuccessHandler(function(d){ if(pide!==cnsPedido) return; cnsData=d; cnsAbierto={}; pintarAlmacen(); pintarConsumo(); pintarGraficosInv(); })
+    .withFailureHandler(errorCarga('cns-resumen')).getConsumo(r[0],r[1]);
+}
+function pintarGraficosInv(){
+  var S=(cnsData&&cnsData.serie)||[], caja=document.getElementById('inv-graf'), nota=document.getElementById('inv-graf-nota');
+  if(invGrafV){ invGrafV.destroy(); invGrafV=null; } if(invGrafG){ invGrafG.destroy(); invGrafG=null; }
+  if(typeof Chart==='undefined'||S.length<2){ caja.style.display='none'; nota.style.display=typeof Chart==='undefined'?'none':'block'; return; }
+  caja.style.display='block'; nota.style.display='none';
+  var lab=S.map(function(x){ var q=x.fecha.split('-'); return q[2]+'/'+q[1]; });
+  var soles=function(v){ return 'S/ '+(Math.round(v*100)/100); };
+  var opc=function(){ return { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:function(c){ return soles(c.parsed.y); } } } },
+    scales:{ y:{ beginAtZero:true, ticks:{ callback:function(v){ return 'S/ '+v; } } }, x:{ ticks:{ maxRotation:0, autoSkip:true } } } }; };
+  invGrafV=new Chart(document.getElementById('inv-graf-valor'),{ type:'line',
+    data:{ labels:lab, datasets:[{ data:S.map(function(x){ return x.valor; }), borderColor:'#226b44', backgroundColor:'rgba(34,107,68,.12)', fill:true, tension:.25, pointRadius:2 }] }, options:opc() });
+  invGrafG=new Chart(document.getElementById('inv-graf-gasto'),{ type:'bar',
+    data:{ labels:lab, datasets:[{ data:S.map(function(x){ return x.gasto; }), backgroundColor:'#d9993f', borderRadius:4 }] }, options:opc() });
 }
 function cantUni(n,u){ return numEmp(n)+' '+pluralUni(u,Number(numEmp(n))); }
 function cantBase(x,n,base){ return x.unidadBase&&x.unidadBase!==x.unidadCompra?' · '+numEmp(base)+' '+x.unidadBase:''; }
@@ -3593,7 +3620,7 @@ function pintarConsumo(){
   if(D.avisos.length){
     h+='<div class="card" style="padding:12px 16px;">'+D.avisos.map(function(a){
       return '<div class="cns-aviso">⚠️ '+fmtFecha(a.fecha).slice(0,5)+' · <b>'+esc(a.nombre)+'</b>: había '+cantUni(a.sobra,a.unidadCompra)+' más de lo esperado. ¿Falta apuntar una compra?</div>';
-    }).join('')+(puede('compras')?'<button class="btn-sec" style="width:100%;padding:10px;" onclick="irArea(\'compras\',abrirCompras)">🚚 Ir a Compras</button>':'')+'</div>';
+    }).join('')+(puede('compras')?'<button class="btn-sec" style="width:100%;padding:10px;" onclick="tabInv(\'com\')">🚚 Ir a Abastecimiento</button>':'')+'</div>';
   }
   if(!D.dias.length){
     h+='<div class="card"><div class="empty">Todavía no hay gasto en estas fechas<small>Se calcula desde el segundo conteo: cuenten cada mañana y aquí sale cuánto se usó y cuánto costó.</small></div></div>';
@@ -3619,16 +3646,20 @@ function pintarConsumo(){
 function pintarAlmacen(){
   var D=cnsData, l=D.almacen.filter(function(a){ return a.activo||a.cantidad>0; }), h='';
   if(!l.length){
-    document.getElementById('alm-cuerpo').innerHTML='<div class="card"><div class="empty">Todavía no hay conteos<small>Cuando cuenten en la pestaña "Contar", aquí sale lo que hay y cuánto vale.</small></div></div>'; return;
+    document.getElementById('alm-cuerpo').innerHTML='<div class="card"><div class="empty">Todavía no hay nada en el inventario<small>Apunta lo que compras en "Abastecimiento" y cuenta cada mañana en "Conteo". Aquí sale lo que hay y cuánto vale.</small></div></div>'; return;
   }
-  var est=l.some(function(a){ return a.estimado; });
-  h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el almacén vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
-     '<div class="nota">Según el último conteo de cada insumo (solo lo cerrado), cada saco con el precio de la compra de la que viene.</div></div>';
+  var est=l.some(function(a){ return a.estimado; }), sinC=l.some(function(a){ return a.sinContar; });
+  h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el inventario vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
+     '<div class="nota">Último conteo de cada insumo más lo comprado después. Cada saco vale lo que costó en su compra (FIFO: lo más antiguo se gasta primero).</div></div>';
   h+='<div class="card" style="padding:10px 16px;">'+l.map(function(a){
-    return '<div class="cns-fila"><div><div class="cns-nom">'+esc(a.nombre)+'</div><div class="cns-sub">'+esc(cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base))+' · contado '+esc(a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':fmtFecha(a.fecha).slice(0,5))+'</div></div>'+
+    var dia=a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':fmtFecha(a.fecha).slice(0,5);
+    var sub=a.sinContar?cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base)+' comprado · todavía sin contar'
+      :cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base)+' · contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'');
+    return '<div class="cns-fila"><div><div class="cns-nom">'+esc(a.nombre)+'</div><div class="cns-sub">'+esc(sub)+'</div></div>'+
       '<div class="cns-monto">'+sol(a.valor)+(a.estimado?' *':'')+'</div></div>';
   }).join('')+'</div>';
   if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Incluye algo del primer conteo sin compra apuntada antes: se valoró con el precio conocido más cercano.</div>';
+  if(sinC) h+='<div class="nota" style="margin:0 4px 10px;">Los "sin contar" muestran todo lo comprado; cuando los cuentes, sale lo que de verdad queda.</div>';
   document.getElementById('alm-cuerpo').innerHTML=h;
 }
 
@@ -3701,9 +3732,23 @@ function verCompra(i){
     '</tbody></table><div class="emp-tot grande"><span>Total</span><span>'+solC(x.total)+'</span></div>'+
     (x.nota?'<div class="nota">📝 '+esc(x.nota)+'</div>':'')+
     (x.boleta?'<button class="btn-sec" style="width:100%;margin-top:10px;" onclick="verBoletaCompra(\''+x.id+'\')">📄 Ver la boleta</button><div id="vb-'+x.id+'"></div>':'')+
-    (x.anulada?'<button class="btn-sec" style="width:100%;margin-top:10px;" onclick="anularCompraUI(\''+x.id+'\',false)">Volver a activar esta compra</button>'
-      :'<button class="btn-danger" style="width:100%;margin-top:10px;" onclick="anularCompraUI(\''+x.id+'\',true)">Anular (se apuntó mal)</button>');
+    (x.anulada?'<div class="nota" style="margin-top:10px;">Esta compra estaba anulada (no cuenta).</div><button class="btn-sec" style="width:100%;margin-top:6px;" onclick="anularCompraUI(\''+x.id+'\',false)">Volver a activarla</button>'
+      :'<button class="btn-dark" style="width:100%;margin-top:10px;padding:12px;" onclick="editarCompraUI('+i+')">✏️ Editar compra</button>')+
+    '<button class="btn-danger" style="width:100%;margin-top:8px;" onclick="borrarCompraUI(\''+x.id+'\')">🗑️ Borrar compra</button>';
   compModal('🧾 '+nombreProv(x.proveedorId),h);
+}
+function editarCompraUI(i){
+  var x=comprasData.compras[i]; if(!x) return;
+  compraNueva={editId:x.id,fecha:x.fecha,proveedorId:x.proveedorId,nota:x.nota||'',q:'',
+    items:x.items.map(function(it){ return {insumoId:it.insumoId,cantidad:it.cantidad,precio:it.precio}; })};
+  compModal('✏️ Editar compra','');
+  document.querySelector('#modal-comp-overlay .modal').classList.add('ancho');
+  pintarNuevaCompra();
+}
+function borrarCompraUI(id){
+  if(!confirm('¿Borrar esta compra? Se quita de verdad (con su boleta) y el inventario se recalcula. No se puede deshacer.')) return;
+  gs().withSuccessHandler(function(){ toast('🗑️ Compra borrada'); cerrarModalComp(); cargarCompras(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).borrarCompra(id);
 }
 function anularCompraUI(id,anular){
   if(anular&&!confirm('¿Anular esta compra? Deja de contar para los precios y el inventario (no se borra).')) return;
@@ -3751,7 +3796,7 @@ function pintarNuevaCompra(){
   h+='<div class="ficha-tit">Toca para agregar</div><input type="text" id="nc-buscar" placeholder="🔍 Buscar insumo" value="'+esc(C.q)+'" oninput="compraNueva.q=this.value;pintarGridCompra()">'+
      '<div class="ins-grid" id="nc-grid" style="margin-top:8px;"></div>';
   h+='<div class="form-group" style="margin-top:12px;"><label>Nota (opcional)</label><input type="text" id="nc-nota" value="'+esc(C.nota)+'" placeholder="Ej. boleta 0012" oninput="compraNueva.nota=this.value"></div>'+
-     '<button class="btn-dark" style="width:100%;padding:13px;" id="nc-guardar" onclick="guardarCompra()">Guardar compra</button>';
+     '<button class="btn-dark" style="width:100%;padding:13px;" id="nc-guardar" onclick="guardarCompra()">'+(C.editId?'Guardar cambios':'Guardar compra')+'</button>';
   document.getElementById('mcomp-cuerpo').innerHTML=h;
   pintarGridCompra(); totalesCompra();
 }
@@ -3808,11 +3853,13 @@ function guardarCompra(){
   });
   if(mal){ toast('Revisa la cantidad y el precio de '+mal); return; }
   var tot=items.reduce(function(s,x){ return s+x.cantidad*x.precio; },0);
-  if(!confirm('¿Guardar la compra de '+nombreProv(C.proveedorId)+' por '+solC(tot)+'?')) return;
+  var ed=C.editId, txt=b.textContent;
+  if(!confirm((ed?'¿Guardar los cambios de la compra de ':'¿Guardar la compra de ')+nombreProv(C.proveedorId)+' por '+solC(tot)+'?')) return;
   b.disabled=true; b.textContent='Guardando...';
-  gs().withSuccessHandler(function(r){ toast('✅ Compra guardada: '+solC(r.total)); compraNueva=null; cerrarModalComp(); cargarCompras(); })
-    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar compra'; toast('❌ '+err.message); })
-    .registrarCompra({fecha:C.fecha,proveedorId:C.proveedorId,nota:C.nota,items:items,boleta:C.boleta||''});
+  var llamada=gs().withSuccessHandler(function(r){ toast((ed?'✅ Compra corregida: ':'✅ Compra guardada: ')+solC(r.total)); compraNueva=null; cerrarModalComp(); cargarCompras(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent=txt; toast('❌ '+err.message); });
+  if(ed) llamada.editarCompra(ed,{fecha:C.fecha,proveedorId:C.proveedorId,nota:C.nota,items:items});
+  else llamada.registrarCompra({fecha:C.fecha,proveedorId:C.proveedorId,nota:C.nota,items:items,boleta:C.boleta||''});
 }
 // Precios dentro de la ficha del insumo
 function htmlPreciosInsumo(id){
@@ -4059,7 +4106,7 @@ function irA(nav){
   if(p==='reportes'){ irArea('reportes',abrirDashboard); return; }
   if(p==='configuracion'){ irArea('config',abrirUsuarios); return; }
   if(p==='empleados'){ irArea('empleados',abrirEmpleados); return; }
-  if(p==='compras'){ irArea('compras',abrirCompras); return; }
+  if(p==='compras'){ irInventario('com'); return; }
   if(p==='entrega'){ irArea(areaVentas(),function(){ abrirCuadre(nav.pan,nav.desde||hoy); }); return; }
   enVentas(function(){
     var c=nav.cliente, clave=c?claveCli(c.pan,c.nombre):'';
