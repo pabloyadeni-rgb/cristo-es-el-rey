@@ -403,6 +403,15 @@ tr.new-row td { background: #eef7f1; }
 .cnt-dias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; font-size: 12.5px; color: var(--mut); }
 .cnt-dia { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--txt); }
 .cnt-dia.sel { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 700; }
+.nc-campos select { width: auto; flex: none; min-width: 72px; padding: 6px 8px; }
+.pan-modo { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.pan-modo.sel { border-color: var(--pri); background: var(--pri-l); }
+.pan-modo-tit { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 8px; cursor: pointer; }
+.pan-usa { font-size: 11px; background: var(--pri); color: #fff; border-radius: 10px; padding: 2px 8px; margin-left: auto; }
+.pan-res { font-size: 12.5px; color: var(--pri-d); font-weight: 600; }
+.pan-calc { background: #fafaf7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+.ficha-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ficha-3 .form-group label { font-size: 11.5px; }
 .cnt-pie { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; margin-top: 6px; }
 
 .ficha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -800,6 +809,41 @@ tr.new-row td { background: #eef7f1; }
         <div id="comp-proveedores"><div class="loading">Cargando...</div></div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- RECETAS Y PANES (Etapa 8) -->
+<div id="pantalla-recetas" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>📖 Recetas y panes</h1>
+  </header>
+  <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="etabs">
+      <button class="etab active" id="rtab-panes" onclick="tabRecetas('panes')">Panes</button>
+      <button class="etab" id="rtab-rec" onclick="tabRecetas('rec')">Recetas</button>
+    </div>
+    <div class="card" id="rec-t-panes">
+      <div class="emp-dia-tit">Panes</div>
+      <div class="emp-cargo">Cada pan con su receta, cómo se registra y cuánto cuesta. Toca uno para cambiarlo.</div>
+      <button class="btn-dark" style="width:100%;margin:10px 0 8px;padding:12px;" onclick="editarPan('')">＋ Nuevo pan</button>
+      <div id="rec-panes"><div class="loading">Cargando...</div></div>
+    </div>
+    <div class="card" id="rec-t-rec" style="display:none;">
+      <div class="emp-dia-tit">Recetas</div>
+      <div class="emp-cargo">Ingredientes de cada masa y cuántos kg rinde. Con eso sale el costo del kg de masa.</div>
+      <button class="btn-dark" style="width:100%;margin:10px 0 8px;padding:12px;" onclick="editarReceta('')">＋ Nueva receta</button>
+      <div id="rec-recetas"><div class="loading">Cargando...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RECETAS Y PANES -->
+<div class="overlay" id="modal-rec-overlay">
+  <div class="modal">
+    <div class="modal-title" id="mrec-titulo">Recetas</div>
+    <div id="mrec-cuerpo" style="margin-top:8px;"></div>
+    <button class="pin-cancelar" style="width:100%;margin-top:8px;" onclick="cerrarModalRec()">Cerrar</button>
   </div>
 </div>
 
@@ -1411,6 +1455,7 @@ function renderInicio(){
   if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
   if(ver('empleados')) h+=tarjetaArea('🧑‍🍳','Empleados','Asistencia, adelantos y pagos',"irArea('empleados',abrirEmpleados)",cls('empleados'));
   if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
+  if(ver('recetas')) h+=tarjetaArea('📖','Recetas y panes','Panes, recetas y cuánto cuesta cada pan',"irArea('recetas',abrirRecetas)",cls('recetas'));
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
     h+=tarjetaArea(a.icono,a.nombre,'Próximamente',"irArea('"+a.id+"',function(){})",'pronto '+cls(a.id),'<span class="chip-pronto">Pronto</span>');
@@ -1474,7 +1519,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -2501,6 +2546,7 @@ function pantallaActual(){
   if(vis('pantalla-usuarios')) return 'Configuración';
   if(vis('pantalla-empleados')) return 'Empleados';
   if(vis('pantalla-compras')) return 'Inventario › '+(INV_TABS[invTab]||'');
+  if(vis('pantalla-recetas')) return 'Recetas y panes › '+(recTab==='panes'?'Panes':'Recetas');
   return 'Inicio';
 }
 
@@ -3279,6 +3325,261 @@ function confirmarAdelChat(i){
 }
 function cancelarAdelChat(i){ var m=chatLista()[i]; if(!m) return; m.estadoAdel='cancelado'; chatGuardar(); renderChat(); }
 
+
+// ============ RECETAS Y PANES (Etapa 8, parte 1) ============
+// Receta: ingredientes + cuántos kg de masa rinde → costo del kg de masa.
+// Pan: su receta + las 3 formas de registrar (latas, panes, pesadas); usa una. Costo = masa del pan × costo del kg.
+var recData=null, recTab='panes', panEdit=null, recEdit=null;
+function recetasVisible(){ var el=document.getElementById('pantalla-recetas'); return el&&getComputedStyle(el).display!=='none'; }
+function abrirRecetas(){
+  ocultarPantallas();
+  document.getElementById('pantalla-recetas').style.display='block';
+  window.scrollTo(0,0);
+  tabRecetas(recTab||'panes');
+  cargarRecetas();
+}
+function tabRecetas(t){
+  recTab=t;
+  ['panes','rec'].forEach(function(x){
+    document.getElementById('rtab-'+x).classList.toggle('active',x===t);
+    document.getElementById('rec-t-'+x).style.display=x===t?'block':'none';
+  });
+  if(recData) pintarRecetasTab();
+}
+function cargarRecetas(cb){
+  gs().withSuccessHandler(function(d){ recData=d; pintarRecetasTab(); if(cb) cb(); })
+    .withFailureHandler(errorCarga(recTab==='panes'?'rec-panes':'rec-recetas')).getDatosRecetas();
+}
+function pintarRecetasTab(){ if(recTab==='panes') pintarPanes(); else pintarRecetasLista(); }
+function recetaPor(id){ return (recData.recetas||[]).filter(function(r){ return r.id===id; })[0]||null; }
+function insRec(id){ return (recData.insumos||[]).filter(function(x){ return x.id===id; })[0]||{id:id,nombre:'(insumo borrado)',categoria:'',unidades:['kg'],unidadCosto:'kg',costoBase:null,foto:''}; }
+function fotoPan(p,cls){ return p.foto?'<img class="'+cls+'" src="'+esc(p.foto)+'" alt="">':'<div class="'+cls+' sinfoto">🥖</div>'; }
+function solesC(n){ if(n===null||n===undefined) return '—'; var r=Math.round(n*1000)/1000; return 'S/ '+(Math.abs(r)<1?r.toFixed(3):r.toFixed(2)); }
+function textoModoPan(p){
+  if(p.modo==='latas') return 'Latas '+numEmp(p.lataFilas)+'×'+numEmp(p.lataColumnas)+' = '+p.panesLata+' panes';
+  if(p.modo==='pesadas') return 'Pesadas de '+numEmp(p.bollosPesada)+' bollos'+(p.panesBollo>1?' × '+numEmp(p.panesBollo):'')+' = '+p.panesPesada+' panes';
+  return 'Por panes';
+}
+
+// --- Panes ---
+function pintarPanes(){
+  var c=document.getElementById('rec-panes'), L=recData.panes||[];
+  if(!L.length){ c.innerHTML='<div class="empty">Todavía no hay panes<small>Toca "＋ Nuevo pan" para agregar el primero (francés, ciabatta, chancay…).</small></div>'; return; }
+  var tile=function(p){
+    var rc=recetaPor(p.recetaId);
+    return '<div class="ins-tile'+(p.activo?'':' oculto')+'" onclick="editarPan(\''+p.id+'\')">'+fotoPan(p,'ins-foto')+
+      '<div class="ins-nom">'+esc(p.nombre)+'</div><div class="ins-precio">'+(p.precio?precioUnit(p.precio):'sin precio')+'</div>'+
+      '<div class="ins-uni">'+esc(textoModoPan(p))+'</div>'+
+      '<div class="ins-uni">'+(p.costo!==null?'cuesta '+solesC(p.costo)+(p.ganancia!==null?' · gana <b style="color:'+(p.ganancia>=0?'var(--pri-d)':'#c0392b')+';">'+solesC(p.ganancia)+'</b>':''):(rc?'falta el peso':'sin receta'))+'</div></div>';
+  };
+  var act=L.filter(function(p){ return p.activo; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); }), ocu=L.filter(function(p){ return !p.activo; });
+  var h='<div class="ins-grid">'+act.map(tile).join('')+'</div>';
+  if(ocu.length) h+='<div class="ficha-tit" style="color:var(--mut);">Ocultos (de temporada o ya no se hacen)</div><div class="ins-grid">'+ocu.map(tile).join('')+'</div>';
+  c.innerHTML=h;
+}
+function recModal(titulo,html,ancho){
+  document.querySelector('#modal-rec-overlay .modal').classList.toggle('ancho',!!ancho);
+  document.getElementById('mrec-titulo').textContent=titulo;
+  document.getElementById('mrec-cuerpo').innerHTML=html;
+  document.getElementById('modal-rec-overlay').classList.add('open');
+}
+function cerrarModalRec(){ document.getElementById('modal-rec-overlay').classList.remove('open'); panEdit=null; recEdit=null; }
+function editarPan(id){
+  var p=id?(recData.panes||[]).filter(function(x){ return x.id===id; })[0]:null;
+  panEdit=p?{id:p.id,nombre:p.nombre,foto:p.foto,precio:p.precio||'',recetaId:p.recetaId,modo:p.modo,lataFilas:p.lataFilas||'',lataColumnas:p.lataColumnas||'',pesoPanG:p.pesoPanG||'',
+      pesadaKg:p.pesadaKg||'',bollosPesada:p.bollosPesada||'',panesBollo:p.panesBollo||1,notas:p.notas,activo:p.activo,fotoCambio:false}
+    :{id:'',nombre:'',foto:'',precio:'',recetaId:'',modo:'latas',lataFilas:'',lataColumnas:'',pesoPanG:'',pesadaKg:'',bollosPesada:'',panesBollo:1,notas:'',activo:true,fotoCambio:false};
+  recModal(p?p.nombre:'＋ Nuevo pan','');
+  pintarFormPan();
+}
+var CAMPOS_PAN=['nombre','precio','recetaId','lataFilas','lataColumnas','pesoPanG','pesadaKg','bollosPesada','panesBollo','notas'];
+function leerFormPan(){
+  CAMPOS_PAN.forEach(function(k){ var el=document.getElementById('pan-'+k); if(el) panEdit[k]=el.value; });
+  var o=document.getElementById('pan-oculto'); if(o) panEdit.activo=!o.checked;
+}
+function numF(v){ var n=parseFloat(String(v==null?'':v).replace(',','.')); return isNaN(n)?0:n; }
+function campoPan(k,lab,ph,extra){
+  return '<div class="form-group" style="margin-bottom:8px;"><label>'+lab+'</label><input type="number" inputmode="decimal" min="0" id="pan-'+k+'" value="'+esc(panEdit[k])+'" placeholder="'+ph+'" oninput="calcPan()"'+(extra||'')+'></div>';
+}
+function pintarFormPan(){
+  var c=panEdit, recs=(recData.recetas||[]).filter(function(r){ return r.activo||r.id===c.recetaId; });
+  var modo=function(m,ico,tit,cuerpo){
+    return '<div class="pan-modo'+(c.modo===m?' sel':'')+'"><label class="pan-modo-tit"><input type="radio" name="pan-modo"'+(c.modo===m?' checked':'')+' onchange="setPanModo(\''+m+'\')"> '+ico+' <b>'+tit+'</b>'+
+      (c.modo===m?' <span class="pan-usa">se registra así</span>':'')+'</label>'+cuerpo+'</div>';
+  };
+  var h='<div class="ins-fotobox">'+fotoPan(c,'ins-foto grande')+'<div>'+
+    '<label class="btn-sec ins-fotobtn">📷 '+(c.foto?'Cambiar foto':'Poner foto')+'<input type="file" accept="image/*" style="display:none;" onchange="fotoElegidaPan(this)"></label>'+
+    (c.foto?'<button class="btn-sec ins-fotobtn" onclick="leerFormPan();panEdit.foto=\'\';panEdit.fotoCambio=true;pintarFormPan();">Quitar foto</button>':'')+
+    '<div class="nota">La foto ayuda al panadero a tocarlo rápido. Es opcional.</div></div></div>';
+  h+='<div class="ficha-2"><div class="form-group"><label>Nombre del pan</label><input type="text" id="pan-nombre" value="'+esc(c.nombre)+'" placeholder="Ej. Francés"></div>'+
+     '<div class="form-group"><label>Precio de venta (S/)</label><input type="number" inputmode="decimal" min="0" step="0.05" id="pan-precio" value="'+esc(c.precio)+'" placeholder="0.25" oninput="calcPan()"></div></div>';
+  h+='<div class="form-group"><label>¿De qué receta (masa) sale?</label><select id="pan-recetaId" onchange="calcPan()"><option value="">— Sin receta todavía —</option>'+
+     recs.map(function(r){ return '<option value="'+r.id+'"'+(r.id===c.recetaId?' selected':'')+'>'+esc(r.nombre)+(r.costoKg?' · '+solesC(r.costoKg)+' el kg':'')+'</option>'; }).join('')+'</select></div>';
+  h+='<div class="ficha-tit">¿Cómo se registra? <small>(llena las 3 si quieres; elige con cuál se apunta)</small></div>';
+  h+=modo('latas','🧺','Por latas','<div class="cfg-fila">Acomodo: <input type="number" inputmode="numeric" min="0" id="pan-lataFilas" value="'+esc(c.lataFilas)+'" placeholder="8" oninput="calcPan()" style="width:64px;"> × '+
+       '<input type="number" inputmode="numeric" min="0" id="pan-lataColumnas" value="'+esc(c.lataColumnas)+'" placeholder="3" oninput="calcPan()" style="width:64px;"> <span id="pan-calc-lata" class="pan-res"></span></div>');
+  h+=modo('panes','🥖','Por panes',campoPan('pesoPanG','Peso de cada pan (gramos)','Ej. 35'));
+  h+=modo('pesadas','⚖️','Por pesadas','<div class="ficha-3">'+campoPan('pesadaKg','Peso de la pesada (kg)','2.5')+campoPan('bollosPesada','Bollos por pesada','30')+
+       campoPan('panesBollo','Panes por bollo','1')+'</div><div id="pan-calc-pesada" class="pan-res"></div>');
+  h+='<div class="pan-calc" id="pan-calc"></div>';
+  h+='<div class="form-group" style="margin-top:10px;"><label>Notas (opcional)</label><input type="text" id="pan-notas" value="'+esc(c.notas)+'" placeholder="Ej. solo sábados"></div>';
+  if(c.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="pan-oculto"'+(c.activo?'':' checked')+'> Ocultarlo (de temporada o ya no se hace)</label>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="pan-guardar" onclick="guardarPanForm()">Guardar</button>';
+  document.getElementById('mrec-cuerpo').innerHTML=h;
+  calcPan();
+}
+function setPanModo(m){ leerFormPan(); panEdit.modo=m; pintarFormPan(); }
+// Cuenta en vivo: panes por lata, por pesada, masa por pan, costo y ganancia
+function calcPan(){
+  if(!panEdit) return;
+  leerFormPan();
+  var c=panEdit, fil=numF(c.lataFilas), col=numF(c.lataColumnas), pk=numF(c.pesadaKg), bo=numF(c.bollosPesada), pb=numF(c.panesBollo)||1, pg=numF(c.pesoPanG), pr=numF(c.precio);
+  var el=document.getElementById('pan-calc-lata'); if(el) el.textContent=fil>0&&col>0?'= '+(fil*col)+' panes por lata':'';
+  var gP=pk>0&&bo>0?pk*1000/(bo*pb):0;
+  el=document.getElementById('pan-calc-pesada'); if(el) el.textContent=bo>0?'= '+(bo*pb)+' panes por pesada'+(gP?' · cada pan ≈ '+numEmp(gP)+' g':''):'';
+  var g=pg>0?pg:gP, rc=c.recetaId?recetaPor(c.recetaId):null, ck=rc?rc.costoKg:0, costo=g>0&&ck>0?g/1000*ck:null;
+  var t='';
+  if(g>0) t+='Masa por pan: <b>'+numEmp(g)+' g</b>'+(pg>0?'':' (sale de la pesada)');
+  else t+='Pon el <b>peso de cada pan</b> o los datos de la <b>pesada</b> para saber cuánta masa lleva.';
+  if(!rc) t+='<br>Elige la receta para saber cuánto cuesta.';
+  else if(!ck) t+='<br>La receta "'+esc(rc.nombre)+'" todavía no tiene costo (faltan kg que rinde o precios).';
+  if(costo!==null){
+    t+='<br>Cuesta: <b>'+solesC(costo)+'</b> ('+numEmp(g)+' g × '+solesC(ck)+' el kg)';
+    if(pr>0) t+=' · Gana: <b style="color:'+(pr-costo>=0?'var(--pri-d)':'#c0392b')+';">'+solesC(pr-costo)+'</b> por pan';
+  }
+  el=document.getElementById('pan-calc'); if(el) el.innerHTML=t;
+}
+function fotoElegidaPan(inp){
+  var f=inp.files&&inp.files[0]; if(!f) return;
+  leerFormPan();
+  achicarFoto(f,function(d){ panEdit.foto=d; panEdit.fotoCambio=true; pintarFormPan(); });
+}
+function guardarPanForm(){
+  leerFormPan();
+  var c=panEdit, b=document.getElementById('pan-guardar');
+  if(!String(c.nombre).trim()){ toast('Escribe el nombre del pan'); return; }
+  if(c.modo==='latas'&&!(numF(c.lataFilas)>0&&numF(c.lataColumnas)>0)){ toast('Pon cómo van en la lata (ej. 8 × 3)'); return; }
+  if(c.modo==='pesadas'&&!(numF(c.bollosPesada)>0)){ toast('Pon cuántos bollos salen de cada pesada'); return; }
+  var d={id:c.id,nombre:c.nombre,precio:numF(c.precio),recetaId:c.recetaId,modo:c.modo,lataFilas:numF(c.lataFilas),lataColumnas:numF(c.lataColumnas),pesoPanG:numF(c.pesoPanG),
+    pesadaKg:numF(c.pesadaKg),bollosPesada:numF(c.bollosPesada),panesBollo:numF(c.panesBollo)||1,notas:c.notas,activo:c.activo!==false};
+  if(c.fotoCambio||!c.id) d.foto=c.foto||'';
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(){ toast('✅ Pan guardado'); cerrarModalRec(); cargarRecetas(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar'; toast('❌ '+err.message); }).guardarPan(d);
+}
+
+// --- Recetas ---
+function pintarRecetasLista(){
+  var c=document.getElementById('rec-recetas'), L=recData.recetas||[];
+  if(!L.length){ c.innerHTML='<div class="empty">Todavía no hay recetas<small>Toca "＋ Nueva receta": eliges los ingredientes tocando sus fotos y pones cuántos kg de masa rinde.</small></div>'; return; }
+  var nomPan=function(id){ var p=(recData.panes||[]).filter(function(x){ return x.id===id; })[0]; return p?p.nombre:''; };
+  var fila=function(r){
+    return '<div class="lista-row"'+(r.activo?'':' style="opacity:.55;"')+' onclick="editarReceta(\''+r.id+'\')"><div style="min-width:0;"><div class="emp-nom">📖 '+esc(r.nombre)+(r.activo?'':' <small>(oculta)</small>')+'</div>'+
+      '<div class="emp-cargo">'+r.items.length+' ingrediente'+(r.items.length===1?'':'s')+(r.rindeKg?' · rinde '+numEmp(r.rindeKg)+' kg':' · falta cuánto rinde')+(r.costoKg?' · <b>'+solesC(r.costoKg)+' el kg</b>':'')+'</div>'+
+      (r.panes.length?'<div class="emp-cargo">🥖 '+esc(r.panes.map(nomPan).join(', '))+'</div>':'')+
+      (r.sinPrecio.length?'<div class="emp-cargo" style="color:#b45309;">⚠️ Sin precio: '+esc(r.sinPrecio.join(', '))+'</div>':'')+
+      '</div><div style="display:flex;align-items:center;"><div class="der">'+solC(r.costo)+'</div><span class="flecha">›</span></div></div>';
+  };
+  c.innerHTML=L.filter(function(r){ return r.activo; }).map(fila).join('')+L.filter(function(r){ return !r.activo; }).map(fila).join('');
+}
+function editarReceta(id){
+  var r=id?recetaPor(id):null;
+  recEdit=r?{id:r.id,nombre:r.nombre,rindeKg:r.rindeKg||'',notas:r.notas,activo:r.activo,q:'',items:r.items.map(function(i){ return {insumoId:i.insumoId,cantidad:i.cantidad,unidad:i.unidad}; })}
+    :{id:'',nombre:'',rindeKg:'',notas:'',activo:true,q:'',items:[]};
+  recModal(r?'📖 '+r.nombre:'＋ Nueva receta','',true);
+  pintarFormReceta();
+}
+function leerFormReceta(){
+  ['nombre','rindeKg','notas'].forEach(function(k){ var el=document.getElementById('rec-'+k); if(el) recEdit[k]=el.value; });
+  var o=document.getElementById('rec-oculta'); if(o) recEdit.activo=!o.checked;
+}
+function factorUnidad(ins,u){
+  var ub=ins.unidadCosto;
+  if(u===ub) return 1;
+  if((ub==='kg'&&u==='g')||(ub==='litros'&&u==='ml')) return 0.001;
+  if((ub==='g'&&u==='kg')||(ub==='ml'&&u==='litros')) return 1000;
+  return 1;
+}
+function pintarFormReceta(){
+  var C=recEdit, h='';
+  h+='<div class="ficha-2"><div class="form-group"><label>Nombre de la receta</label><input type="text" id="rec-nombre" value="'+esc(C.nombre)+'" placeholder="Ej. Masa blanca"></div>'+
+     '<div class="form-group"><label>¿Cuántos kg de masa rinde?</label><input type="number" inputmode="decimal" min="0" step="0.1" id="rec-rindeKg" value="'+esc(C.rindeKg)+'" placeholder="Ej. 85" oninput="totalesReceta()"></div></div>';
+  h+='<div class="nota" id="rec-suma" style="margin:-4px 0 8px;"></div>';
+  h+='<div class="ficha-tit">Ingredientes</div>';
+  if(!C.items.length) h+='<div class="nota" style="margin-bottom:8px;">Toca abajo los insumos que lleva la receta.</div>';
+  C.items.forEach(function(it,k){
+    var ins=insRec(it.insumoId);
+    h+='<div class="nc-linea">'+fotoIns(ins,'nc-foto')+'<div style="flex:1;min-width:0;"><div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+
+      '<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.1" value="'+esc(it.cantidad)+'" oninput="lineaReceta('+k+',\'cantidad\',this.value)">'+
+      '<select onchange="lineaReceta('+k+',\'unidad\',this.value)">'+ins.unidades.map(function(u){ return '<option'+(u===it.unidad?' selected':'')+'>'+esc(u)+'</option>'; }).join('')+'</select></div>'+
+      '<div class="nc-info" id="rec-info-'+k+'"></div></div>'+
+      '<div style="text-align:right;"><button class="nc-quitar" onclick="quitarLineaReceta('+k+')">✕</button><div class="nc-sub" id="rec-sub-'+k+'"></div></div></div>';
+  });
+  h+='<div class="emp-tot grande" style="margin-bottom:2px;"><span>Costo de la masa</span><span id="rec-total"></span></div>'+
+     '<div class="emp-tot" style="margin-bottom:8px;"><span>Costo del kg de masa</span><b id="rec-kg"></b></div>';
+  h+='<div class="ficha-tit">Toca para agregar</div><input type="text" id="rec-buscar" placeholder="🔍 Buscar insumo" value="'+esc(C.q)+'" oninput="recEdit.q=this.value;pintarGridReceta()">'+
+     '<div class="ins-grid" id="rec-grid" style="margin-top:8px;"></div>';
+  if(C.id){
+    var panes=(recData.panes||[]).filter(function(p){ return p.recetaId===C.id; });
+    h+='<div class="ficha-tit" style="margin-top:12px;">Panes que salen de esta receta</div><div class="nota">'+(panes.length?esc(panes.map(function(p){ return p.nombre+(p.costo!==null?' ('+solesC(p.costo)+')':''); }).join(' · ')):'Ninguno todavía.')+
+       ' Se eligen en la ficha de cada pan.</div>';
+  }
+  h+='<div class="form-group" style="margin-top:12px;"><label>Notas (opcional)</label><input type="text" id="rec-notas" value="'+esc(C.notas)+'" placeholder="Ej. agua: 28 litros"></div>';
+  if(C.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="rec-oculta"'+(C.activo?'':' checked')+'> Ocultar esta receta</label>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="rec-guardar" onclick="guardarRecetaForm()">Guardar receta</button>';
+  if(C.id) h+='<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="copiarRecetaUI(\''+C.id+'\')">📋 Copiar receta (para hacer una parecida)</button>';
+  document.getElementById('mrec-cuerpo').innerHTML=h;
+  pintarGridReceta(); totalesReceta();
+}
+function pintarGridReceta(){
+  var C=recEdit, q=(C.q||'').trim().toLowerCase();
+  var lista=(recData.insumos||[]).filter(function(x){ return x.activo&&(!q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1); })
+    .sort(function(a,b){ return (a.categoria||'~').localeCompare(b.categoria||'~')||a.nombre.localeCompare(b.nombre); });
+  document.getElementById('rec-grid').innerHTML=lista.map(function(x){
+    var ya=C.items.some(function(it){ return it.insumoId===x.id; });
+    return '<div class="ins-tile'+(ya?' elegido':'')+'" onclick="agregarLineaReceta(\''+x.id+'\')">'+fotoIns(x,'ins-foto')+'<div class="ins-nom">'+(ya?'✓ ':'')+esc(x.nombre)+'</div></div>';
+  }).join('')||'<div class="nota">'+((recData.insumos||[]).length?'No encontré ese insumo.':'Primero agrega insumos en 📦 Inventario → Insumos.')+'</div>';
+}
+function agregarLineaReceta(id){
+  leerFormReceta();
+  var C=recEdit; if(C.items.some(function(it){ return it.insumoId===id; })){ toast('Ya está en la receta'); return; }
+  C.items.push({insumoId:id,cantidad:'',unidad:insRec(id).unidades[0]}); C.q=''; pintarFormReceta();
+  var ins=document.querySelectorAll('#mrec-cuerpo .nc-campos input'); if(ins.length) ins[ins.length-1].focus();
+}
+function quitarLineaReceta(k){ leerFormReceta(); recEdit.items.splice(k,1); pintarFormReceta(); }
+function lineaReceta(k,campo,v){ recEdit.items[k][campo]=v; totalesReceta(); }
+function totalesReceta(){
+  var C=recEdit, total=0, kg=0, sinP=0;
+  C.items.forEach(function(it,k){
+    var ins=insRec(it.insumoId), base=numF(it.cantidad)*factorUnidad(ins,it.unidad), costo=ins.costoBase!==null?base*ins.costoBase:null;
+    if(costo!==null) total+=costo; else sinP++;
+    var ub=ins.unidadCosto; kg+=(ub==='kg'||ub==='litros')?base:(ub==='g'||ub==='ml')?base/1000:0;
+    var el=document.getElementById('rec-sub-'+k); if(el) el.textContent=costo!==null?solC(costo):'';
+    el=document.getElementById('rec-info-'+k);
+    if(el) el.innerHTML=ins.costoBase!==null?precioUnit(ins.costoBase)+' el '+esc(String(ins.unidadCosto).replace(/s$/,'')):'<span style="color:#b45309;">sin precio: apunta una compra</span>';
+  });
+  var r=numF(document.getElementById('rec-rindeKg')?document.getElementById('rec-rindeKg').value:C.rindeKg);
+  document.getElementById('rec-total').textContent=solC(total)+(sinP?' *':'');
+  document.getElementById('rec-kg').textContent=r>0?solesC(total/r):'pon cuántos kg rinde';
+  document.getElementById('rec-suma').textContent=kg>0?'Los ingredientes suman ≈ '+numEmp(kg)+' kg (sin contar el agua). La masa suele pesar más por el agua.':'';
+}
+function guardarRecetaForm(){
+  leerFormReceta();
+  var C=recEdit, b=document.getElementById('rec-guardar');
+  if(!String(C.nombre).trim()){ toast('Escribe el nombre de la receta'); return; }
+  var mal=C.items.filter(function(it){ return !(numF(it.cantidad)>0); })[0];
+  if(mal){ toast('Pon la cantidad de '+insRec(mal.insumoId).nombre); return; }
+  if(!(numF(C.rindeKg)>0)&&!confirm('No pusiste cuántos kg de masa rinde: sin eso no se puede saber cuánto cuesta cada pan. ¿Guardar igual?')) return;
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(){ toast('✅ Receta guardada'); cerrarModalRec(); cargarRecetas(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar receta'; toast('❌ '+err.message); })
+    .guardarReceta({id:C.id,nombre:C.nombre,rindeKg:numF(C.rindeKg),notas:C.notas,activo:C.activo!==false,
+      items:C.items.map(function(it){ return {insumoId:it.insumoId,cantidad:numF(it.cantidad),unidad:it.unidad}; })});
+}
+function copiarRecetaUI(id){
+  gs().withSuccessHandler(function(r){ toast('📋 Receta copiada'); cargarRecetas(function(){ editarReceta(r.id); }); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).copiarReceta(id);
+}
 
 // ---- COMPRAS (Etapa 6): insumos (con foto) y proveedores ----
 var comprasData=null, compTab='com', insEdit=null, provEdit=null;
