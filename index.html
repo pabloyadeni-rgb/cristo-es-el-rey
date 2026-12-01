@@ -1692,6 +1692,14 @@ function cargarConfigIA(){
       '<div class="aviso-fila">Repetir cada <select id="av-cada">'+[30,45,60,90,120].map(function(m){return '<option value="'+m+'"'+(m===av.cada?' selected':'')+'>'+(m<60?m+' min':(m/60)+(m===60?' hora':' horas'))+'</option>';}).join('')+'</select></div>'+
       '<div class="toggle-row" style="padding:4px 0;"><span class="toggle-label">Decirlo en voz alta</span><label class="toggle"><input type="checkbox" id="av-voz"'+(av.voz?' checked':'')+'><span class="toggle-slider"></span></label></div>'+
       '<button class="btn-sec" style="width:100%;margin-top:6px;" onclick="guardarAvisosUI()">Guardar avisos</button>';
+    var ac=c.avisoConteo||{activo:true,hora:'08:30',hasta:'12:00',cada:30,voz:true};
+    h+='<div class="nota" style="margin-top:14px;"><b>📦 Avisar si falta el conteo de la mañana</b></div>'+
+      '<div class="toggle-row" style="padding:4px 0;"><span class="toggle-label">Aviso activado</span><label class="toggle"><input type="checkbox" id="ac-activo"'+(ac.activo?' checked':'')+'><span class="toggle-slider"></span></label></div>'+
+      '<div class="aviso-fila">Desde <input type="time" id="ac-hora" value="'+ac.hora+'"> hasta <input type="time" id="ac-hasta" value="'+ac.hasta+'"></div>'+
+      '<div class="aviso-fila">Repetir cada <select id="ac-cada">'+[15,30,45,60].map(function(m){ return '<option value="'+m+'"'+(m===ac.cada?' selected':'')+'>'+(m<60?m+' min':'1 hora')+'</option>'; }).join('')+'</select></div>'+
+      '<div class="toggle-row" style="padding:4px 0;"><span class="toggle-label">Decirlo en voz alta</span><label class="toggle"><input type="checkbox" id="ac-voz"'+(ac.voz?' checked':'')+'><span class="toggle-slider"></span></label></div>'+
+      '<div class="nota">No avisa en días de descanso ni si ya se guardó algún producto ese día.</div>'+
+      '<button class="btn-sec" style="width:100%;margin-top:6px;" onclick="guardarAvisoConteoUI()">Guardar aviso del conteo</button>';
     h+='<div class="nota" style="margin-top:14px;">Modelo que usa el asistente:</div>';
     c.modelos.forEach(function(m){
       h+='<div class="ia-opc'+(m.id===c.modelo?' sel':'')+'" onclick="elegirModeloIA(\''+m.id+'\')"><span class="ia-radio"></span><div><b>'+esc(m.nombre)+'</b>'+
@@ -1699,6 +1707,12 @@ function cargarConfigIA(){
     });
     cont.innerHTML=h;
   }).withFailureHandler(function(e){ cont.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; }).getConfigIA();
+}
+function guardarAvisoConteoUI(){
+  var d={activo:document.getElementById('ac-activo').checked,hora:document.getElementById('ac-hora').value,hasta:document.getElementById('ac-hasta').value,
+    cada:Number(document.getElementById('ac-cada').value),voz:document.getElementById('ac-voz').checked};
+  gs().withSuccessHandler(function(){ toast('✅ Aviso del conteo guardado'); avisoCntData=null; })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).guardarAvisoConteo(d);
 }
 function guardarAvisosUI(){
   var d={activo:document.getElementById('av-activo').checked,desde:document.getElementById('av-desde').value,hasta:document.getElementById('av-hasta').value,
@@ -2574,6 +2588,7 @@ function renderChat(){
     if(m.cambios&&m.cambios.length) html+=renderCambios(m,i);
     if(m.adelantos&&m.adelantos.length) html+=renderAdelantosChat(m,i);
     if(m.compras&&m.compras.length) html+=renderComprasChat(m,i);
+    if(m.conteos&&m.conteos.length) html+=renderConteosChat(m,i);
   });
   if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
   cont.innerHTML=html;
@@ -2660,6 +2675,10 @@ function chatParaServidor(){
       t+='\n[Propuse adelantos: '+m.adelantos.map(function(a){return a.nombre+' S/ '+a.monto+' '+a.fecha;}).join('; ')+
         ' — '+(m.estadoAdel==='hecho'?'el usuario CONFIRMÓ y se apuntó':m.estadoAdel==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
     }
+    if(m.conteos&&m.conteos.length){
+      t+='\n[Propuse conteo: '+m.conteos.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.unidadCompra; }).join(', '); }).join('; ')+
+        ' — '+(m.estadoCnt==='hecho'?'el usuario lo GUARDÓ':m.estadoCnt==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
+    }
     if(m.cambios&&m.cambios.length){
       t+='\n[Propuse cambios: '+m.cambios.map(function(c){return c.accion+' '+(c.cliente||c.id)+' '+(c.fecha||'')+(c.accion==='corregir'?' a S/ '+c.nuevoMonto+' '+c.nuevoEstado:'')+(c.error?' (NO válido: '+c.error+')':'');}).join('; ')+
         ' — '+(m.estadoCambios==='hecho'?'el usuario CONFIRMÓ y se aplicó':m.estadoCambios==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
@@ -2690,7 +2709,7 @@ function mandarAlChat(texto,alTerminar){
     if(m.noVino&&m.noVino.length) cargarFaltantes();
     if(m.empleados&&empleadosVisible()) cargarEmpleados();
     if(m.navegar&&clave===chatClave()){
-      var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length);
+      var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length);
       // en el celular se cierra el chat para que se vea la pantalla (la conversación queda guardada)
       if(chatAbierto&&!confirmar&&window.innerWidth<900) cerrarChat();
       setTimeout(function(){ irA(m.navegar); },50);
@@ -2698,7 +2717,7 @@ function mandarAlChat(texto,alTerminar){
   };
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
@@ -3207,6 +3226,37 @@ function guardarDevolucionEmp(){
   gs().withSuccessHandler(function(r){ toast('✅ Devolución apuntada. '+(r.saldo>0?'Debe '+sol(r.saldo):'Ya no debe')); empRecargar=true; cerrarModalEmp(); })
     .withFailureHandler(function(err){ b.disabled=false; b.textContent='Apuntar devolución'; toast('❌ '+err.message); }).pagarAdelanto(id,f,m,nota);
 }
+// Conteo propuesto por el asistente
+function renderConteosChat(m,i){
+  var h='<div class="prop-card">';
+  m.conteos.forEach(function(c){
+    h+='<div class="prop-row"><div><b>📦 Conteo · '+esc(fmtFecha(c.fecha))+'</b><small>Solo lo cerrado</small></div></div>';
+    c.items.forEach(function(x){ h+='<div class="prop-row"><div>'+esc(x.nombre)+'</div><div class="prop-der">'+esc(numEmp(x.cantidad)+' '+pluralUni(x.unidadCompra,x.cantidad))+'</div></div>'; });
+    if(c.faltan&&c.faltan.length) h+='<div class="nota" style="margin:4px 0;">❓ No están en la lista: '+esc(c.faltan.join(', '))+'</div>';
+  });
+  if(m.estadoCnt==='hecho') h+='<div class="prop-hecho">✅ Conteo guardado</div>';
+  else if(m.estadoCnt==='cancelado') h+='<div class="prop-hecho prop-desc">Cancelado</div>';
+  else h+='<div class="prop-btns"><button class="btn-sec" onclick="cancelarCntChat('+i+')">Cancelar</button><button class="btn-dark" id="cnt-chat-btn-'+i+'" onclick="confirmarCntChat('+i+')">Guardar conteo</button></div>';
+  return h+'</div>';
+}
+function confirmarCntChat(i){
+  var m=chatLista()[i]; if(!m||m.estadoCnt) return;
+  var b=document.getElementById('cnt-chat-btn-'+i); if(b){ if(b.disabled) return; b.disabled=true; b.textContent='Guardando...'; }
+  var lista=m.conteos.slice(), k=0;
+  var sig=function(){
+    if(k>=lista.length){
+      m.estadoCnt='hecho'; chatGuardar(); renderChat(); toast('✅ Conteo guardado');
+      if(avisoCntData) avisoCntData.falta=false;
+      if(conteoVisible()) cargarConteo();
+      return;
+    }
+    var c=lista[k++];
+    gs().withSuccessHandler(sig).withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar conteo'; } toast('❌ '+err.message); })
+      .guardarConteo({fecha:c.fecha,items:c.items.map(function(x){ return {insumoId:x.insumoId,cantidad:x.cantidad}; })});
+  };
+  sig();
+}
+function cancelarCntChat(i){ var m=chatLista()[i]; if(!m) return; m.estadoCnt='cancelado'; chatGuardar(); renderChat(); }
 // Adelanto propuesto por el asistente
 function renderAdelantosChat(m,i){
   var h='<div class="prop-card">';
@@ -3559,6 +3609,7 @@ function guardarFilaConteo(id){
   gs().withSuccessHandler(function(){
     var it=contData.items[id]||(contData.items[id]={contado:null,anterior:null,compras:0,esperado:null});
     it.contado=Number(v); contEdit[id]=false; contTocado[id]=true; marcarDiaContado();
+    if(avisoCntData&&contData.fecha===avisoCntData.hoy) avisoCntData.falta=false;
     toast('✅ Guardado'); pintarConteo();
   }).withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar'; } toast('❌ '+err.message); })
     .guardarConteo({fecha:contData.fecha,items:[{insumoId:id,cantidad:v}]});
@@ -3619,7 +3670,7 @@ function guardarConteoUI(){
   var b=document.getElementById('cnt-guardar'), txt=b.textContent;
   b.disabled=true; b.textContent='Guardando...';
   gs().withSuccessHandler(function(){
-    toast('✅ Conteo guardado'); cargarConteo();
+    toast('✅ Conteo guardado'); if(avisoCntData&&contData.fecha===avisoCntData.hoy) avisoCntData.falta=false; cargarConteo();
   }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txt; toast('❌ '+err.message); })
     .guardarConteo({fecha:contData.fecha,items:ids.map(function(id){ return {insumoId:id,cantidad:contVals[id]}; })});
 }
@@ -4166,6 +4217,28 @@ function avisarSiToca(){
 }
 setInterval(revisarAvisos,60000);
 setTimeout(revisarAvisos,8000);
+// Aviso del conteo de la mañana (desde las 8:30 si hoy no se contó nada y no es descanso)
+var avisoCntData=null, avisoCntCargado=0;
+function revisarAvisoConteo(){
+  if(document.visibilityState&&document.visibilityState!=='visible') return;
+  if(!ESTADO.configurado||!(ESTADO.usuario||ESTADO.tablet)||!puede('conteo')) return;
+  var a=new Date(), hm=pad(a.getHours())+':'+pad(a.getMinutes());
+  var toca=function(){
+    var d=avisoCntData; if(!d||!d.falta||!d.aviso||!d.aviso.activo) return;
+    if(hm<d.aviso.hora||hm>=d.aviso.hasta) return;
+    if(chatAbierto||vozEstado||pinVisible()||conteoVisible()) return;
+    var k='avisoCnt_'+d.hoy, ult=Number(lsLeer(k)||0);
+    if(Date.now()-ult<d.aviso.cada*60000) return;
+    lsPoner(k,String(Date.now()));
+    burbuja('📦 Falta el conteo de hoy.<div class="voz-abrir">Contar ahora ›</div>',30,function(){ irInventario('cnt'); });
+    if(d.aviso.voz) hablar('Falta el conteo de hoy.',true);
+  };
+  if(!avisoCntData||Date.now()-avisoCntCargado>5*60000||avisoCntData.hoy!==hoyISO()){
+    gs().withSuccessHandler(function(d){ avisoCntData=d; avisoCntCargado=Date.now(); toca(); }).withFailureHandler(function(){}).getAvisoConteo();
+  } else toca();
+}
+setInterval(revisarAvisoConteo,60000);
+setTimeout(revisarAvisoConteo,12000);
 
 // ---- El asistente maneja la app: lleva a la pantalla que pidió (no cambia datos) ----
 function tabBtn(n){ return document.querySelector('.tab[onclick*="\''+n+'\'"]'); }
@@ -4272,7 +4345,7 @@ function escucharVoz(){
     vozEstado='pensando'; pintarFab(); burbuja('⏳ '+esc(texto),0);
     var mandado=mandarAlChat(texto,function(m){
       vozEstado=null; pintarFab();
-      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length);
+      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length);
       if(m.texto&&m.texto.indexOf('❌')!==0) hablar(m.texto,true);
       if(hay){ ocultarBurbuja(); abrirChat(); }
       else if(m.navegar) burbuja(chatFormato(recortar(m.texto,160)),6);
