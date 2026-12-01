@@ -381,6 +381,9 @@ tr.new-row td { background: #eef7f1; }
 .cns-det .cns-fila { padding: 7px 0; }
 .cns-big { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
 .cns-aviso { background: #fff7e0; color: #7a5a00; border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 6px; }
+.cnt-dias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; font-size: 12.5px; color: var(--mut); }
+.cnt-dia { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--txt); }
+.cnt-dia.sel { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 700; }
 .cnt-pie { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; margin-top: 6px; }
 
 .ficha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -3462,9 +3465,13 @@ function subConteo(x,it){
 }
 function pintarConteo(){
   var D=contData, ids=idsConteo(), est=document.getElementById('cnt-estado');
-  if(D.contadoPor.length) est.innerHTML='<div class="cnt-estado ok">✓ '+(D.fecha===hoyISO()?'Hoy ya se contó':'Este día ya se contó')+' (por '+esc(D.contadoPor.join(', '))+'). Si algo está mal, corrígelo y guarda de nuevo.</div>';
+  if(D.contadoPor.length) est.innerHTML='<div class="cnt-estado ok">✓ '+(D.fecha===hoyISO()?'Hoy ya se contó':'Este día ya se contó')+' (por '+esc(D.contadoPor.join(', '))+'). Para <b>editar</b>, cambia los números y toca "Guardar corrección".</div>';
   else if(D.fecha===hoyISO()) est.innerHTML='<div class="cnt-estado">⏰ Falta el conteo de hoy.</div>';
   else est.innerHTML='<div class="cnt-estado">Ese día no se contó. Puedes apuntarlo ahora.</div>';
+  var dc=(D.diasContados||[]);
+  if(dc.length) est.innerHTML+='<div class="cnt-dias"><span>Días contados (toca uno para ver o editar):</span>'+dc.map(function(f){
+    var p=f.split('-'); return '<button class="cnt-dia'+(f===D.fecha?' sel':'')+'" onclick="irDiaConteo(\''+f+'\')">'+(f===hoyISO()?'Hoy':p[2]+'/'+p[1])+'</button>';
+  }).join('')+'</div>';
   var lista=document.getElementById('cnt-lista'), pie=document.getElementById('cnt-pie');
   var btnElegir='<button class="btn-sec" style="flex:1;padding:11px;" onclick="elegirQueSeCuenta()">⚙️ Qué se cuenta</button>';
   if(!D.insumos.some(function(x){ return x.activo; })){
@@ -3487,7 +3494,15 @@ function pintarConteo(){
   pie.innerHTML='<div class="adel-btns" style="margin:0 0 8px;">'+btnElegir+
       '<button class="btn-sec" style="flex:1;padding:11px;" onclick="contarOtro()">＋ Contar otro</button></div>'+
     '<div class="cnt-pie"><button class="btn-dark" style="width:100%;padding:15px;font-size:16px;" id="cnt-guardar" onclick="guardarConteoUI()">'+(D.contadoPor.length?'Guardar corrección':'Guardar conteo')+'</button>'+
-    '<div class="nota" style="text-align:center;margin-top:6px;">Los punteados no los tocaste: se guardan con lo que había más lo que compraste.</div></div>';
+    '<div class="nota" style="text-align:center;margin-top:6px;">Los punteados no los tocaste: se guardan con lo que había más lo que compraste.</div></div>'+
+    (D.contadoPor.length?'<button class="btn-sec" style="width:100%;margin-top:4px;padding:11px;color:#c0392b;" onclick="borrarConteoUI()">🗑️ Borrar el conteo de este día</button>':'');
+}
+function irDiaConteo(f){ document.getElementById('cnt-fecha').value=f; window.scrollTo(0,0); cargarConteo(); }
+function borrarConteoUI(){
+  var D=contData, n=Object.keys(D.items).filter(function(id){ return D.items[id].contado!==null; }).length, p=D.fecha.split('-');
+  if(!confirm('¿Borrar el conteo del '+p[2]+'/'+p[1]+'? Se borran los '+n+' insumos contados ese día. No se puede deshacer (las compras no se tocan).')) return;
+  gs().withSuccessHandler(function(r){ toast('🗑️ Se borró el conteo ('+r.borrados+')'); cargarConteo(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).borrarConteoDia(D.fecha);
 }
 function marcarFilaConteo(id){
   var f=document.getElementById('cntf-'+id); if(f) f.classList.toggle('sintocar',!contTocado[id]);
