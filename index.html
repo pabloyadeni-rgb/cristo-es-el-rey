@@ -353,6 +353,25 @@ tr.new-row td { background: #eef7f1; }
 .precio-box { background: #f7f7f3; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
 .prov-btn { padding: 8px 11px; font-size: 16px; text-decoration: none; }
 @media (min-width: 700px) { .ins-grid { grid-template-columns: repeat(5, 1fr); } }
+/* Conteo diario (Etapa 7) */
+.cnt-estado { font-size: 13.5px; padding: 9px 12px; border-radius: 10px; margin: 10px 0 4px; background: #fff7e0; color: #7a5a00; }
+.cnt-estado.ok { background: var(--pri-l); color: var(--pri-d); }
+.cnt-fila { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cnt-fila:last-child { border-bottom: none; }
+.cnt-foto { width: 56px; height: 56px; flex: none; border-radius: 10px; object-fit: cover; background: #f3f3ee; }
+.cnt-foto.sinfoto { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.cnt-info { flex: 1; min-width: 0; }
+.cnt-nom { font-weight: 700; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.cnt-sub { font-size: 12px; color: var(--mut); margin-top: 3px; line-height: 1.3; }
+.cnt-step { display: flex; align-items: center; gap: 5px; }
+.cnt-btn { width: 44px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 24px; font-weight: 700; cursor: pointer; color: var(--txt); padding: 0; }
+.cnt-btn:active { background: var(--pri-l); }
+.cnt-step .cnt-num { flex: none; -moz-appearance: textfield; appearance: textfield; width: 58px; height: 46px; text-align: center; font-size: 21px; font-weight: 800; border-radius: 10px; border: 2px solid var(--pri); padding: 0; }
+.cnt-fila.sintocar .cnt-step .cnt-num { color: var(--mut); border: 2px dashed #c9c9c2; font-weight: 600; }
+.cnt-uni { font-size: 11px; color: var(--mut); text-align: center; margin-top: 3px; }
+.cnt-step .cnt-num::-webkit-outer-spin-button, .cnt-step .cnt-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cnt-pie { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; margin-top: 6px; }
+
 .ficha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .msg-nota { align-self: flex-start; font-size: 12px; color: var(--mut); background: #f6f3ff; border-radius: 10px; padding: 5px 10px; }
 .nota-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
@@ -704,6 +723,34 @@ tr.new-row td { background: #eef7f1; }
       <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarProveedor('')">＋ Nuevo proveedor</button>
       <div id="comp-proveedores"><div class="loading">Cargando...</div></div>
     </div>
+  </div>
+</div>
+
+<!-- CONTEO DIARIO (Etapa 7) -->
+<div id="pantalla-conteo" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>📦 Conteo</h1>
+  </header>
+  <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="card" style="padding:12px 16px;">
+      <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cargarConteo()"></div>
+      <div class="nota">Cuenta <b>solo lo cerrado</b> (sacos, bolsas o cajas sin abrir), en números enteros. Lo abierto no cuenta.</div>
+      <div id="cnt-estado"></div>
+    </div>
+    <div class="card" style="padding:6px 14px;">
+      <div id="cnt-lista"><div class="loading">Cargando...</div></div>
+    </div>
+    <div id="cnt-pie"></div>
+  </div>
+</div>
+
+<!-- MODAL: CONTEO -->
+<div class="overlay" id="modal-cnt-overlay">
+  <div class="modal">
+    <div class="modal-title" id="mcnt-titulo">Conteo</div>
+    <div id="mcnt-cuerpo" style="margin-top:8px;"></div>
+    <button class="pin-cancelar" style="width:100%;margin-top:8px;" onclick="cerrarModalCnt()">Cerrar</button>
   </div>
 </div>
 
@@ -1306,6 +1353,7 @@ function renderInicio(){
   if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
   if(ver('empleados')) h+=tarjetaArea('🧑‍🍳','Empleados','Asistencia, adelantos y pagos',"irArea('empleados',abrirEmpleados)",cls('empleados'));
   if(ver('compras')) h+=tarjetaArea('🚚','Compras','Insumos y proveedores',"irArea('compras',abrirCompras)",cls('compras'));
+  if(ver('conteo')) h+=tarjetaArea('📦','Conteo','Lo que queda en el almacén (8:30 a.m.)',"irArea('conteo',abrirConteo)",cls('conteo'));
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
     h+=tarjetaArea(a.icono,a.nombre,'Próximamente',"irArea('"+a.id+"',function(){})",'pronto '+cls(a.id),'<span class="chip-pronto">Pronto</span>');
@@ -1369,7 +1417,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-conteo'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -2382,6 +2430,7 @@ function pantallaActual(){
   if(vis('pantalla-usuarios')) return 'Configuración';
   if(vis('pantalla-empleados')) return 'Empleados';
   if(vis('pantalla-compras')) return 'Compras';
+  if(vis('pantalla-conteo')) return 'Conteo de inventario';
   return 'Inicio';
 }
 
@@ -3167,7 +3216,7 @@ function pintarInsumos(){
   act.forEach(function(x){ var g=x.categoria||'Sin categoría'; if(!grupos[g]){ grupos[g]=[]; orden.push(g); } grupos[g].push(x); });
   orden.sort(function(a,b){ return a==='Sin categoría'?1:b==='Sin categoría'?-1:a.localeCompare(b); });
   var tile=function(x){ return '<div class="ins-tile'+(x.activo?'':' oculto')+'" onclick="editarInsumo(\''+x.id+'\')">'+fotoIns(x,'ins-foto')+
-    '<div class="ins-nom">'+esc(x.nombre)+'</div><div class="ins-uni">'+esc(textoUnidadIns(x))+'</div>'+precioTile(x.id)+'</div>'; };
+    '<div class="ins-nom">'+esc(x.nombre)+'</div><div class="ins-uni">'+esc(textoUnidadIns(x))+(x.conteo?' · 📦':'')+'</div>'+precioTile(x.id)+'</div>'; };
   var h='';
   orden.forEach(function(g){
     grupos[g].sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
@@ -3179,7 +3228,7 @@ function pintarInsumos(){
 function precioTile(id){ var p=(comprasData.precios||{})[id]; return p?'<div class="ins-precio">'+precioUnit(p.ultimo.precio)+'/'+esc(p.ultimo.unidadCompra)+' '+flechaCambio(p.cambio)+'</div>':''; }
 function editarInsumo(id){
   var x=id?comprasData.insumos.filter(function(i){ return i.id===id; })[0]:null;
-  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,fotoCambio:false}
+  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,conteo:!!x.conteo,fotoCambio:false}
     :{id:'',nombre:'',categoria:'',unidadCompra:'',contenido:'',unidadBase:'kg',foto:'',notas:'',activo:true,fotoCambio:false};
   compModal(x?x.nombre:'＋ Nuevo insumo','');
   pintarFormInsumo();
@@ -3187,6 +3236,7 @@ function editarInsumo(id){
 function leerFormInsumo(){
   ['nombre','categoria','unidadCompra','contenido','unidadBase','notas'].forEach(function(k){ var el=document.getElementById('ins-'+k); if(el) insEdit[k]=el.value; });
   var o=document.getElementById('ins-oculto'); if(o) insEdit.activo=!o.checked;
+  var k=document.getElementById('ins-conteo'); if(k) insEdit.conteo=k.checked;
 }
 function setInsumo(campo,valor){ leerFormInsumo(); insEdit[campo]=valor; pintarFormInsumo(); }
 function pintarFormInsumo(){
@@ -3210,6 +3260,7 @@ function pintarFormInsumo(){
      '<input type="hidden" id="ins-unidadBase" value="'+esc(c.unidadBase)+'">'+
      '<div class="nota">Sirve para el inventario y las recetas (ej. 1 saco = 50 kg, 1 caja = 30 unidades).</div></div>';
   h+='<div class="form-group"><label>Notas (opcional)</label><input type="text" id="ins-notas" value="'+esc(c.notas)+'" placeholder="Ej. la de bolsa azul"></div>';
+  h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-conteo"'+(c.conteo?' checked':'')+'> 📦 Se cuenta a diario (sale en el Conteo de la mañana)</label>';
   if(c.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-oculto"'+(c.activo?'':' checked')+'> Ya no se usa (ocultarlo)</label>';
   h+='<button class="btn-dark" style="width:100%;padding:13px;" id="ins-guardar" onclick="guardarInsumoForm()">'+(c.desdeCompra!=null?'Crear y volver a la compra':'Guardar')+'</button>';
   if(c.desdeCompra!=null){
@@ -3248,7 +3299,7 @@ function guardarInsumoForm(){
   leerFormInsumo();
   var c=insEdit, b=document.getElementById('ins-guardar');
   var d={id:c.id,nombre:c.nombre,categoria:c.categoria,unidadCompra:c.unidadCompra,contenido:c.contenido===''?'':parseFloat(String(c.contenido).replace(',','.')),
-    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false};
+    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false,conteo:!!c.conteo};
   if(c.fotoCambio||!c.id) d.foto=c.foto||'';
   if(!String(d.nombre).trim()){ toast('Escribe el nombre'); return; }
   if(!String(d.unidadCompra).trim()){ toast('Elige cómo se compra'); return; }
@@ -3314,6 +3365,158 @@ function cerrarModalCompBoton(){
   if(compraGuardada){ volverACompra(); return; }
   if(compraNueva&&compraNueva.items.length&&!confirm('¿Salir sin guardar esta compra?')) return;
   cerrarModalComp();
+}
+
+// ============ CONTEO DIARIO (Etapa 7) ============
+// Se cuenta lo CERRADO, en la unidad de compra y en enteros. Cada número empieza con lo esperado
+// (conteo anterior + lo comprado desde entonces); los que no se tocan se ven punteados.
+var contData=null, contVals={}, contTocado={}, contExtra=[];
+function conteoVisible(){ var el=document.getElementById('pantalla-conteo'); return el&&getComputedStyle(el).display!=='none'; }
+function abrirConteo(){
+  ocultarPantallas();
+  document.getElementById('pantalla-conteo').style.display='block';
+  window.scrollTo(0,0);
+  var f=document.getElementById('cnt-fecha'); f.value=hoyISO(); f.max=hoyISO();
+  cargarConteo();
+}
+function cargarConteo(){
+  var f=document.getElementById('cnt-fecha'), fecha=f.value||hoyISO();
+  if(fecha>hoyISO()){ fecha=hoyISO(); f.value=fecha; }
+  document.getElementById('cnt-lista').innerHTML='<div class="loading">Cargando...</div>';
+  document.getElementById('cnt-estado').innerHTML=''; document.getElementById('cnt-pie').innerHTML='';
+  gs().withSuccessHandler(function(r){
+    contData=r; contVals={}; contTocado={}; contExtra=[];
+    idsConteo().forEach(valorInicialConteo);
+    pintarConteo();
+  }).withFailureHandler(errorCarga('cnt-lista')).getDatosConteo(fecha);
+}
+function insConteo(id){ return contData.insumos.filter(function(x){ return x.id===id; })[0]; }
+function idsConteo(){
+  return contData.insumos.filter(function(x){
+    var it=contData.items[x.id];
+    return (x.conteo&&x.activo)||(it&&it.contado!==null)||contExtra.indexOf(x.id)!==-1;
+  }).sort(function(a,b){
+    var ca=a.categoria||'~', cb=b.categoria||'~';
+    return ca!==cb?ca.localeCompare(cb):a.nombre.localeCompare(b.nombre);
+  }).map(function(x){ return x.id; });
+}
+function valorInicialConteo(id){
+  var it=contData.items[id];
+  if(it&&it.contado!==null){ contVals[id]=it.contado; contTocado[id]=true; }
+  else { contVals[id]=it&&it.esperado!==null?Math.max(0,Math.round(it.esperado)):''; contTocado[id]=false; }
+}
+function pluralUni(u,n){
+  u=String(u||'');
+  if(n===1||!u||['kg','g','l','lt','ml'].indexOf(u)!==-1) return u;
+  var m={'unidad':'unidades','balón':'balones','balon':'balones'};
+  if(m[u]) return m[u];
+  return /[aeiouáéó]$/i.test(u)?u+'s':u+'es';
+}
+function diaConteo(f){
+  if(f===sumarDias(contData.fecha,-1)) return 'ayer';
+  var p=f.split('-'); return p[2]+'/'+p[1];
+}
+function subConteo(x,it){
+  if(!it||!it.anterior) return 'Primer conteo: pon cuántos hay cerrados';
+  var t='Antes ('+diaConteo(it.anterior.fecha)+'): '+numEmp(it.anterior.cantidad);
+  if(it.compras) t+=' · compraste '+numEmp(it.compras);
+  return t;
+}
+function pintarConteo(){
+  var D=contData, ids=idsConteo(), est=document.getElementById('cnt-estado');
+  if(D.contadoPor.length) est.innerHTML='<div class="cnt-estado ok">✓ '+(D.fecha===hoyISO()?'Hoy ya se contó':'Este día ya se contó')+' (por '+esc(D.contadoPor.join(', '))+'). Si algo está mal, corrígelo y guarda de nuevo.</div>';
+  else if(D.fecha===hoyISO()) est.innerHTML='<div class="cnt-estado">⏰ Falta el conteo de hoy.</div>';
+  else est.innerHTML='<div class="cnt-estado">Ese día no se contó. Puedes apuntarlo ahora.</div>';
+  var lista=document.getElementById('cnt-lista'), pie=document.getElementById('cnt-pie');
+  var btnElegir='<button class="btn-sec" style="flex:1;padding:11px;" onclick="elegirQueSeCuenta()">⚙️ Qué se cuenta</button>';
+  if(!D.insumos.some(function(x){ return x.activo; })){
+    lista.innerHTML='<div class="empty">Todavía no hay insumos<small>Agrégalos primero en 🚚 Compras → Insumos.</small></div>'; pie.innerHTML=''; return;
+  }
+  if(!ids.length){
+    lista.innerHTML='<div class="empty">Elige qué insumos se cuentan cada mañana<small>Por ejemplo harina, azúcar, manteca. Los demás se pueden contar cuando quieras.</small></div>'+
+      '<div class="adel-btns" style="margin:0 0 12px;">'+btnElegir+'</div>';
+    pie.innerHTML=''; return;
+  }
+  lista.innerHTML=ids.map(function(id){
+    var x=insConteo(id), it=D.items[id], v=contVals[id];
+    return '<div class="cnt-fila'+(contTocado[id]?'':' sintocar')+'" id="cntf-'+id+'">'+fotoIns(x,'cnt-foto')+
+      '<div class="cnt-info"><div class="cnt-nom">'+esc(x.nombre)+'</div><div class="cnt-sub">'+esc(subConteo(x,it))+'</div></div>'+
+      '<div><div class="cnt-step"><button class="cnt-btn" onclick="pasoConteo(\''+id+'\',-1)" aria-label="menos">−</button>'+
+      '<input class="cnt-num" type="number" inputmode="numeric" min="0" step="1" id="cntv-'+id+'" value="'+esc(v)+'" oninput="escribirConteo(\''+id+'\',this.value)" onfocus="this.select()">'+
+      '<button class="cnt-btn" onclick="pasoConteo(\''+id+'\',1)" aria-label="más">＋</button></div>'+
+      '<div class="cnt-uni" id="cntu-'+id+'">'+esc(pluralUni(x.unidadCompra,v))+'</div></div></div>';
+  }).join('');
+  pie.innerHTML='<div class="adel-btns" style="margin:0 0 8px;">'+btnElegir+
+      '<button class="btn-sec" style="flex:1;padding:11px;" onclick="contarOtro()">＋ Contar otro</button></div>'+
+    '<div class="cnt-pie"><button class="btn-dark" style="width:100%;padding:15px;font-size:16px;" id="cnt-guardar" onclick="guardarConteoUI()">'+(D.contadoPor.length?'Guardar corrección':'Guardar conteo')+'</button>'+
+    '<div class="nota" style="text-align:center;margin-top:6px;">Los punteados no los tocaste: se guardan con lo que había más lo que compraste.</div></div>';
+}
+function marcarFilaConteo(id){
+  var f=document.getElementById('cntf-'+id); if(f) f.classList.toggle('sintocar',!contTocado[id]);
+  var u=document.getElementById('cntu-'+id), x=insConteo(id); if(u&&x) u.textContent=pluralUni(x.unidadCompra,contVals[id]);
+}
+function pasoConteo(id,d){
+  var v=contVals[id]===''?0:Number(contVals[id])||0;
+  if(!(contVals[id]===''&&d>0)) v=Math.max(0,v+d);
+  contVals[id]=v; contTocado[id]=true;
+  var el=document.getElementById('cntv-'+id); if(el) el.value=v;
+  marcarFilaConteo(id);
+}
+function escribirConteo(id,val){
+  val=String(val).trim();
+  contVals[id]=val===''?'':Math.max(0,Math.floor(Number(val)||0));
+  contTocado[id]=true;
+  marcarFilaConteo(id);
+}
+function guardarConteoUI(){
+  var ids=idsConteo(), faltan=ids.filter(function(id){ return contVals[id]===''; });
+  if(faltan.length){
+    toast('Falta contar: '+faltan.map(function(id){ return insConteo(id).nombre; }).join(', '));
+    var el=document.getElementById('cntv-'+faltan[0]); if(el){ el.scrollIntoView({block:'center'}); el.focus(); }
+    return;
+  }
+  var b=document.getElementById('cnt-guardar'), txt=b.textContent;
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(){
+    toast('✅ Conteo guardado'); cargarConteo();
+  }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txt; toast('❌ '+err.message); })
+    .guardarConteo({fecha:contData.fecha,items:ids.map(function(id){ return {insumoId:id,cantidad:contVals[id]}; })});
+}
+function cntModal(titulo,html){
+  document.getElementById('mcnt-titulo').textContent=titulo;
+  document.getElementById('mcnt-cuerpo').innerHTML=html;
+  document.getElementById('modal-cnt-overlay').classList.add('open');
+}
+function cerrarModalCnt(){ document.getElementById('modal-cnt-overlay').classList.remove('open'); }
+function tileConteo(x,sel,onclick){
+  return '<div class="ins-tile'+(sel?' elegido':'')+'" data-id="'+esc(x.id)+'" onclick="'+onclick+'">'+fotoIns(x,'ins-foto')+'<div class="ins-nom">'+(sel?'✓ ':'')+esc(x.nombre)+'</div></div>';
+}
+function elegirQueSeCuenta(){
+  var act=contData.insumos.filter(function(x){ return x.activo; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
+  cntModal('⚙️ Qué se cuenta cada mañana',
+    '<div class="nota">Toca los insumos que se cuentan a diario. Los demás puedes contarlos cuando quieras con "＋ Contar otro".</div>'+
+    '<div class="ins-grid" id="mcnt-grid" style="margin:10px 0;">'+act.map(function(x){ return tileConteo(x,x.conteo,'toggleTileConteo(this)'); }).join('')+'</div>'+
+    '<button class="btn-dark" style="width:100%;padding:13px;" id="mcnt-guardar" onclick="guardarQueSeCuentaUI()">Guardar</button>');
+}
+function toggleTileConteo(el){
+  el.classList.toggle('elegido');
+  var n=el.querySelector('.ins-nom'); n.textContent=(el.classList.contains('elegido')?'✓ ':'')+n.textContent.replace(/^✓ /,'');
+}
+function guardarQueSeCuentaUI(){
+  var ids=[].map.call(document.querySelectorAll('#mcnt-grid .ins-tile.elegido'),function(el){ return el.getAttribute('data-id'); });
+  var b=document.getElementById('mcnt-guardar'); b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(r){ cerrarModalCnt(); toast('✅ Se cuentan '+r.cuantos+' insumos'); cargarConteo(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar'; toast('❌ '+err.message); }).guardarQueSeCuenta(ids);
+}
+function contarOtro(){
+  var ya=idsConteo(), otros=contData.insumos.filter(function(x){ return x.activo&&ya.indexOf(x.id)===-1; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
+  if(!otros.length){ toast('Ya están todos los insumos en la lista'); return; }
+  cntModal('＋ Contar otro insumo','<div class="nota">Solo para este día. Para que salga siempre, usa "⚙️ Qué se cuenta".</div>'+
+    '<div class="ins-grid" style="margin-top:10px;">'+otros.map(function(x){ return tileConteo(x,false,"agregarOtroConteo('"+x.id+"')"); }).join('')+'</div>');
+}
+function agregarOtroConteo(id){
+  contExtra.push(id); valorInicialConteo(id); cerrarModalCnt(); pintarConteo();
+  var el=document.getElementById('cntv-'+id); if(el){ el.scrollIntoView({block:'center'}); el.focus(); }
 }
 
 // --- Compras: lista, nueva compra (tocando fotos) y detalle ---
