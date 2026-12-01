@@ -370,6 +370,17 @@ tr.new-row td { background: #eef7f1; }
 .cnt-fila.sintocar .cnt-step .cnt-num { color: var(--mut); border: 2px dashed #c9c9c2; font-weight: 600; }
 .cnt-uni { font-size: 11px; color: var(--mut); text-align: center; margin-top: 3px; }
 .cnt-step .cnt-num::-webkit-outer-spin-button, .cnt-step .cnt-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cnt-aviso { font-size: 12px; color: #b45309; margin-top: 3px; font-weight: 600; }
+.cns-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cns-fila:last-child { border-bottom: none; }
+.cns-fila.toca { cursor: pointer; }
+.cns-nom { font-weight: 700; font-size: 14.5px; }
+.cns-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
+.cns-monto { font-weight: 800; font-size: 15px; white-space: nowrap; text-align: right; }
+.cns-det { background: #fafaf7; border-radius: 10px; padding: 4px 10px; margin: 0 0 8px; }
+.cns-det .cns-fila { padding: 7px 0; }
+.cns-big { font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
+.cns-aviso { background: #fff7e0; color: #7a5a00; border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 6px; }
 .cnt-pie { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; margin-top: 6px; }
 
 .ficha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -733,6 +744,26 @@ tr.new-row td { background: #eef7f1; }
     <h1>📦 Conteo</h1>
   </header>
   <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="etabs">
+      <button class="etab active" id="cntab-contar" onclick="tabConteo('contar')">Contar</button>
+      <button class="etab" id="cntab-consumo" onclick="tabConteo('consumo')">Gasto</button>
+      <button class="etab" id="cntab-almacen" onclick="tabConteo('almacen')">Almacén</button>
+    </div>
+    <div id="cnt-t-consumo" style="display:none;">
+      <div class="card" style="padding:12px 16px;">
+        <div class="fecha-tabs" id="cns-periodos">
+          <button class="ftab active" data-p="semana" onclick="periodoConsumo('semana')">Esta semana</button>
+          <button class="ftab" data-p="pasada" onclick="periodoConsumo('pasada')">Semana pasada</button>
+          <button class="ftab" data-p="30" onclick="periodoConsumo('30')">30 días</button>
+        </div>
+        <div id="cns-resumen"><div class="loading">Cargando...</div></div>
+      </div>
+      <div id="cns-cuerpo"></div>
+    </div>
+    <div id="cnt-t-almacen" style="display:none;">
+      <div id="alm-cuerpo"><div class="loading">Cargando...</div></div>
+    </div>
+    <div id="cnt-t-contar">
     <div class="card" style="padding:12px 16px;">
       <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cargarConteo()"></div>
       <div class="nota">Cuenta <b>solo lo cerrado</b> (sacos, bolsas o cajas sin abrir), en números enteros. Lo abierto no cuenta.</div>
@@ -742,6 +773,7 @@ tr.new-row td { background: #eef7f1; }
       <div id="cnt-lista"><div class="loading">Cargando...</div></div>
     </div>
     <div id="cnt-pie"></div>
+    </div>
   </div>
 </div>
 
@@ -3382,6 +3414,7 @@ function abrirConteo(){
   document.getElementById('pantalla-conteo').style.display='block';
   window.scrollTo(0,0);
   var f=document.getElementById('cnt-fecha'); f.value=hoyISO(); f.max=hoyISO();
+  tabConteo('contar');
   cargarConteo();
 }
 function cargarConteo(){
@@ -3445,7 +3478,7 @@ function pintarConteo(){
   lista.innerHTML=ids.map(function(id){
     var x=insConteo(id), it=D.items[id], v=contVals[id];
     return '<div class="cnt-fila'+(contTocado[id]?'':' sintocar')+'" id="cntf-'+id+'">'+fotoIns(x,'cnt-foto')+
-      '<div class="cnt-info"><div class="cnt-nom">'+esc(x.nombre)+'</div><div class="cnt-sub">'+esc(subConteo(x,it))+'</div></div>'+
+      '<div class="cnt-info"><div class="cnt-nom">'+esc(x.nombre)+'</div><div class="cnt-sub">'+esc(subConteo(x,it))+'</div><div class="cnt-aviso" id="cntw-'+id+'">'+esc(avisoConteo(id))+'</div></div>'+
       '<div><div class="cnt-step"><button class="cnt-btn" onclick="pasoConteo(\''+id+'\',-1)" aria-label="menos">−</button>'+
       '<input class="cnt-num" type="number" inputmode="numeric" min="0" step="1" id="cntv-'+id+'" value="'+esc(v)+'" oninput="escribirConteo(\''+id+'\',this.value)" onfocus="this.select()">'+
       '<button class="cnt-btn" onclick="pasoConteo(\''+id+'\',1)" aria-label="más">＋</button></div>'+
@@ -3459,6 +3492,12 @@ function pintarConteo(){
 function marcarFilaConteo(id){
   var f=document.getElementById('cntf-'+id); if(f) f.classList.toggle('sintocar',!contTocado[id]);
   var u=document.getElementById('cntu-'+id), x=insConteo(id); if(u&&x) u.textContent=pluralUni(x.unidadCompra,contVals[id]);
+  var w=document.getElementById('cntw-'+id); if(w) w.textContent=avisoConteo(id);
+}
+function avisoConteo(id){
+  var it=contData.items[id], v=contVals[id];
+  if(!contTocado[id]||v===''||!it||it.esperado===null||!(Number(v)>it.esperado+0.0001)) return '';
+  return '↑ Hay más de lo esperado ('+numEmp(it.esperado)+'). ¿Falta apuntar una compra?';
 }
 function pasoConteo(id,d){
   var v=contVals[id]===''?0:Number(contVals[id])||0;
@@ -3487,6 +3526,97 @@ function guardarConteoUI(){
   }).withFailureHandler(function(err){ b.disabled=false; b.textContent=txt; toast('❌ '+err.message); })
     .guardarConteo({fecha:contData.fecha,items:ids.map(function(id){ return {insumoId:id,cantidad:contVals[id]}; })});
 }
+// --- Gasto (consumo) y Almacén: Etapa 7 parte 2 ---
+var cntTab='contar', cnsPeriodo='semana', cnsData=null, cnsAbierto={}, cnsPedido=0;
+function tabConteo(t){
+  cntTab=t;
+  ['contar','consumo','almacen'].forEach(function(x){
+    document.getElementById('cntab-'+x).classList.toggle('active',x===t);
+    document.getElementById('cnt-t-'+x).style.display=x===t?'block':'none';
+  });
+  if(t!=='contar') cargarConsumo();
+}
+function rangoConsumo(){
+  var hoy=hoyISO(), lun=lunesDeISO(hoy);
+  if(cnsPeriodo==='pasada') return [sumarDias(lun,-7),sumarDias(lun,-1)];
+  if(cnsPeriodo==='30') return [sumarDias(hoy,-29),hoy];
+  return [lun,hoy];
+}
+function periodoConsumo(p){
+  cnsPeriodo=p;
+  document.querySelectorAll('#cns-periodos .ftab').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-p')===p); });
+  cargarConsumo();
+}
+function cargarConsumo(){
+  var r=rangoConsumo();
+  if(cntTab==='consumo') document.getElementById('cns-resumen').innerHTML='<div class="loading">Cargando...</div>';
+  else document.getElementById('alm-cuerpo').innerHTML='<div class="loading">Cargando...</div>';
+  var pide=++cnsPedido;
+  gs().withSuccessHandler(function(d){ if(pide!==cnsPedido) return; cnsData=d; cnsAbierto={}; if(cntTab==='consumo') pintarConsumo(); else pintarAlmacen(); })
+    .withFailureHandler(errorCarga(cntTab==='consumo'?'cns-resumen':'alm-cuerpo')).getConsumo(r[0],r[1]);
+}
+function cantUni(n,u){ return numEmp(n)+' '+pluralUni(u,Number(numEmp(n))); }
+function cantBase(x,n,base){ return x.unidadBase&&x.unidadBase!==x.unidadCompra?' · '+numEmp(base)+' '+x.unidadBase:''; }
+function tituloDiaConsumo(d){
+  var p=d.fecha.split('-'), f=p[2]+'/'+p[1];
+  if(d.dias>1){ var q=sumarDias(d.desde,1).split('-'); return 'Del '+q[2]+'/'+q[1]+' al '+f+' <small style="color:var(--mut);font-weight:400;">(no se contó en medio)</small>'; }
+  return 'Pan '+diaCns(d.fecha);
+}
+function diaCns(f){
+  var p=f.split('-'), dm=p[2]+'/'+p[1];
+  if(f===hoyISO()) return 'de hoy ('+dm+')';
+  if(f===sumarDias(hoyISO(),-1)) return 'de ayer ('+dm+')';
+  return 'del '+['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(f+'T12:00:00').getDay()]+' '+dm;
+}
+function pintarConsumo(){
+  var D=cnsData, r=rangoConsumo(), h='';
+  var est=D.insumos.some(function(x){ return x.estimado; });
+  document.getElementById('cns-resumen').innerHTML=
+    '<div class="lbl" style="font-size:13px;color:var(--mut);margin-top:10px;">Gastado en insumos · '+fmtFecha(r[0]).slice(0,5)+' al '+fmtFecha(r[1]).slice(0,5)+'</div>'+
+    '<div class="cns-big">'+sol(D.total)+(est?' <small style="font-size:13px;color:var(--mut);font-weight:600;">*</small>':'')+'</div>'+
+    '<div class="nota">Gasto = lo que había + lo que se compró − lo que se cuenta. Cada saco se cobra al precio de su compra (lo más antiguo se gasta primero).</div>';
+  if(D.avisos.length){
+    h+='<div class="card" style="padding:12px 16px;">'+D.avisos.map(function(a){
+      return '<div class="cns-aviso">⚠️ '+fmtFecha(a.fecha).slice(0,5)+' · <b>'+esc(a.nombre)+'</b>: había '+cantUni(a.sobra,a.unidadCompra)+' más de lo esperado. ¿Falta apuntar una compra?</div>';
+    }).join('')+(puede('compras')?'<button class="btn-sec" style="width:100%;padding:10px;" onclick="irArea(\'compras\',abrirCompras)">🚚 Ir a Compras</button>':'')+'</div>';
+  }
+  if(!D.dias.length){
+    h+='<div class="card"><div class="empty">Todavía no hay gasto en estas fechas<small>Se calcula desde el segundo conteo: cuenten cada mañana y aquí sale cuánto se usó y cuánto costó.</small></div></div>';
+    document.getElementById('cns-cuerpo').innerHTML=h; return;
+  }
+  h+='<div class="card" style="padding:10px 16px;"><div class="emp-dia-tit">Por insumo</div>'+D.insumos.map(function(x){
+    return '<div class="cns-fila"><div><div class="cns-nom">'+esc(x.nombre)+'</div><div class="cns-sub">'+esc(cantUni(x.unidades,x.unidadCompra)+cantBase(x,x.unidades,x.base))+'</div></div>'+
+      '<div class="cns-monto">'+sol(x.costo)+(x.estimado?' *':'')+'</div></div>';
+  }).join('')+'</div>';
+  h+='<div class="card" style="padding:10px 16px;"><div class="emp-dia-tit">Por día</div><div class="emp-cargo">Toca un día para ver el detalle.</div>'+D.dias.map(function(d,i){
+    var abierto=cnsAbierto[i];
+    var r='<div class="cns-fila toca" onclick="cnsAbierto['+i+']=!cnsAbierto['+i+'];pintarConsumo();"><div class="cns-nom">'+(abierto?'▾ ':'▸ ')+tituloDiaConsumo(d)+'</div><div class="cns-monto">'+sol(d.costo)+'</div></div>';
+    if(abierto) r+='<div class="cns-det">'+d.items.map(function(it){
+      var x=D.insumos.filter(function(y){ return y.id===it.id; })[0]||{unidadCompra:'',unidadBase:''};
+      return '<div class="cns-fila"><div><div style="font-size:13.5px;font-weight:600;">'+esc(it.nombre)+'</div><div class="cns-sub">'+(it.unidades>0?esc(cantUni(it.unidades,x.unidadCompra)+cantBase(x,it.unidades,it.base)):'No se usó')+
+        (it.sobra>0?' · <span style="color:#b45309;">⚠️ '+esc(cantUni(it.sobra,x.unidadCompra))+' de más</span>':'')+'</div></div><div class="cns-monto" style="font-size:13.5px;">'+sol(it.costo)+(it.estimado?' *':'')+'</div></div>';
+    }).join('')+'</div>';
+    return r;
+  }).join('')+'</div>';
+  if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Estimado: lo que había en el primer conteo no tenía compra apuntada antes, así que se calculó con el precio conocido más cercano.</div>';
+  document.getElementById('cns-cuerpo').innerHTML=h;
+}
+function pintarAlmacen(){
+  var D=cnsData, l=D.almacen.filter(function(a){ return a.activo||a.cantidad>0; }), h='';
+  if(!l.length){
+    document.getElementById('alm-cuerpo').innerHTML='<div class="card"><div class="empty">Todavía no hay conteos<small>Cuando cuenten en la pestaña "Contar", aquí sale lo que hay y cuánto vale.</small></div></div>'; return;
+  }
+  var est=l.some(function(a){ return a.estimado; });
+  h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el almacén vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
+     '<div class="nota">Según el último conteo de cada insumo (solo lo cerrado), cada saco con el precio de la compra de la que viene.</div></div>';
+  h+='<div class="card" style="padding:10px 16px;">'+l.map(function(a){
+    return '<div class="cns-fila"><div><div class="cns-nom">'+esc(a.nombre)+'</div><div class="cns-sub">'+esc(cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base))+' · contado '+esc(a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':fmtFecha(a.fecha).slice(0,5))+'</div></div>'+
+      '<div class="cns-monto">'+sol(a.valor)+(a.estimado?' *':'')+'</div></div>';
+  }).join('')+'</div>';
+  if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Incluye algo del primer conteo sin compra apuntada antes: se valoró con el precio conocido más cercano.</div>';
+  document.getElementById('alm-cuerpo').innerHTML=h;
+}
+
 function cntModal(titulo,html){
   document.getElementById('mcnt-titulo').textContent=titulo;
   document.getElementById('mcnt-cuerpo').innerHTML=html;
