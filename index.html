@@ -374,6 +374,8 @@ tr.new-row td { background: #eef7f1; }
 .inv-info { flex: 1; min-width: 0; }
 .inv-barra { height: 10px; background: #ecece6; border-radius: 6px; overflow: hidden; margin: 5px 0 3px; }
 .inv-barra i { display: block; height: 100%; border-radius: 6px; transition: width .5s; }
+.inv-barra.cero { background: #f6d5d1; box-shadow: inset 0 0 0 1px #e8a39b; }
+.inv-cero { color: #c0392b !important; font-weight: 700; }
 .inv-der { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .inv-spark { width: 84px; height: 30px; display: block; }
 .inv-spark.vacio { font-size: 11px; color: var(--mut); width: auto; height: auto; }
@@ -3713,15 +3715,18 @@ function pintarAlmacen(){
      '<div class="nota">Último conteo de cada insumo más lo comprado después. Cada saco vale lo que costó en su compra (FIFO: lo más antiguo se gasta primero).</div></div>';
   h+='<div class="card" style="padding:6px 16px;">'+l.map(function(a){
     var dia=a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':fmtFecha(a.fecha).slice(0,5);
-    var sub=a.sinContar?cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base)+' comprado · sin contar'
+    var cero=!(a.cantidad>0);
+    var sub=a.sinDatos?'0 '+pluralUni(a.unidadCompra,0)+' · no hay (sin compras ni conteo)'
+      :cero?'0 '+pluralUni(a.unidadCompra,0)+' · no hay'+(a.fecha?' (contado '+dia+')':'')
+      :a.sinContar?cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base)+' comprado · sin contar'
       :cantUni(a.cantidad,a.unidadCompra)+cantBase(a,a.cantidad,a.base)+' · contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'');
     var pct=a.maximo>0?Math.max(0,Math.min(100,Math.round(a.cantidad/a.maximo*100))):0;
     var col=pct>=50?'#2e8b57':pct>=20?'#e0a526':'#d0453a';
     return '<div class="inv-fila">'+fotoIns(a,'inv-foto')+
       '<div class="inv-info"><div class="cns-nom">'+esc(a.nombre)+'</div>'+
-        '<div class="inv-barra" title="'+pct+'% de lo más que hubo en 30 días"><i style="width:'+pct+'%;background:'+col+';"></i></div>'+
-        '<div class="cns-sub">'+esc(sub)+'</div></div>'+
-      '<div class="inv-der">'+sparkInv(a.tendencia)+'<div class="cns-monto">'+sol(a.valor)+(a.estimado?' *':'')+'</div></div></div>';
+        '<div class="inv-barra'+(cero?' cero':'')+'" title="'+pct+'% de lo más que hubo en 30 días"><i style="width:'+pct+'%;background:'+col+';"></i></div>'+
+        '<div class="cns-sub'+(cero?' inv-cero':'')+'">'+esc(sub)+'</div></div>'+
+      '<div class="inv-der">'+sparkInv(a.tendencia)+'<div class="cns-monto'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div></div></div>';
   }).join('')+'</div>';
   h+='<div class="nota" style="margin:0 4px 10px;">La barra se llena según lo que hay frente a lo más que hubo en los últimos 30 días; el gráfico pequeño muestra cómo fue bajando o subiendo en cada conteo.</div>';
   if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Incluye algo del primer conteo sin compra apuntada antes: se valoró con el precio conocido más cercano.</div>';
