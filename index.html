@@ -411,6 +411,20 @@ tr.new-row td { background: #eef7f1; }
 .pan-usa { font-size: 11px; background: var(--pri); color: #fff; border-radius: 10px; padding: 2px 8px; margin-left: auto; }
 .pan-res { font-size: 12.5px; color: var(--pri-d); font-weight: 600; }
 .pan-calc { background: #fafaf7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+/* Cotizador */
+.cot-otro { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+.cot-otro input[type=text] { flex: 1; min-width: 0; }
+.cot-otro input[type=number] { width: 90px; flex: none; }
+.cot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.cot-unidad { text-align: center; font-size: 17px; margin: 12px 0 4px; }
+.cot-unidad b { font-size: 26px; color: var(--pri-d); }
+.cot-sug { background: var(--pri-l); border-radius: 12px; padding: 12px; text-align: center; margin-top: 8px; font-size: 14px; }
+.cot-sug.propio { background: #fafaf7; border: 1px solid var(--line); }
+.cot-sug small { display: block; color: var(--mut); font-size: 12.5px; margin-top: 2px; }
+.cot-grande { font-size: 26px; font-weight: 800; color: var(--pri-d); margin: 2px 0; }
+.cot-botones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.cot-botones .btn-sec { flex: 1; }
+.cot-editando { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff8e6; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 13.5px; }
 .ficha-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ficha-3 .form-group label { font-size: 11.5px; }
 .cnt-pie { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; margin-top: 6px; }
@@ -882,6 +896,22 @@ tr.new-row td { background: #eef7f1; }
     <div class="modal-title" id="mrec-titulo">Recetas</div>
     <div id="mrec-cuerpo" style="margin-top:8px;"></div>
     <button class="pin-cancelar" style="width:100%;margin-top:8px;" onclick="cerrarModalRec()">Cerrar</button>
+  </div>
+</div>
+
+<!-- COTIZADOR (Etapa 9) -->
+<div id="pantalla-cotizador" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>🧮 Cotizador</h1>
+  </header>
+  <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="etabs">
+      <button class="etab active" id="ctab-form" onclick="tabCotiz('form')">Cotizar</button>
+      <button class="etab" id="ctab-lista" onclick="tabCotiz('lista')">Guardadas</button>
+    </div>
+    <div id="cot-t-form"><div id="cot-form"><div class="loading">Cargando...</div></div></div>
+    <div id="cot-t-lista" style="display:none;"><div class="card"><div id="cot-lista"><div class="loading">Cargando...</div></div></div></div>
   </div>
 </div>
 
@@ -1495,6 +1525,7 @@ function renderInicio(){
   if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
   if(ver('produccion')) h+=tarjetaArea('🥖','Producción','Apuntar los panes que se hicieron',"irArea('produccion',abrirProduccion)",cls('produccion'));
   if(ver('recetas')) h+=tarjetaArea('📖','Recetas y panes','Panes, recetas y cuánto cuesta cada pan',"irArea('recetas',abrirRecetas)",cls('recetas'));
+  if(ver('cotizador')) h+=tarjetaArea('🧮','Cotizador','Cuánto cuesta hacer algo y a cuánto venderlo',"irArea('cotizador',abrirCotizador)",cls('cotizador'));
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
     h+=tarjetaArea(a.icono,a.nombre,'Próximamente',"irArea('"+a.id+"',function(){})",'pronto '+cls(a.id),'<span class="chip-pronto">Pronto</span>');
@@ -1558,7 +1589,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion','pantalla-cotizador'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -2600,6 +2631,7 @@ function pantallaActual(){
   if(vis('pantalla-compras')) return 'Inventario › '+(INV_TABS[invTab]||'');
   if(vis('pantalla-produccion')) return 'Producción';
   if(vis('pantalla-recetas')) return 'Recetas y panes › '+(recTab==='panes'?'Panes':'Recetas');
+  if(vis('pantalla-cotizador')) return 'Cotizador';
   return 'Inicio';
 }
 
@@ -3855,6 +3887,282 @@ function copiarRecetaUI(id){
     .withFailureHandler(function(err){ toast('❌ '+err.message); }).copiarReceta(id);
 }
 
+// ============ COTIZADOR (Etapa 9, parte 1) ============
+// Una tanda: ingredientes (último precio) + cuántas salen + empaque por cada unidad + otros costos
+// → costo de cada una, precio sugerido con la ganancia en % y, si pone su precio, cuánto gana.
+// Lo que se va llenando se guarda en el celular (borrador) para no perderlo si se sale.
+var cotData=null, cotTab='form', cotEdit=null, COT_BORRADOR='cotizBorrador';
+function cotVacia(){ return {id:'',nombre:'',ingredientes:[],rindeModo:'unidades',unidades:'',masaKg:'',pesoG:'',empaques:[],otros:[],margen:50,precio:'',notas:'',agregando:'',q:''}; }
+function abrirCotizador(){
+  ocultarPantallas();
+  document.getElementById('pantalla-cotizador').style.display='block';
+  window.scrollTo(0,0);
+  if(!cotEdit){
+    try{ cotEdit=JSON.parse(localStorage.getItem(COT_BORRADOR)||'null'); }catch(e){ cotEdit=null; }
+    if(!cotEdit||typeof cotEdit!=='object'||!Array.isArray(cotEdit.ingredientes)) cotEdit=cotVacia();
+  }
+  cotEdit.agregando=''; cotEdit.q='';
+  tabCotiz(cotTab||'form');
+  cargarCotizador();
+}
+function tabCotiz(t){
+  cotTab=t;
+  ['form','lista'].forEach(function(x){
+    document.getElementById('ctab-'+x).classList.toggle('active',x===t);
+    document.getElementById('cot-t-'+x).style.display=x===t?'block':'none';
+  });
+  if(cotData) pintarCotizTab();
+}
+function cargarCotizador(cb){
+  gs().withSuccessHandler(function(d){ cotData=d; pintarCotizTab(); if(cb) cb(); })
+    .withFailureHandler(errorCarga(cotTab==='form'?'cot-form':'cot-lista')).getDatosCotizador();
+}
+function pintarCotizTab(){
+  var n=(cotData.cotizaciones||[]).length;
+  document.getElementById('ctab-lista').textContent='Guardadas'+(n?' ('+n+')':'');
+  if(cotTab==='form') pintarFormCotiz(); else pintarListaCotiz();
+}
+function insCot(id){ return (cotData.insumos||[]).filter(function(x){ return x.id===id; })[0]||{id:id,nombre:'(insumo borrado)',categoria:'',unidades:['kg'],unidadCosto:'kg',costoBase:null,foto:''}; }
+function guardarBorradorCotiz(){ try{ localStorage.setItem(COT_BORRADOR,JSON.stringify(cotEdit)); }catch(e){} }
+function redondearPrecio(n){ return n>0?Math.ceil(Math.round(n*10000)/1000-1e-9)/10:0; }
+function sugerenciasOtros(){
+  var usados=cotEdit.otros.map(function(o){ return String(o.nombre).trim().toLowerCase(); });
+  return (cotData.otrosFrecuentes||[]).filter(function(o){ return usados.indexOf(o.nombre.toLowerCase())===-1; });
+}
+
+function pintarFormCotiz(){
+  var C=cotEdit, h='', recs=cotData.recetas||[];
+  h+='<div class="card">';
+  if(C.id) h+='<div class="cot-editando"><span>✏️ Estás cambiando una cotización guardada</span><button class="btn-sec" style="padding:5px 10px;font-size:13px;" onclick="nuevaCotiz()">＋ Nueva</button></div>';
+  h+='<div class="form-group"><label>¿Qué vas a cotizar?</label><input type="text" id="cot-nombre" value="'+esc(C.nombre)+'" placeholder="Ej. Pan de yema para pedido" oninput="cotEdit.nombre=this.value;guardarBorradorCotiz()"></div>';
+  if(recs.length) h+='<div class="form-group" style="margin-bottom:0;"><label>Empezar con los ingredientes de una receta (opcional)</label><select onchange="cotDesdeReceta(this.value);this.value=\'\'"><option value="">— Elegir receta —</option>'+
+    recs.map(function(r){ return '<option value="'+r.id+'">'+esc(r.nombre)+'</option>'; }).join('')+'</select></div>';
+  h+='</div>';
+  // Ingredientes
+  h+='<div class="card"><div class="emp-dia-tit">🌾 Ingredientes de la masa</div><div class="emp-cargo">Lo que lleva <b>una tanda</b>. Se usa el último precio de compra.</div><div style="margin-top:10px;">'+lineasCotiz('ingredientes')+'</div>'+
+     '<div class="emp-tot grande" style="margin-top:4px;"><span>Costo de la masa</span><span id="cot-masa"></span></div>'+agregarCotizHtml('ing')+'</div>';
+  // Cuántas salen
+  var modo=function(m,ico,tit,cuerpo){
+    return '<div class="pan-modo'+(C.rindeModo===m?' sel':'')+'"><label class="pan-modo-tit"><input type="radio" name="cot-modo"'+(C.rindeModo===m?' checked':'')+' onchange="cotModo(\''+m+'\')"> '+ico+' <b>'+tit+'</b></label>'+(C.rindeModo===m?cuerpo:'')+'</div>';
+  };
+  h+='<div class="card"><div class="emp-dia-tit">🥖 ¿Cuántas salen de la tanda?</div><div style="margin-top:10px;">';
+  h+=modo('unidades','🔢','Sé cuántas salen','<div class="cfg-fila"><input type="number" inputmode="numeric" min="0" value="'+esc(C.unidades)+'" placeholder="Ej. 120" oninput="cotCampo(\'unidades\',this.value)"> unidades</div>');
+  h+=modo('peso','⚖️','Por el peso de la masa','<div class="ficha-2"><div class="form-group" style="margin-bottom:6px;"><label>Kg de masa que sale</label><input type="number" inputmode="decimal" min="0" step="0.1" value="'+esc(C.masaKg)+'" placeholder="Ej. 6" oninput="cotCampo(\'masaKg\',this.value)"></div>'+
+     '<div class="form-group" style="margin-bottom:6px;"><label>Peso de cada una (g)</label><input type="number" inputmode="decimal" min="0" value="'+esc(C.pesoG)+'" placeholder="Ej. 50" oninput="cotCampo(\'pesoG\',this.value)"></div></div><div class="nota" id="cot-kgnota"></div>');
+  h+='<div class="pan-res" id="cot-unid"></div></div></div>';
+  // Empaque
+  h+='<div class="card"><div class="emp-dia-tit">🛍️ Empaque por cada unidad</div><div class="emp-cargo">Bolsa, caja, amarre, pirotín… lo que lleva <b>cada una</b>. Si no lleva, déjalo vacío.</div><div style="margin-top:10px;">'+lineasCotiz('empaques')+'</div>'+
+     '<div class="emp-tot" id="cot-emp-tot"></div>'+agregarCotizHtml('emp')+'</div>';
+  // Otros costos
+  h+='<div class="card"><div class="emp-dia-tit">🔥 Otros costos de la tanda</div><div class="emp-cargo">Gas, luz, mano de obra… lo que cuesta hacer <b>toda la tanda</b>, en soles.</div><div style="margin-top:10px;">';
+  C.otros.forEach(function(o,k){
+    h+='<div class="cot-otro"><input type="text" id="cot-otro-'+k+'" value="'+esc(o.nombre)+'" placeholder="Ej. Gas" oninput="cotOtro('+k+',\'nombre\',this.value)"><span>S/</span>'+
+       '<input type="number" inputmode="decimal" min="0" step="0.1" id="cot-otromonto-'+k+'" value="'+esc(o.monto)+'" placeholder="0.00" oninput="cotOtro('+k+',\'monto\',this.value)"><button class="nc-quitar" onclick="quitarOtroCotiz('+k+')">✕</button></div>';
+  });
+  h+='<div class="cot-chips">'+sugerenciasOtros().map(function(o,i){ return '<button class="emp-chip" onclick="agregarOtroCotiz('+i+')">＋ '+esc(o.nombre)+(o.monto!==null&&o.monto>0?' '+precioUnit(o.monto):'')+'</button>'; }).join('')+
+     '<button class="emp-chip" onclick="agregarOtroCotiz(-1)">＋ Otro</button></div><div class="emp-tot" id="cot-otros-tot"></div></div></div>';
+  // Resultado
+  h+='<div class="card"><div class="emp-dia-tit">🧮 Resultado</div><div id="cot-resultado" style="margin-top:6px;"></div>';
+  h+='<div class="ficha-2" style="margin-top:12px;"><div class="form-group" style="margin-bottom:6px;"><label>Ganancia que quieres (%)</label><input type="number" inputmode="decimal" min="0" id="cot-margen" value="'+esc(C.margen)+'" oninput="cotCampo(\'margen\',this.value)"></div>'+
+     '<div class="form-group" style="margin-bottom:6px;"><label>Tu precio (opcional, S/)</label><input type="number" inputmode="decimal" min="0" step="0.05" id="cot-precio" value="'+esc(C.precio)+'" placeholder="Ej. 0.50" oninput="cotCampo(\'precio\',this.value)"></div></div>';
+  h+='<div class="cot-chips">'+[30,50,80,100].map(function(m){ return '<button class="emp-chip" onclick="cotMargen('+m+')">'+m+'%</button>'; }).join('')+'</div>';
+  h+='<div id="cot-precios"></div>';
+  h+='<div class="form-group" style="margin-top:12px;"><label>Notas (opcional)</label><input type="text" value="'+esc(C.notas)+'" placeholder="Ej. pedido de la señora Rosa para el sábado" oninput="cotEdit.notas=this.value;guardarBorradorCotiz()"></div>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="cot-guardar" onclick="guardarCotizForm()">💾 '+(C.id?'Guardar cambios':'Guardar cotización')+'</button>';
+  h+='<div class="cot-botones"><button class="btn-sec" onclick="copiarResumenCotiz()">📋 Copiar resumen</button>';
+  h+=C.id?'<button class="btn-sec" onclick="duplicarCotiz()">📄 Hacer una copia</button><button class="btn-sec" style="color:#c0392b;" onclick="quitarCotizUI()">🗑️ Quitar</button>'
+         :'<button class="btn-sec" onclick="limpiarCotiz()">🧹 Empezar de nuevo</button>';
+  h+='</div></div>';
+  document.getElementById('cot-form').innerHTML=h;
+  if(C.agregando) pintarGridCotiz();
+  actualizarCotiz();
+}
+function lineasCotiz(campo){
+  var L=cotEdit[campo];
+  if(!L.length) return '<div class="nota" style="margin-bottom:8px;">'+(campo==='ingredientes'?'Todavía no hay ingredientes. Toca "＋ Agregar ingrediente".':'Sin empaque.')+'</div>';
+  return L.map(function(it,k){
+    var ins=insCot(it.insumoId);
+    return '<div class="nc-linea">'+fotoIns(ins,'nc-foto')+'<div style="flex:1;min-width:0;"><div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+
+      '<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.1" id="cot-cant-'+campo+'-'+k+'" value="'+esc(it.cantidad)+'" oninput="cotLinea(\''+campo+'\','+k+',\'cantidad\',this.value)">'+
+      '<select onchange="cotLinea(\''+campo+'\','+k+',\'unidad\',this.value)">'+ins.unidades.map(function(u){ return '<option'+(u===it.unidad?' selected':'')+'>'+esc(u)+'</option>'; }).join('')+'</select>'+
+      (campo==='empaques'?' por cada una':'')+'</div><div class="nc-info" id="cot-info-'+campo+'-'+k+'"></div></div>'+
+      '<div style="text-align:right;"><button class="nc-quitar" onclick="quitarLineaCotiz(\''+campo+'\','+k+')">✕</button><div class="nc-sub" id="cot-sub-'+campo+'-'+k+'"></div></div></div>';
+  }).join('');
+}
+function agregarCotizHtml(tipo){
+  if(cotEdit.agregando!==tipo) return '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="abrirAgregarCotiz(\''+tipo+'\')">＋ Agregar '+(tipo==='ing'?'ingrediente':'empaque')+'</button>';
+  return '<div class="ficha-tit" style="display:flex;justify-content:space-between;align-items:center;">Toca para agregar <button class="btn-sec" style="padding:4px 12px;font-size:13px;" onclick="abrirAgregarCotiz(\'\')">Listo</button></div>'+
+    '<input type="text" id="cot-buscar" placeholder="🔍 Buscar" value="'+esc(cotEdit.q)+'" oninput="cotEdit.q=this.value;pintarGridCotiz()"><div class="ins-grid" id="cot-grid" style="margin-top:8px;"></div>';
+}
+function abrirAgregarCotiz(t){
+  cotEdit.agregando=t; cotEdit.q=''; pintarFormCotiz();
+  var b=document.getElementById('cot-buscar'); if(b) b.scrollIntoView({block:'center'});
+}
+function pintarGridCotiz(){
+  var C=cotEdit, tipo=C.agregando, campo=tipo==='ing'?'ingredientes':'empaques', q=(C.q||'').trim().toLowerCase(), el=document.getElementById('cot-grid');
+  if(!el) return;
+  var lista=(cotData.insumos||[]).filter(function(x){ return x.activo&&(tipo==='ing'?x.tipo!=='material':x.tipo==='material')&&(!q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1); })
+    .sort(function(a,b){ return (a.categoria||'~').localeCompare(b.categoria||'~')||a.nombre.localeCompare(b.nombre); });
+  el.innerHTML=lista.map(function(x){
+    var ya=C[campo].some(function(it){ return it.insumoId===x.id; });
+    return '<div class="ins-tile'+(ya?' elegido':'')+'" onclick="agregarLineaCotiz(\''+campo+'\',\''+x.id+'\')">'+fotoIns(x,'ins-foto')+'<div class="ins-nom">'+(ya?'✓ ':'')+esc(x.nombre)+'</div>'+
+      '<div class="ins-uni">'+(x.costoBase!==null?solesC(x.costoBase)+' '+esc(porUnidad(x.unidadCosto)):'sin precio')+'</div></div>';
+  }).join('')||'<div class="nota">'+(q?'No encontré ese insumo.':tipo==='ing'?'No hay ingredientes. Agrégalos en 📦 Inventario → Insumos.':'No hay empaques. Agrégalos en 📦 Inventario → Insumos → 🛍️ Empaques y materiales.')+'</div>';
+}
+function agregarLineaCotiz(campo,id){
+  var L=cotEdit[campo];
+  if(L.some(function(it){ return it.insumoId===id; })){ toast('Ya está agregado'); return; }
+  L.push({insumoId:id,cantidad:campo==='empaques'?1:'',unidad:insCot(id).unidades[0]});
+  cotEdit.q=''; guardarBorradorCotiz(); pintarFormCotiz();
+  var inp=document.getElementById('cot-cant-'+campo+'-'+(L.length-1)); if(inp){ inp.focus(); if(campo==='empaques') inp.select(); }
+}
+function quitarLineaCotiz(campo,k){ cotEdit[campo].splice(k,1); guardarBorradorCotiz(); pintarFormCotiz(); }
+function cotLinea(campo,k,prop,v){ cotEdit[campo][k][prop]=v; guardarBorradorCotiz(); actualizarCotiz(); }
+function cotCampo(k,v){ cotEdit[k]=v; guardarBorradorCotiz(); actualizarCotiz(); }
+function cotModo(m){ cotEdit.rindeModo=m; guardarBorradorCotiz(); pintarFormCotiz(); }
+function cotMargen(m){ cotEdit.margen=m; var el=document.getElementById('cot-margen'); if(el) el.value=m; guardarBorradorCotiz(); actualizarCotiz(); }
+function cotOtro(k,prop,v){ cotEdit.otros[k][prop]=v; guardarBorradorCotiz(); actualizarCotiz(); }
+function quitarOtroCotiz(k){ cotEdit.otros.splice(k,1); guardarBorradorCotiz(); pintarFormCotiz(); }
+function agregarOtroCotiz(i){
+  var o=i>=0?sugerenciasOtros()[i]:null;
+  cotEdit.otros.push({nombre:o?o.nombre:'',monto:o&&o.monto>0?o.monto:''});
+  guardarBorradorCotiz(); pintarFormCotiz();
+  var k=cotEdit.otros.length-1, el=document.getElementById(o?'cot-otromonto-'+k:'cot-otro-'+k); if(el) el.focus();
+}
+function cotDesdeReceta(id){
+  var r=(cotData.recetas||[]).filter(function(x){ return x.id===id; })[0]; if(!r) return;
+  if(cotEdit.ingredientes.length&&!confirm('¿Cambiar los ingredientes de ahora por los de "'+r.nombre+'"?')) return;
+  cotEdit.ingredientes=r.items.map(function(it){ return {insumoId:it.insumoId,cantidad:it.cantidad,unidad:it.unidad}; });
+  if(r.rindeKg>0){ cotEdit.rindeModo='peso'; cotEdit.masaKg=r.rindeKg; }
+  if(!String(cotEdit.nombre).trim()) cotEdit.nombre=r.nombre;
+  guardarBorradorCotiz(); pintarFormCotiz();
+  toast('📖 Ingredientes de '+r.nombre+(r.rindeKg>0?' (rinde '+numEmp(r.rindeKg)+' kg)':'')+'. Cámbialos si quieres.');
+}
+// Las mismas cuentas que hace el servidor (Cotizador.js)
+function calcCotizUI(){
+  var C=cotEdit, sinP=[], kg=0;
+  var costear=function(it){
+    var ins=insCot(it.insumoId), base=numF(it.cantidad)*factorUnidad(ins,it.unidad), costo=ins.costoBase!==null?base*ins.costoBase:0;
+    if(ins.costoBase===null) sinP.push(ins.nombre);
+    return {ins:ins,base:base,costo:costo};
+  };
+  var ing=C.ingredientes.map(costear), emp=C.empaques.map(costear);
+  ing.forEach(function(l){ var ub=l.ins.unidadCosto; kg+=(ub==='kg'||ub==='litros')?l.base:(ub==='g'||ub==='ml')?l.base/1000:0; });
+  var suma=function(L){ return L.reduce(function(a,l){ return a+l.costo; },0); };
+  var masa=suma(ing), empU=suma(emp), otros=C.otros.reduce(function(a,o){ return a+numF(o.monto); },0), mk=numF(C.masaKg), pg=numF(C.pesoG);
+  var n=C.rindeModo==='peso'?(mk>0&&pg>0?Math.floor(mk*1000/pg+1e-9):0):Math.floor(numF(C.unidades));
+  var total=masa+otros+empU*n, cu=n>0?total/n:0, sug=n>0?cu*(1+numF(C.margen)/100):0;
+  return {ing:ing,emp:emp,sinP:sinP,kg:kg,masa:masa,empU:empU,otros:otros,n:n,total:total,cu:cu,sug:sug,red:redondearPrecio(sug),precio:numF(C.precio)};
+}
+function actualizarCotiz(){
+  if(!cotEdit||!document.getElementById('cot-masa')) return;
+  var R=calcCotizUI(), C=cotEdit, set=function(id,html){ var el=document.getElementById(id); if(el) el.innerHTML=html; };
+  [['ingredientes',R.ing],['empaques',R.emp]].forEach(function(par){
+    par[1].forEach(function(l,k){
+      set('cot-sub-'+par[0]+'-'+k,l.ins.costoBase!==null&&l.base>0?solesC(l.costo):'');
+      set('cot-info-'+par[0]+'-'+k,l.ins.costoBase!==null?solesC(l.ins.costoBase)+' '+esc(porUnidad(l.ins.unidadCosto)):'<span style="color:#b45309;">sin precio: apunta una compra</span>');
+    });
+  });
+  set('cot-masa',solC(R.masa));
+  set('cot-kgnota',R.kg>0?'Los ingredientes suman ≈ '+numEmp(R.kg)+' kg (sin contar el agua).':'');
+  set('cot-unid',R.n>0?'= <b>'+R.n+'</b> unidades por tanda':(C.rindeModo==='peso'?'Pon los kg de masa y el peso de cada una.':''));
+  set('cot-emp-tot',C.empaques.length?'<span>Empaque</span><span>'+solesC(R.empU)+' c/u'+(R.n?' × '+R.n+' = <b>'+solC(R.empU*R.n)+'</b>':'')+'</span>':'');
+  set('cot-otros-tot',C.otros.length?'<span>Otros costos</span><b>'+solC(R.otros)+'</b>':'');
+  var h='<div class="emp-tot"><span>🌾 Masa</span><span>'+solC(R.masa)+'</span></div>';
+  if(C.empaques.length) h+='<div class="emp-tot"><span>🛍️ Empaque'+(R.n?' ('+R.n+' × '+solesC(R.empU)+')':'')+'</span><span>'+solC(R.empU*R.n)+'</span></div>';
+  if(C.otros.length) h+='<div class="emp-tot"><span>🔥 Otros costos</span><span>'+solC(R.otros)+'</span></div>';
+  h+='<div class="emp-tot grande"><span>Costo de la tanda</span><span>'+solC(R.total)+'</span></div>';
+  h+=R.n>0?'<div class="cot-unidad">Cada una cuesta <b>'+solesC(R.cu)+'</b></div>':'<div class="nota" style="color:#b45309;margin-top:8px;">Falta decir cuántas salen para saber cuánto cuesta cada una.</div>';
+  if(R.sinP.length) h+='<div class="nota" style="color:#b45309;">⚠️ Sin precio (cuenta como S/ 0): '+esc(R.sinP.join(', '))+'. Apunta una compra para tener su precio.</div>';
+  set('cot-resultado',h);
+  var p='';
+  if(R.n>0&&R.cu>0){
+    p+='<div class="cot-sug"><div>Precio sugerido con '+numEmp(numF(C.margen))+'% de ganancia</div><div class="cot-grande">'+solC(R.red)+'</div>'+
+       (Math.abs(R.red-R.sug)>0.0005?'<small>exacto '+solesC(R.sug)+', redondeado hacia arriba</small>':'')+
+       '<small>Ganas '+solesC(R.red-R.cu)+' por unidad · '+solC((R.red-R.cu)*R.n)+' por tanda</small></div>';
+    if(R.precio>0){
+      var g=R.precio-R.cu;
+      p+='<div class="cot-sug propio"><div>Con tu precio de '+solC(R.precio)+'</div><div class="cot-grande" style="color:'+(g>=0?'var(--pri-d)':'#c0392b')+';">'+(g>=0?'Ganas ':'Pierdes ')+solesC(Math.abs(g))+' c/u</div>'+
+         '<small>'+(g>=0?'':'− ')+solC(Math.abs(g*R.n))+' por tanda · '+(Math.round(g/R.cu*1000)/10)+'% sobre el costo</small></div>';
+    }
+  }
+  set('cot-precios',p);
+}
+function datosCotizEnvio(){
+  var C=cotEdit, lin=function(it){ return {insumoId:it.insumoId,cantidad:numF(it.cantidad),unidad:it.unidad}; };
+  return {id:C.id,nombre:C.nombre,rindeModo:C.rindeModo,unidades:numF(C.unidades),masaKg:numF(C.masaKg),pesoG:numF(C.pesoG),margen:numF(C.margen),precio:numF(C.precio),notas:C.notas,
+    ingredientes:C.ingredientes.map(lin),empaques:C.empaques.map(lin),otros:C.otros.map(function(o){ return {nombre:o.nombre,monto:numF(o.monto)}; })};
+}
+function guardarCotizForm(){
+  var C=cotEdit, b=document.getElementById('cot-guardar');
+  if(!String(C.nombre).trim()){ toast('Ponle un nombre (ej. Pan de yema para pedido)'); var n=document.getElementById('cot-nombre'); n.focus(); n.scrollIntoView({block:'center'}); return; }
+  var mal=C.ingredientes.concat(C.empaques).filter(function(it){ return !(numF(it.cantidad)>0); })[0];
+  if(mal){ toast('Pon la cantidad de '+insCot(mal.insumoId).nombre); return; }
+  var malO=C.otros.filter(function(o){ return numF(o.monto)>0&&!String(o.nombre).trim(); })[0];
+  if(malO){ toast('Escribe qué es el costo de '+solC(numF(malO.monto))); return; }
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(r){ toast('✅ Cotización guardada'); cotEdit.id=r.id; guardarBorradorCotiz(); cargarCotizador(); })
+    .withFailureHandler(function(err){ b.disabled=false; b.textContent='💾 Guardar'; toast('❌ '+err.message); }).guardarCotizacion(datosCotizEnvio());
+}
+function pintarListaCotiz(){
+  var c=document.getElementById('cot-lista'), L=cotData.cotizaciones||[];
+  if(!L.length){ c.innerHTML='<div class="empty">Todavía no hay cotizaciones guardadas<small>Arma una en "Cotizar" y toca 💾 Guardar.</small></div>'; return; }
+  c.innerHTML=L.map(function(q){
+    var hoy=q.costoUnidadHoy, antes=q.costoUnidadGuardado, cambio=hoy!==null&&antes>0&&Math.abs(hoy-antes)>=0.0005;
+    return '<div class="lista-row" onclick="abrirCotizGuardada(\''+q.id+'\')"><div style="min-width:0;"><div class="emp-nom">🧮 '+esc(q.nombre)+'</div>'+
+      '<div class="emp-cargo">'+esc(fechaCorta(q.actualizado))+(q.usuario?' · '+esc(q.usuario):'')+(q.unidades?' · '+q.unidades+' unidades':'')+'</div>'+
+      '<div class="emp-cargo">Cuesta '+solesC(hoy!==null?hoy:antes)+' c/u'+(cambio?' <span class="'+(hoy>antes?'sube':'baja')+'">(cuando la guardaste: '+solesC(antes)+')</span>':'')+'</div>'+
+      (q.sinPrecio&&q.sinPrecio.length?'<div class="emp-cargo" style="color:#b45309;">⚠️ Sin precio: '+esc(q.sinPrecio.join(', '))+'</div>':'')+
+      '</div><div style="display:flex;align-items:center;"><div class="der">'+solC(q.precioGuardado)+'<small>precio</small></div><span class="flecha">›</span></div></div>';
+  }).join('');
+}
+function cotTieneAlgo(){ var C=cotEdit; return C&&!C.id&&(String(C.nombre).trim()||C.ingredientes.length||C.empaques.length||C.otros.length); }
+function abrirCotizGuardada(id){
+  var q=(cotData.cotizaciones||[]).filter(function(x){ return x.id===id; })[0]; if(!q) return;
+  if(cotTieneAlgo()&&!confirm('Tienes una cotización sin guardar. ¿Abrir esta igual? (la otra se pierde)')) return;
+  var d=q.datos||{}, lin=function(L){ return (L||[]).map(function(it){ return {insumoId:it.insumoId,cantidad:it.cantidad,unidad:it.unidad}; }); };
+  cotEdit={id:q.id,nombre:q.nombre,ingredientes:lin(d.ingredientes),rindeModo:d.rindeModo==='peso'?'peso':'unidades',unidades:d.unidades||'',masaKg:d.masaKg||'',pesoG:d.pesoG||'',
+    empaques:lin(d.empaques),otros:(d.otros||[]).map(function(o){ return {nombre:o.nombre,monto:o.monto}; }),margen:d.margen!==undefined?d.margen:50,precio:d.precio||'',notas:d.notas||'',agregando:'',q:''};
+  guardarBorradorCotiz(); tabCotiz('form'); window.scrollTo(0,0);
+}
+function nuevaCotiz(){ cotEdit=cotVacia(); guardarBorradorCotiz(); pintarFormCotiz(); window.scrollTo(0,0); }
+function limpiarCotiz(){ if(cotTieneAlgo()&&!confirm('¿Borrar lo que llenaste y empezar de nuevo?')) return; nuevaCotiz(); }
+function duplicarCotiz(){
+  cotEdit.id=''; cotEdit.nombre=String(cotEdit.nombre)+' (copia)';
+  guardarBorradorCotiz(); pintarFormCotiz(); window.scrollTo(0,0);
+  toast('📄 Es una copia: cámbiale lo que quieras y guárdala');
+}
+function quitarCotizUI(){
+  var C=cotEdit; if(!C.id) return;
+  if(!confirm('¿Quitar "'+C.nombre+'" de las guardadas?')) return;
+  gs().withSuccessHandler(function(){ toast('🗑️ Cotización quitada'); nuevaCotiz(); cargarCotizador(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).quitarCotizacion(C.id);
+}
+// Texto para mandar por WhatsApp o guardar
+function copiarResumenCotiz(){
+  var C=cotEdit, R=calcCotizUI(), L=[];
+  L.push('🧮 '+(String(C.nombre).trim()||'Cotización'));
+  if(R.ing.length) L.push('Ingredientes: '+R.ing.map(function(l,k){ var it=C.ingredientes[k]; return l.ins.nombre+' '+numEmp(numF(it.cantidad))+' '+it.unidad; }).join(', ')+' = '+solC(R.masa));
+  if(R.n>0) L.push('Salen: '+R.n+' unidades');
+  if(R.emp.length) L.push('Empaque: '+R.emp.map(function(l){ return l.ins.nombre; }).join(', ')+' = '+solesC(R.empU)+' c/u');
+  if(C.otros.length) L.push('Otros: '+C.otros.map(function(o){ return (String(o.nombre).trim()||'Otro')+' '+solC(numF(o.monto)); }).join(', '));
+  L.push('Costo de la tanda: '+solC(R.total));
+  if(R.n>0){
+    L.push('Costo de cada una: '+solesC(R.cu));
+    L.push('Precio sugerido ('+numEmp(numF(C.margen))+'% de ganancia): '+solC(R.red));
+    if(R.precio>0) L.push('Con precio '+solC(R.precio)+': '+(R.precio>=R.cu?'gana ':'pierde ')+solesC(Math.abs(R.precio-R.cu))+' c/u');
+  }
+  if(String(C.notas).trim()) L.push('Notas: '+C.notas);
+  var txt=L.join('\n');
+  var listo=function(){ toast('📋 Resumen copiado: pégalo en WhatsApp'); };
+  var viejo=function(){
+    var t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select();
+    try{ document.execCommand('copy'); listo(); }catch(e){ toast('No se pudo copiar'); }
+    document.body.removeChild(t);
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo,viejo); else viejo();
+}
+
 // ---- COMPRAS (Etapa 6): insumos (con foto) y proveedores ----
 var comprasData=null, compTab='com', insEdit=null, provEdit=null;
 var UNIDADES_COMPRA=['saco','bolsa','caja','paquete','balde','lata','botella','kg','unidad'];
@@ -4913,6 +5221,7 @@ function irA(nav){
   if(p==='conteo'){ irInventario('cnt'); return; }
   if(p==='produccion'){ irArea('produccion',abrirProduccion); return; }
   if(p==='recetas'){ irArea('recetas',abrirRecetas); return; }
+  if(p==='cotizador'){ irArea('cotizador',abrirCotizador); return; }
   if(p==='entrega'){ irArea(areaVentas(),function(){ abrirCuadre(nav.pan,nav.desde||hoy); }); return; }
   enVentas(function(){
     var c=nav.cliente, clave=c?claveCli(c.pan,c.nombre):'';
