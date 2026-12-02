@@ -820,6 +820,22 @@ tr.new-row td { background: #eef7f1; }
     <h1>🥖 Producción</h1>
   </header>
   <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="etabs" id="prod-tabs" style="display:none;">
+      <button class="etab active" id="ptab-apuntar" onclick="tabProd('apuntar')">Apuntar</button>
+      <button class="etab" id="ptab-costos" onclick="tabProd('costos')">Costos</button>
+    </div>
+    <div id="prod-t-costos" style="display:none;">
+      <div class="card" style="padding:12px 16px;">
+        <div class="fecha-tabs" id="cost-periodos" style="margin:0;">
+          <button class="ftab" data-p="hoy" onclick="periodoCostos('hoy')">Hoy</button>
+          <button class="ftab active" data-p="semana" onclick="periodoCostos('semana')">Esta semana</button>
+          <button class="ftab" data-p="pasada" onclick="periodoCostos('pasada')">Semana pasada</button>
+          <button class="ftab" data-p="30" onclick="periodoCostos('30')">30 días</button>
+        </div>
+      </div>
+      <div id="cost-cuerpo"></div>
+    </div>
+    <div id="prod-t-apuntar">
     <div class="card" style="padding:12px 16px;">
       <div class="form-group" style="margin-bottom:6px;"><label>Día de pan</label><input type="date" id="prod-fecha" onchange="cargarProduccion()"></div>
       <div class="nota">Pon solo el número: las <b>latas</b>, <b>pesadas</b> o <b>panes</b> según cada pan. La app saca cuántos panes y cuánta masa.</div>
@@ -829,6 +845,7 @@ tr.new-row td { background: #eef7f1; }
       <div id="prod-lista"><div class="loading">Cargando...</div></div>
     </div>
     <div id="prod-resumen"></div>
+    </div>
   </div>
 </div>
 
@@ -2670,6 +2687,7 @@ function renderChat(){
     if(m.adelantos&&m.adelantos.length) html+=renderAdelantosChat(m,i);
     if(m.compras&&m.compras.length) html+=renderComprasChat(m,i);
     if(m.conteos&&m.conteos.length) html+=renderConteosChat(m,i);
+    if(m.produccion&&m.produccion.length) html+=renderProdChat(m,i);
     if(m.tiempos) html+=renderTiemposChat(m.tiempos);
   });
   if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
@@ -2757,6 +2775,10 @@ function chatParaServidor(){
       t+='\n[Propuse adelantos: '+m.adelantos.map(function(a){return a.nombre+' S/ '+a.monto+' '+a.fecha;}).join('; ')+
         ' — '+(m.estadoAdel==='hecho'?'el usuario CONFIRMÓ y se apuntó':m.estadoAdel==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
     }
+    if(m.produccion&&m.produccion.length){
+      t+='\n[Propuse producción: '+m.produccion.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.modo; }).join(', '); }).join('; ')+
+        ' — '+(m.estadoProd==='hecho'?'el usuario la GUARDÓ':m.estadoProd==='cancelado'?'el usuario la canceló':'pendiente de confirmar')+']';
+    }
     if(m.conteos&&m.conteos.length){
       t+='\n[Propuse conteo: '+m.conteos.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.unidadCompra; }).join(', '); }).join('; ')+
         ' — '+(m.estadoCnt==='hecho'?'el usuario lo GUARDÓ':m.estadoCnt==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
@@ -2791,7 +2813,7 @@ function mandarAlChat(texto,alTerminar){
     if(m.noVino&&m.noVino.length) cargarFaltantes();
     if(m.empleados&&empleadosVisible()) cargarEmpleados();
     if(m.navegar&&clave===chatClave()){
-      var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length);
+      var confirmar=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length)||(m.produccion&&m.produccion.length);
       // en el celular se cierra el chat para que se vea la pantalla (la conversación queda guardada)
       if(chatAbierto&&!confirmar&&window.innerWidth<900) cerrarChat();
       setTimeout(function(){ irA(m.navegar); },50);
@@ -2800,7 +2822,7 @@ function mandarAlChat(texto,alTerminar){
   var tEnvio=Date.now();
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],tiempos:res.tiempos?Object.assign(res.tiempos,{cliente:Date.now()-tEnvio}):null,empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],produccion:res.produccion||[],tiempos:res.tiempos?Object.assign(res.tiempos,{cliente:Date.now()-tEnvio}):null,empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
@@ -3309,6 +3331,34 @@ function guardarDevolucionEmp(){
   gs().withSuccessHandler(function(r){ toast('✅ Devolución apuntada. '+(r.saldo>0?'Debe '+sol(r.saldo):'Ya no debe')); empRecargar=true; cerrarModalEmp(); })
     .withFailureHandler(function(err){ b.disabled=false; b.textContent='Apuntar devolución'; toast('❌ '+err.message); }).pagarAdelanto(id,f,m,nota);
 }
+// Producción propuesta por el asistente
+function renderProdChat(m,i){
+  var h='<div class="prop-card">';
+  m.produccion.forEach(function(c){
+    h+='<div class="prop-row"><div><b>🥖 Producción · '+esc(fmtFecha(c.fecha))+'</b></div></div>';
+    c.items.forEach(function(x){
+      var u=x.modo==='latas'?(x.cantidad===1?'lata':'latas'):x.modo==='pesadas'?(x.cantidad===1?'pesada':'pesadas'):(x.cantidad===1?'pan':'panes');
+      h+='<div class="prop-row"><div>'+esc(x.nombre)+'</div><div class="prop-der">'+esc(numEmp(x.cantidad)+' '+u)+(x.modo!=='panes'?'<small> = '+x.panes+' panes</small>':'')+'</div></div>';
+    });
+    if(c.faltan&&c.faltan.length) h+='<div class="nota" style="margin:4px 0;">❓ No están en la lista: '+esc(c.faltan.join(', '))+'</div>';
+  });
+  if(m.estadoProd==='hecho') h+='<div class="prop-hecho">✅ Producción guardada</div>';
+  else if(m.estadoProd==='cancelado') h+='<div class="prop-hecho prop-desc">Cancelado</div>';
+  else h+='<div class="prop-btns"><button class="btn-sec" onclick="cancelarProdChat('+i+')">Cancelar</button><button class="btn-dark" id="prod-chat-btn-'+i+'" onclick="confirmarProdChat('+i+')">Guardar producción</button></div>';
+  return h+'</div>';
+}
+function confirmarProdChat(i){
+  var m=chatLista()[i]; if(!m||m.estadoProd) return;
+  var b=document.getElementById('prod-chat-btn-'+i); if(b){ if(b.disabled) return; b.disabled=true; b.textContent='Guardando...'; }
+  var lista=[]; m.produccion.forEach(function(c){ c.items.forEach(function(x){ lista.push({fecha:c.fecha,panId:x.panId,cantidad:x.cantidad}); }); });
+  var k=0;
+  var sig=function(){
+    if(k>=lista.length){ m.estadoProd='hecho'; chatGuardar(); renderChat(); toast('✅ Producción guardada'); if(produccionVisible()) cargarProduccion(); return; }
+    gs().withSuccessHandler(sig).withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar producción'; } toast('❌ '+err.message); }).guardarProduccion(lista[k++]);
+  };
+  sig();
+}
+function cancelarProdChat(i){ var m=chatLista()[i]; if(!m) return; m.estadoProd='cancelado'; chatGuardar(); renderChat(); }
 // Conteo propuesto por el asistente
 function renderConteosChat(m,i){
   var h='<div class="prop-card">';
@@ -3372,6 +3422,8 @@ function abrirProduccion(){
   document.getElementById('pantalla-produccion').style.display='block';
   window.scrollTo(0,0);
   var f=document.getElementById('prod-fecha'); f.value=hoyISO(); f.max=hoyISO();
+  document.getElementById('prod-tabs').style.display=puedeCostos()?'':'none';
+  tabProd('apuntar');
   cargarProduccion();
 }
 function cargarProduccion(){
@@ -3477,6 +3529,74 @@ function pintarResumenProd(){
     if(R.sinCosto.length) h+='<div class="nota">* Sin costo todavía: '+esc(R.sinCosto.join(', '))+' (falta receta, peso o precios).</div>';
   }
   c.innerHTML=h+'</div>';
+}
+
+// --- Costos de producción (Etapa 8, parte 3): solo para quien tiene Recetas o Reportes ---
+var prodTab='apuntar', costPeriodo='semana', costData=null, costPedido=0;
+function puedeCostos(){ return puede('recetas')||puede('reportes'); }
+function tabProd(t){
+  if(t==='costos'&&!puedeCostos()) t='apuntar';
+  prodTab=t;
+  ['apuntar','costos'].forEach(function(x){
+    document.getElementById('ptab-'+x).classList.toggle('active',x===t);
+    document.getElementById('prod-t-'+x).style.display=x===t?'block':'none';
+  });
+  if(t==='costos') cargarCostosProd();
+}
+function rangoCostos(){
+  var hoy=hoyISO(), lun=lunesDeISO(hoy);
+  if(costPeriodo==='hoy') return [hoy,hoy];
+  if(costPeriodo==='pasada') return [sumarDias(lun,-7),sumarDias(lun,-1)];
+  if(costPeriodo==='30') return [sumarDias(hoy,-29),hoy];
+  return [lun,hoy];
+}
+function periodoCostos(p){
+  costPeriodo=p;
+  document.querySelectorAll('#cost-periodos .ftab').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-p')===p); });
+  cargarCostosProd();
+}
+function cargarCostosProd(){
+  var r=rangoCostos(), pide=++costPedido;
+  document.getElementById('cost-cuerpo').innerHTML='<div class="card"><div class="loading">Calculando costos...</div></div>';
+  gs().withSuccessHandler(function(d){ if(pide!==costPedido) return; costData=d; pintarCostosProd(); })
+    .withFailureHandler(errorCarga('cost-cuerpo')).getCostosProduccion(r[0],r[1]);
+}
+function pintarCostosProd(){
+  var D=costData, T=D.totales, h='';
+  if(!T.panes){
+    document.getElementById('cost-cuerpo').innerHTML='<div class="card"><div class="empty">No hay producción apuntada en estas fechas<small>Cuando el panadero apunte en "Apuntar", aquí sale cuánto costó y cuánto se gana.</small></div></div>'; return;
+  }
+  h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Ganancia si se vende todo · '+fmtFecha(D.desde).slice(0,5)+(D.desde!==D.hasta?' al '+fmtFecha(D.hasta).slice(0,5):'')+'</div>'+
+    '<div class="cns-big" style="color:'+(T.ganancia>=0?'var(--pri-d)':'#c0392b')+';">'+sol(T.ganancia)+(T.margen!==null?' <small style="font-size:14px;color:var(--mut);">('+numEmp(T.margen)+'%)</small>':'')+'</div>'+
+    '<div class="emp-tot"><span>Panes hechos</span><b>'+T.panes+'</b></div>'+
+    '<div class="emp-tot"><span>Venta si se vende todo</span><span>'+sol(T.venta)+'</span></div>'+
+    '<div class="emp-tot"><span>Costo de los ingredientes</span><span>'+sol(T.costo)+'</span></div>'+
+    '<div class="nota">Costo con FIFO: cada día se cobra al precio del saco que de verdad se estaba usando. No incluye sueldos, gas ni luz.</div>'+
+    (D.sinCosto.length?'<div class="nota" style="color:#b45309;">⚠️ Sin costo (no entran en la ganancia): '+esc(D.sinCosto.join(', '))+'. Falta su receta o su peso en 📖 Recetas y panes.</div>':'')+
+    (D.preciosIncompletos?'<div class="nota" style="color:#b45309;">⚠️ A algún ingrediente le falta precio: apunta una compra suya en 📦 Inventario.</div>':'')+'</div>';
+  h+='<div class="card" style="padding:6px 16px;"><div class="emp-dia-tit" style="margin-top:8px;">Por pan</div>'+D.panes.map(function(p){
+    return '<div class="inv-fila">'+fotoPan(p,'inv-foto')+'<div class="inv-info"><div class="cns-nom">'+esc(p.nombre)+'</div>'+
+      '<div class="cns-sub">'+p.panes+' panes'+(p.costoUnit!==null?' · cuesta '+solesC(p.costoUnit)+' c/u':' · sin costo')+(p.precio?' · se vende a '+precioUnit(p.precio):'')+'</div>'+
+      (p.ganaUnit!==null?'<div class="cns-sub" style="color:'+(p.ganaUnit>=0?'var(--pri-d)':'#c0392b')+';font-weight:600;">gana '+solesC(p.ganaUnit)+' por pan</div>':'')+'</div>'+
+      '<div class="cns-monto">'+(p.ganaTotal!==null?sol(p.ganaTotal):'—')+'</div></div>';
+  }).join('')+'</div>';
+  if(D.dias.length>1){
+    h+='<div class="card" style="padding:6px 16px;"><div class="emp-dia-tit" style="margin-top:8px;">Por día</div>'+D.dias.map(function(d){
+      return '<div class="cns-fila"><div><div class="cns-nom">Pan '+esc(diaCns(d.fecha))+'</div><div class="cns-sub">'+d.panes+' panes · costo '+sol(d.costo)+(d.sinCosto?' *':'')+' · venta '+sol(d.venta)+'</div></div>'+
+        '<div class="cns-monto">'+sol(d.venta-d.costo)+'</div></div>';
+    }).join('')+'</div>';
+  }
+  if(D.ingredientes.length){
+    h+='<div class="card" style="padding:6px 16px;"><div class="emp-dia-tit" style="margin-top:8px;">¿Se gastó lo que dice la receta?</div>'+
+      '<div class="emp-cargo">Lo que debió gastarse según lo producido y las recetas, frente a lo que se gastó según el conteo.</div>'+D.ingredientes.map(function(i){
+      var col=i.pct===null?'var(--mut)':Math.abs(i.pct)<=5?'var(--pri-d)':Math.abs(i.pct)<=15?'#b45309':'#c0392b';
+      var et=i.pct===null?'no se contó':(i.pct>0?'+':'')+numEmp(i.pct)+'%';
+      return '<div class="cns-fila"><div><div class="cns-nom">'+esc(i.nombre)+'</div><div class="cns-sub">según receta '+numEmp(i.teorico)+' '+esc(i.unidad)+
+        (i.real!==null?' · contado '+numEmp(i.real)+' '+esc(i.unidad):'')+'</div></div><div class="cns-monto" style="color:'+col+';">'+et+'</div></div>';
+    }).join('')+
+      '<div class="nota" style="margin:6px 0 8px;">Solo compara los días que cubre el conteo de cada insumo. Como se cuentan sacos <b>cerrados</b>, míralo por semana o más: en un día suelto, abrir un saco parece que se gastó entero. Mucho más de lo esperado (rojo) puede ser desperdicio, una receta mal apuntada o producción sin apuntar.</div></div>';
+  }
+  document.getElementById('cost-cuerpo').innerHTML=h;
 }
 
 // ============ RECETAS Y PANES (Etapa 8, parte 1) ============
@@ -4806,7 +4926,7 @@ function escucharVoz(){
     vozEstado='pensando'; pintarFab(); burbuja('⏳ '+esc(texto),0);
     var mandado=mandarAlChat(texto,function(m){
       vozEstado=null; pintarFab();
-      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length);
+      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length)||(m.produccion&&m.produccion.length);
       if(m.texto&&m.texto.indexOf('❌')!==0) hablar(m.texto,true);
       if(hay){ ocultarBurbuja(); abrirChat(); }
       else if(m.navegar) burbuja(chatFormato(recortar(m.texto,160)),6);
