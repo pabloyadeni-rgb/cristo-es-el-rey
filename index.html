@@ -2557,7 +2557,8 @@ function renderTiemposChat(t){
   var sg=function(ms){ return (Math.round((ms||0)/100)/10).toFixed(1); };
   var ia=(t.ia||[]).reduce(function(a,b){ return a+b; },0), herr=(t.herr||[]).reduce(function(a,b){ return a+b.ms; },0);
   var red=t.cliente?Math.max(0,t.cliente-t.total):null;
-  var partes=['preparar '+sg((t.permisos||0)+(t.prompt||0)),'IA '+sg(ia)+((t.ia||[]).length>1?' ('+t.ia.length+' vueltas)':'')];
+  var pp=Object.keys(t.partes||{}).filter(function(k){ return t.partes[k]>=300; }).sort(function(a,b){ return t.partes[b]-t.partes[a]; }).map(function(k){ return k+' '+sg(t.partes[k]); });
+  var partes=['preparar '+sg((t.permisos||0)+(t.prompt||0))+(pp.length?' ('+pp.join(', ')+')':''),'IA '+sg(ia)+((t.ia||[]).length>1?' ('+t.ia.length+' vueltas)':'')];
   if(herr) partes.push('herramientas '+sg(herr)+' ('+t.herr.map(function(h){ return h.n.replace(/_/g,' ')+' '+sg(h.ms); }).join(', ')+')');
   if(t.uso>300) partes.push('guardar gasto '+sg(t.uso));
   if(red!==null) partes.push('arranque e internet '+sg(red));
@@ -4717,6 +4718,10 @@ function irA(nav){
   if(p==='configuracion'){ irArea('config',abrirUsuarios); return; }
   if(p==='empleados'){ irArea('empleados',abrirEmpleados); return; }
   if(p==='compras'){ irInventario('com'); return; }
+  if(p==='inventario'){ irInventario('inv'); return; }
+  if(p==='conteo'){ irInventario('cnt'); return; }
+  if(p==='produccion'){ irArea('produccion',abrirProduccion); return; }
+  if(p==='recetas'){ irArea('recetas',abrirRecetas); return; }
   if(p==='entrega'){ irArea(areaVentas(),function(){ abrirCuadre(nav.pan,nav.desde||hoy); }); return; }
   enVentas(function(){
     var c=nav.cliente, clave=c?claveCli(c.pan,c.nombre):'';
