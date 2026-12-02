@@ -4482,7 +4482,8 @@ function pintarNuevaCompra(){
   var h='';
   if(C.boleta) h+='<details class="nc-boleta"><summary>📄 Ver la foto de la boleta</summary><img src="'+C.boleta+'" alt="Boleta"></details>';
   if(C.origen) h+='<div class="nota alerta-ia">'+esc(C.origen)+' Revisa cada línea antes de guardar.'+(C.aviso?'<br>🤖 '+esc(C.aviso):'')+'</div>';
-  h+='<div class="ficha-2"><div class="form-group"><label>Fecha</label><input type="date" id="nc-fecha" max="'+hoyISO()+'" value="'+C.fecha+'" onchange="compraNueva.fecha=this.value"></div>'+
+  var diasC=Math.round((new Date(hoyISO()+'T12:00:00')-new Date(C.fecha+'T12:00:00'))/864e5);
+  h+='<div class="ficha-2"><div class="form-group"><label>Fecha'+(diasC>30?' <span style="color:#c0392b;">⚠️ hace '+diasC+' días</span>':'')+'</label><input type="date" id="nc-fecha" max="'+hoyISO()+'" value="'+C.fecha+'" onchange="compraNueva.fecha=this.value;pintarNuevaCompra()"></div>'+
     '<div class="form-group"><label>Proveedor</label><select id="nc-prov" onchange="cambiarProvCompra(this.value)"><option value="">Sin proveedor (mercado…)</option>'+
     provs.map(function(p){ return '<option value="'+p.id+'"'+(p.id===C.proveedorId?' selected':'')+'>'+esc(p.nombre)+'</option>'; }).join('')+'</select></div></div>';
   if(C.provTexto&&!C.proveedorId) h+='<div class="nota" style="margin:-6px 0 10px;">En la boleta dice «'+esc(C.provTexto)+'». <button class="asis-link" onclick="agregarProvBoleta()">＋ Agregarlo como proveedor</button></div>';
@@ -4562,6 +4563,8 @@ function guardarCompra(){
   if(mal){ toast('Revisa la cantidad y el precio de '+mal); return; }
   var tot=items.reduce(function(s,x){ return s+x.cantidad*x.precio; },0);
   var ed=C.editId, txt=b.textContent;
+  var dias=Math.round((new Date(hoyISO()+'T12:00:00')-new Date(C.fecha+'T12:00:00'))/864e5);
+  if(dias>30&&!confirm('⚠️ La fecha de esta compra es '+fmtFecha(C.fecha)+' (hace '+dias+' días). ¿Está bien esa fecha?\n\nSi la compra es de estos días, toca Cancelar y corrige la fecha.')) return;
   if(!confirm((ed?'¿Guardar los cambios de la compra de ':'¿Guardar la compra de ')+nombreProv(C.proveedorId)+' por '+solC(tot)+'?')) return;
   b.disabled=true; b.textContent='Guardando...';
   var llamada=gs().withSuccessHandler(function(r){ toast((ed?'✅ Compra corregida: ':'✅ Compra guardada: ')+solC(r.total)); compraNueva=null; cerrarModalComp(); cargarCompras(); })
