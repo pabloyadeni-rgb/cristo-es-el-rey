@@ -3830,7 +3830,7 @@ function totalesReceta(){
     var ub=ins.unidadCosto; kg+=(ub==='kg'||ub==='litros')?base:(ub==='g'||ub==='ml')?base/1000:0;
     var el=document.getElementById('rec-sub-'+k); if(el) el.textContent=costo!==null?solC(costo):'';
     el=document.getElementById('rec-info-'+k);
-    if(el) el.innerHTML=ins.costoBase!==null?precioUnit(ins.costoBase)+' el '+esc(String(ins.unidadCosto).replace(/s$/,'')):'<span style="color:#b45309;">sin precio: apunta una compra</span>';
+    if(el) el.innerHTML=ins.costoBase!==null?precioUnit(ins.costoBase)+' '+esc(porUnidad(ins.unidadCosto)):'<span style="color:#b45309;">sin precio: apunta una compra</span>';
   });
   var r=numF(document.getElementById('rec-rindeKg')?document.getElementById('rec-rindeKg').value:C.rindeKg);
   document.getElementById('rec-total').textContent=solC(total)+(sinP?' *':'');
@@ -3919,6 +3919,13 @@ function emojiInsumo(cat,nombre){
   return '📦';
 }
 function textoUnidadIns(x){ return x.unidadCompra?(x.contenido?'1 '+x.unidadCompra+' = '+numEmp(x.contenido)+' '+x.unidadBase:'por '+x.unidadCompra):''; }
+// "el kg", "la unidad", "el litro", "el saco"…
+function porUnidad(u){
+  u=String(u||'');
+  var m={unidades:'la unidad',unidad:'la unidad',litros:'el litro',bolsa:'la bolsa',caja:'la caja',botella:'la botella',lata:'la lata'};
+  if(m[u]) return m[u];
+  return 'el '+u.replace(/s$/,'');
+}
 function fotoIns(x,cls){ return x.foto?'<img class="'+cls+'" src="'+esc(x.foto)+'" alt="">':'<div class="'+cls+' sinfoto">'+emojiInsumo(x.categoria,x.nombre)+'</div>'; }
 
 // --- Insumos ---
@@ -4452,7 +4459,7 @@ function verCompra(i){
   var h='<div class="emp-cargo">'+esc(nombreDia(x.fecha))+(x.usuario?' · apuntó '+esc(x.usuario):'')+'</div>'+
     '<table class="cc-tabla"><thead><tr><th>Insumo</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Total</th></tr></thead><tbody>'+
     x.items.map(function(it){ var ins=insumoPorId(it.insumoId);
-      return '<tr><td>'+esc(ins.nombre)+(it.unidadBase&&it.unidadBase!==it.unidadCompra?'<small>'+precioUnit(it.costoBase)+' el '+esc(it.unidadBase.replace(/s$/,''))+'</small>':'')+'</td>'+
+      return '<tr><td>'+esc(ins.nombre)+(it.unidadBase&&it.unidadBase!==it.unidadCompra?'<small>'+precioUnit(it.costoBase)+' '+esc(porUnidad(it.unidadBase))+'</small>':'')+'</td>'+
         '<td class="n">'+numEmp(it.cantidad)+' '+esc(it.unidadCompra)+'</td><td class="n">'+precioUnit(it.precio)+'</td><td class="n"><b>'+solC(it.subtotal)+'</b></td></tr>'; }).join('')+
     '</tbody></table><div class="emp-tot grande"><span>Total</span><span>'+solC(x.total)+'</span></div>'+
     (x.nota?'<div class="nota">📝 '+esc(x.nota)+'</div>':'')+
@@ -4517,7 +4524,7 @@ function pintarNuevaCompra(){
   if(!C.items.length) h+='<div class="nota" style="margin-bottom:8px;">Toca abajo los insumos que compraste.</div>';
   C.items.forEach(function(it,k){
     var ins=insumoPorId(it.insumoId), p=(comprasData.precios||{})[it.insumoId];
-    var cab=it.insumoId?'<div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+(it.texto&&it.texto.toLowerCase()!==ins.nombre.toLowerCase()?'<div class="nc-texto">📄 '+esc(it.texto)+'</div>':'')
+    var cab=it.insumoId?'<div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+' <button class="asis-link" style="font-size:12px;" onclick="cambiarInsumoLinea('+k+')">↺ Cambiar</button></div>'+(it.texto&&it.texto.toLowerCase()!==ins.nombre.toLowerCase()?'<div class="nc-texto">📄 '+esc(it.texto)+'</div>':'')
       :'<div class="nc-texto falta">📄 «'+esc(it.texto)+'» — ¿qué insumo es?</div><select class="nc-elegir" onchange="elegirInsumoLinea('+k+',this.value)"><option value="">— Elegir insumo —</option>'+
         comprasData.insumos.filter(function(x){ return x.activo; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); }).map(function(x){ return '<option value="'+x.id+'">'+esc(x.nombre)+'</option>'; }).join('')+
         '<option value="__nuevo">＋ Crear insumo nuevo…</option></select>';
@@ -4561,6 +4568,13 @@ function verBoletaEnForm(){
   gs().withSuccessHandler(function(foto){ c.innerHTML='<img src="'+foto+'" class="nc-prev" style="margin-bottom:8px;" alt="Boleta">'; })
     .withFailureHandler(function(err){ c.innerHTML='<div class="nota">'+esc(err.message)+'</div>'; }).getBoletaCompra(compraNueva.editId);
 }
+// La IA (o uno mismo) eligió un insumo y no era: volver a elegir de la lista (o crear uno nuevo)
+function cambiarInsumoLinea(k){
+  var it=compraNueva.items[k]; if(!it) return;
+  if(!it.texto) it.texto=insumoPorId(it.insumoId).nombre;
+  it.insumoId=''; pintarNuevaCompra();
+  var sel=document.querySelectorAll('#mcomp-cuerpo .nc-linea')[k]; if(sel){ var s2=sel.querySelector('select'); if(s2){ s2.scrollIntoView({block:'center'}); s2.focus(); } }
+}
 function quitarLineaCompra(k){ compraNueva.items.splice(k,1); pintarNuevaCompra(); }
 function cambiarProvCompra(v){
   compraNueva.proveedorId=v;
@@ -4575,7 +4589,7 @@ function totalesCompra(){
     var sub=cant*(pr||0); total+=sub;
     var el=document.getElementById('nc-sub-'+k); if(el) el.textContent=solC(sub);
     var inf='', p=(comprasData.precios||{})[it.insumoId];
-    if(pr>0&&ins.contenido>0) inf+=precioUnit(pr/ins.contenido)+' el '+esc(String(ins.unidadBase).replace(/s$/,''));
+    if(pr>0&&ins.contenido>0) inf+=precioUnit(pr/ins.contenido)+' '+esc(porUnidad(ins.unidadBase));
     if(p&&pr>0){
       var cb=ins.contenido>0?pr/ins.contenido:pr, ant=p.ultimo.costoBase, c=ant>0?Math.round((cb-ant)/ant*1000)/10:0;
       inf+=(inf?' · ':'')+'antes '+precioUnit(p.ultimo.precio)+(c?' '+flechaCambio(c):' (igual)');
@@ -4614,7 +4628,7 @@ function guardarCompra(){
 function htmlPreciosInsumo(id){
   var p=(comprasData.precios||{})[id]; if(!p) return '<div class="nota" style="margin-bottom:10px;">Todavía no hay compras de este insumo.</div>';
   var u=p.ultimo, h='<div class="precio-box"><div class="emp-tot" style="padding:0;"><span>Último precio</span><b>'+precioUnit(u.precio)+' por '+esc(u.unidadCompra)+' '+flechaCambio(p.cambio)+'</b></div>'+
-    '<div class="emp-cargo">'+esc(nombreDia(u.fecha))+' · '+esc(nombreProv(u.proveedorId))+(u.unidadBase!==u.unidadCompra?' · '+precioUnit(u.costoBase)+' el '+esc(u.unidadBase.replace(/s$/,'')):'')+'</div>';
+    '<div class="emp-cargo">'+esc(nombreDia(u.fecha))+' · '+esc(nombreProv(u.proveedorId))+(u.unidadBase!==u.unidadCompra?' · '+precioUnit(u.costoBase)+' '+esc(porUnidad(u.unidadBase)):'')+'</div>';
   if(p.porProveedor.length>1) h+='<div class="ficha-tit" style="margin:10px 0 4px;">Por proveedor (último precio)</div>'+p.porProveedor.map(function(x,k){
       return '<div class="emp-d"><span>'+(k===0?'⭐ ':'')+esc(nombreProv(x.proveedorId))+' <small style="color:var(--mut);">'+fmtFecha(x.fecha).slice(0,5)+'</small></span><span>'+precioUnit(x.precio)+' / '+esc(x.unidadCompra)+'</span></div>'; }).join('');
   h+='<div class="ficha-tit" style="margin:10px 0 4px;">Historial</div>'+p.historial.map(function(x){
