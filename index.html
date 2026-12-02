@@ -4496,7 +4496,8 @@ function precioSugerido(insumoId,provId){
 function nuevaCompra(){
   var act=comprasData.insumos.filter(function(x){ return x.activo; });
   if(!act.length){ toast('Primero agrega tus insumos'); tabCompras('ins'); return; }
-  compraNueva={fecha:hoyISO(),proveedorId:'',items:[],nota:'',q:''};
+  var fs=fechaSugeridaCompra();
+  compraNueva={fecha:fs.fecha,sugAyer:fs.antes,proveedorId:'',items:[],nota:'',q:''};
   compModal('🧾 Nueva compra','');
   document.querySelector('#modal-comp-overlay .modal').classList.add('ancho');
   pintarNuevaCompra();
@@ -4518,6 +4519,11 @@ function pintarNuevaCompra(){
   h+='<div class="ficha-2"><div class="form-group"><label>Fecha'+(diasC>30?' <span style="color:#c0392b;">⚠️ hace '+diasC+' días</span>':'')+'</label><input type="date" id="nc-fecha" max="'+hoyISO()+'" value="'+C.fecha+'" onchange="compraNueva.fecha=this.value;pintarNuevaCompra()"></div>'+
     '<div class="form-group"><label>Proveedor</label><select id="nc-prov" onchange="cambiarProvCompra(this.value)"><option value="">Sin proveedor (mercado…)</option>'+
     provs.map(function(p){ return '<option value="'+p.id+'"'+(p.id===C.proveedorId?' selected':'')+'>'+esc(p.nombre)+'</option>'; }).join('')+'</select></div></div>';
+  if(!C.editId){
+    var horaC=horaConteo(), ayerC=sumarDias(hoyISO(),-1);
+    if(C.sugAyer&&C.fecha===ayerC) h+='<div class="nota" style="margin:-6px 0 10px;">🕗 Puse la fecha de <b>ayer</b>: todavía no se hace el conteo de hoy ('+horaC+'), y lo que llega antes del conteo entra en el de esta mañana. <button class="asis-link" onclick="compraNueva.fecha=hoyISO();compraNueva.sugAyer=false;pintarNuevaCompra()">Usar hoy</button></div>';
+    else if(C.fecha===hoyISO()) h+='<div class="nota" style="margin:-6px 0 10px;">¿Llegó antes del conteo de las '+horaC+'? <button class="asis-link" onclick="compraNueva.fecha=sumarDias(hoyISO(),-1);pintarNuevaCompra()">Usar ayer</button></div>';
+  }
   if(C.fechaBoleta&&C.fechaBoleta!==C.fecha) h+='<div class="nota" style="margin:-6px 0 10px;">📄 La boleta dice <b>'+fmtFecha(C.fechaBoleta)+'</b>. <button class="asis-link" onclick="compraNueva.fecha=compraNueva.fechaBoleta;pintarNuevaCompra()">Usar esa fecha</button></div>';
   if(C.provTexto&&!C.proveedorId) h+='<div class="nota" style="margin:-6px 0 10px;">En la boleta dice «'+esc(C.provTexto)+'». <button class="asis-link" onclick="agregarProvBoleta()">＋ Agregarlo como proveedor</button></div>';
   h+='<div class="ficha-tit" style="margin-top:2px;">Lo que compraste</div>';
@@ -4569,6 +4575,15 @@ function verBoletaEnForm(){
     .withFailureHandler(function(err){ c.innerHTML='<div class="nota">'+esc(err.message)+'</div>'; }).getBoletaCompra(compraNueva.editId);
 }
 // La IA (o uno mismo) eligió un insumo y no era: volver a elegir de la lista (o crear uno nuevo)
+// Fecha sugerida para una compra nueva: si todavía no es la hora del conteo de la mañana y hoy no se contó nada,
+// la compra llegó antes del conteo → entra en el conteo de hoy → su fecha es AYER.
+function horaConteo(){ return (avisoCntData&&avisoCntData.aviso&&avisoCntData.aviso.hora)||'08:30'; }
+function fechaSugeridaCompra(){
+  var a=new Date(), hm=pad(a.getHours())+':'+pad(a.getMinutes());
+  var yaSeConto=!!(avisoCntData&&avisoCntData.hoy===hoyISO()&&avisoCntData.empezado);
+  var antes=hm<horaConteo()&&!yaSeConto;
+  return {fecha:antes?sumarDias(hoyISO(),-1):hoyISO(),antes:antes};
+}
 function cambiarInsumoLinea(k){
   var it=compraNueva.items[k]; if(!it) return;
   if(!it.texto) it.texto=insumoPorId(it.insumoId).nombre;
@@ -4669,7 +4684,8 @@ function leerBoletaFoto(inp){
 }
 // p: {fecha, proveedorId, proveedorTexto, total, items:[{insumoId, texto, cantidad, precio, unidad}], notas}
 function abrirCompraPropuesta(p,foto,origen){
-  compraNueva={fecha:foto?hoyISO():(p.fecha||hoyISO()),fechaBoleta:foto?(p.fecha||''):'',proveedorId:p.proveedorId||'',provTexto:p.proveedorTexto||'',items:(p.items||[]).map(function(it){
+  var fs=fechaSugeridaCompra();
+  compraNueva={fecha:foto?fs.fecha:(p.fecha||hoyISO()),sugAyer:!!foto&&fs.antes,fechaBoleta:foto?(p.fecha||''):'',proveedorId:p.proveedorId||'',provTexto:p.proveedorTexto||'',items:(p.items||[]).map(function(it){
       return {insumoId:it.insumoId||'',texto:it.texto||'',cantidad:it.cantidad||1,precio:it.precio===''||it.precio==null?(it.insumoId?precioSugerido(it.insumoId,p.proveedorId):''):it.precio,unidad:it.unidad||''}; }),
     nota:p.nota||'',q:'',boleta:foto||'',totalBoleta:Number(p.total)||0,aviso:p.notas||'',origen:origen||''};
   compModal('🧾 Revisa la compra','');
