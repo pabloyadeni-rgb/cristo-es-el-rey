@@ -792,15 +792,16 @@ tr.new-row td { background: #eef7f1; }
 
     <div id="inv-t-ins" style="display:none;">
       <div class="fecha-tabs" style="margin:0 0 10px;">
-        <button class="ftab active" id="isub-ins" onclick="subInsumos('ins')">Insumos</button>
+        <button class="ftab active" id="isub-ins" onclick="subInsumos('ins')">🌾 Ingredientes</button>
+        <button class="ftab" id="isub-mat" onclick="subInsumos('mat')">🛍️ Empaques y materiales</button>
         <button class="ftab" id="isub-prov" onclick="subInsumos('prov')">Proveedores</button>
       </div>
       <div class="card" id="comp-t-ins">
         <div class="asis-top" style="margin-bottom:8px;">
-          <div><div class="emp-dia-tit">Insumos</div><div class="emp-cargo">Cada marca por separado. Toca uno para cambiarlo.</div></div>
+          <div><div class="emp-dia-tit" id="ins-titulo">Ingredientes</div><div class="emp-cargo" id="ins-subtitulo">Lo que va en las recetas. Cada marca por separado; toca uno para cambiarlo.</div></div>
         </div>
         <input type="text" id="ins-buscar" placeholder="🔍 Buscar insumo" oninput="if(comprasData) pintarInsumos()">
-        <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" onclick="editarInsumo('')">＋ Nuevo insumo</button>
+        <button class="btn-dark" style="width:100%;margin:10px 0 2px;padding:12px;" id="ins-nuevo" onclick="editarInsumo('')">＋ Nuevo ingrediente</button>
         <div id="comp-insumos"><div class="loading">Cargando...</div></div>
       </div>
       <div class="card" id="comp-t-prov" style="display:none;">
@@ -3806,7 +3807,7 @@ function pintarFormReceta(){
 }
 function pintarGridReceta(){
   var C=recEdit, q=(C.q||'').trim().toLowerCase();
-  var lista=(recData.insumos||[]).filter(function(x){ return x.activo&&(!q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1); })
+  var lista=(recData.insumos||[]).filter(function(x){ return x.activo&&x.tipo!=='material'&&(!q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1); })
     .sort(function(a,b){ return (a.categoria||'~').localeCompare(b.categoria||'~')||a.nombre.localeCompare(b.nombre); });
   document.getElementById('rec-grid').innerHTML=lista.map(function(x){
     var ya=C.items.some(function(it){ return it.insumoId===x.id; });
@@ -3882,7 +3883,7 @@ function tabInv(t){
     document.getElementById('inv-t-'+x).style.display=x===t?'block':'none';
   });
   if(t==='com'||t==='ins'){
-    compTab=t==='com'?'com':insSub;
+    compTab=t==='com'?'com':(insSub==='prov'?'prov':'ins');
     if(t==='ins') subInsumos(insSub,true);
     if(comprasData) pintarCompras();
     cargarCompras();
@@ -3890,15 +3891,19 @@ function tabInv(t){
   else cargarConsumo();
 }
 function subInsumos(sb,sinPintar){
-  insSub=sb; compTab=sb;
-  ['ins','prov'].forEach(function(x){
-    document.getElementById('isub-'+x).classList.toggle('active',x===sb);
-    document.getElementById('comp-t-'+x).style.display=x===sb?'block':'none';
-  });
+  insSub=sb; compTab=sb==='prov'?'prov':'ins';
+  ['ins','mat','prov'].forEach(function(x){ document.getElementById('isub-'+x).classList.toggle('active',x===sb); });
+  document.getElementById('comp-t-ins').style.display=sb==='prov'?'none':'block';
+  document.getElementById('comp-t-prov').style.display=sb==='prov'?'block':'none';
+  var mat=sb==='mat';
+  document.getElementById('ins-titulo').textContent=mat?'Empaques y materiales':'Ingredientes';
+  document.getElementById('ins-subtitulo').textContent=mat?'Bolsas, cajas, amarres, moldes, limpieza… No van en las recetas; en el Cotizador van "por cada unidad".':'Lo que va en las recetas. Cada marca por separado; toca uno para cambiarlo.';
+  document.getElementById('ins-nuevo').textContent=mat?'＋ Nuevo empaque o material':'＋ Nuevo ingrediente';
   if(!sinPintar&&comprasData) pintarCompras();
 }
+function tipoInsSub(){ return insSub==='mat'?'material':'ingrediente'; }
 function abrirCompras(){ abrirInventario('com'); }
-function tabCompras(t){ if(t==='com') tabInv('com'); else { insSub=t; tabInv('ins'); } }
+function tabCompras(t){ if(t==='com') tabInv('com'); else { insSub=t==='prov'?'prov':(insSub==='mat'?'mat':'ins'); tabInv('ins'); } }
 function comprasVisible(){ var el=document.getElementById('pantalla-compras'); return el&&getComputedStyle(el).display!=='none'&&(invTab==='com'||invTab==='ins'); }
 function cargarCompras(cb){
   gs().withSuccessHandler(function(r){ comprasData=r; pintarCompras(); if(cb) cb(); })
@@ -3919,8 +3924,10 @@ function fotoIns(x,cls){ return x.foto?'<img class="'+cls+'" src="'+esc(x.foto)+
 // --- Insumos ---
 function pintarInsumos(){
   var c=document.getElementById('comp-insumos'), q=(document.getElementById('ins-buscar').value||'').trim().toLowerCase();
-  var lista=comprasData.insumos.filter(function(x){ return !q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1; });
-  if(!comprasData.insumos.length){ c.innerHTML='<div class="empty">Todavía no hay insumos<small>Toca "＋ Nuevo insumo" para agregar el primero (harina, azúcar, manteca…).</small></div>'; return; }
+  var tipo=tipoInsSub(), delTipo=comprasData.insumos.filter(function(x){ return (x.tipo||'ingrediente')===tipo; });
+  var lista=delTipo.filter(function(x){ return !q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1; });
+  if(!delTipo.length){ c.innerHTML=tipo==='material'?'<div class="empty">Todavía no hay empaques ni materiales<small>Toca "＋ Nuevo empaque o material" (bolsas, cajas, amarres, moldes…). Si ya los tenías como ingredientes, ábrelos y cambia su tipo.</small></div>'
+    :'<div class="empty">Todavía no hay ingredientes<small>Toca "＋ Nuevo ingrediente" para agregar el primero (harina, azúcar, manteca…).</small></div>'; return; }
   if(!lista.length){ c.innerHTML='<div class="empty">No encontré "'+esc(q)+'"</div>'; return; }
   var act=lista.filter(function(x){ return x.activo; }), ocu=lista.filter(function(x){ return !x.activo; }), grupos={}, orden=[];
   act.forEach(function(x){ var g=x.categoria||'Sin categoría'; if(!grupos[g]){ grupos[g]=[]; orden.push(g); } grupos[g].push(x); });
@@ -3938,8 +3945,8 @@ function pintarInsumos(){
 function precioTile(id){ var p=(comprasData.precios||{})[id]; return p?'<div class="ins-precio">'+precioUnit(p.ultimo.precio)+'/'+esc(p.ultimo.unidadCompra)+' '+flechaCambio(p.cambio)+'</div>':''; }
 function editarInsumo(id){
   var x=id?comprasData.insumos.filter(function(i){ return i.id===id; })[0]:null;
-  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,conteo:!!x.conteo,fotoCambio:false}
-    :{id:'',nombre:'',categoria:'',unidadCompra:'',contenido:'',unidadBase:'kg',foto:'',notas:'',activo:true,fotoCambio:false};
+  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,conteo:!!x.conteo,tipo:x.tipo||'ingrediente',fotoCambio:false}
+    :{id:'',nombre:'',categoria:'',unidadCompra:'',contenido:'',unidadBase:tipoInsSub()==='material'?'unidades':'kg',foto:'',notas:'',activo:true,tipo:tipoInsSub(),fotoCambio:false};
   compModal(x?x.nombre:'＋ Nuevo insumo','');
   pintarFormInsumo();
 }
@@ -3957,7 +3964,12 @@ function pintarFormInsumo(){
     (c.foto?'<button class="btn-sec ins-fotobtn" onclick="setInsumo(\'foto\',\'\');insEdit.fotoCambio=true;">Quitar foto</button>':'')+
     '<div class="nota">Tómala con la cámara o elige una que bajaste de internet. Es opcional.</div></div></div>';
   if(c.id) h+=htmlPreciosInsumo(c.id);
-  h+='<div class="form-group"><label>Nombre (con la marca)</label><input type="text" id="ins-nombre" value="'+esc(c.nombre)+'" placeholder="Ej. Harina Cogorno"></div>';
+  var tipoC=c.tipo||'ingrediente';
+  h+='<div class="form-group"><label>¿Qué es?</label><div class="emp-opc" style="margin:0;">'+
+     '<button class="emp-chip'+(tipoC==='ingrediente'?' sel':'')+'" onclick="setInsumo(\'tipo\',\'ingrediente\')">🌾 Ingrediente</button>'+
+     '<button class="emp-chip'+(tipoC==='material'?' sel':'')+'" onclick="setInsumo(\'tipo\',\'material\')">🛍️ Empaque o material</button></div>'+
+     '<div class="nota">'+(tipoC==='material'?'Bolsas, cajas, amarres, moldes, limpieza… No va en las recetas.':'Va en las recetas (harina, azúcar, manteca, levadura…).')+'</div></div>';
+  h+='<div class="form-group"><label>Nombre (con la marca)</label><input type="text" id="ins-nombre" value="'+esc(c.nombre)+'" placeholder="'+(tipoC==='material'?'Ej. Bolsa de papel chica':'Ej. Harina Cogorno')+'"></div>';
   h+='<div class="form-group"><label>Categoría</label><input type="text" id="ins-categoria" list="ins-cats" value="'+esc(c.categoria)+'" placeholder="Ej. Harinas"><datalist id="ins-cats">'+
      cats.map(function(k){ return '<option value="'+esc(k)+'">'; }).join('')+'</datalist></div>';
   h+='<div class="form-group"><label>¿Cómo se compra?</label><div class="emp-opc" style="margin:0 0 6px;">'+UNIDADES_COMPRA.map(function(u){
@@ -4009,7 +4021,7 @@ function guardarInsumoForm(){
   leerFormInsumo();
   var c=insEdit, b=document.getElementById('ins-guardar');
   var d={id:c.id,nombre:c.nombre,categoria:c.categoria,unidadCompra:c.unidadCompra,contenido:c.contenido===''?'':parseFloat(String(c.contenido).replace(',','.')),
-    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false,conteo:!!c.conteo};
+    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false,conteo:!!c.conteo,tipo:c.tipo||'ingrediente'};
   if(c.fotoCambio||!c.id) d.foto=c.foto||'';
   if(!String(d.nombre).trim()){ toast('Escribe el nombre'); return; }
   if(!String(d.unidadCompra).trim()){ toast('Elige cómo se compra'); return; }
@@ -4338,9 +4350,11 @@ function pintarAlmacen(){
     document.getElementById('alm-cuerpo').innerHTML='<div class="card"><div class="empty">Todavía no hay nada en el inventario<small>Apunta lo que compras en "Abastecimiento" y cuenta cada mañana en "Conteo". Aquí sale lo que hay y cuánto vale.</small></div></div>'; return;
   }
   var est=l.some(function(a){ return a.estimado; }), sinC=l.some(function(a){ return a.sinContar; });
+  var vIng=0, vMat=0; l.forEach(function(a){ if(a.tipo==='material') vMat+=a.valor; else vIng+=a.valor; });
   h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el inventario vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
+     (vMat>0?'<div class="emp-tot"><span>🌾 Ingredientes</span><span>'+sol(vIng)+'</span></div><div class="emp-tot"><span>🛍️ Empaques y materiales</span><span>'+sol(vMat)+'</span></div>':'')+
      '<div class="nota">Último conteo de cada insumo más lo comprado después. Cada saco vale lo que costó en su compra (FIFO: lo más antiguo se gasta primero).</div></div>';
-  h+='<div class="card" style="padding:6px 16px;">'+l.map(function(a){
+  var filaInv=function(a){
     var dia=a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':fmtFecha(a.fecha).slice(0,5);
     var cero=!(a.cantidad>0);
     var sub=a.sinDatos?'0 '+pluralUni(a.unidadCompra,0)+' · no hay (sin compras ni conteo)'
@@ -4354,7 +4368,10 @@ function pintarAlmacen(){
         '<div class="inv-barra'+(cero?' cero':'')+'" title="'+pct+'% de lo más que hubo en 30 días"><i style="width:'+pct+'%;background:'+col+';"></i></div>'+
         '<div class="cns-sub'+(cero?' inv-cero':'')+'">'+esc(sub)+'</div></div>'+
       '<div class="inv-der">'+sparkInv(a.tendencia)+'<div class="cns-monto'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div></div></div>';
-  }).join('')+'</div>';
+  };
+  var ing=l.filter(function(a){ return a.tipo!=='material'; }), mat=l.filter(function(a){ return a.tipo==='material'; });
+  if(ing.length) h+='<div class="card" style="padding:6px 16px;">'+(mat.length?'<div class="emp-dia-tit" style="margin-top:8px;">🌾 Ingredientes</div>':'')+ing.map(filaInv).join('')+'</div>';
+  if(mat.length) h+='<div class="card" style="padding:6px 16px;"><div class="emp-dia-tit" style="margin-top:8px;">🛍️ Empaques y materiales</div>'+mat.map(filaInv).join('')+'</div>';
   h+='<div class="nota" style="margin:0 4px 10px;">La barra se llena según lo que hay frente a lo más que hubo en los últimos 30 días; el gráfico pequeño muestra cómo fue bajando o subiendo en cada conteo.</div>';
   if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Incluye algo del primer conteo sin compra apuntada antes: se valoró con el precio conocido más cercano.</div>';
   if(sinC) h+='<div class="nota" style="margin:0 4px 10px;">Los "sin contar" muestran todo lo comprado; cuando los cuentes, sale lo que de verdad queda.</div>';
