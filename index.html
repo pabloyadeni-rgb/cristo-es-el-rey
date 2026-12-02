@@ -812,6 +812,25 @@ tr.new-row td { background: #eef7f1; }
   </div>
 </div>
 
+<!-- PRODUCCIÓN (Etapa 8) -->
+<div id="pantalla-produccion" style="display:none;">
+  <header>
+    <button class="btn-back" onclick="volverInicio()">‹</button>
+    <h1>🥖 Producción</h1>
+  </header>
+  <div class="pantalla-cuerpo" style="padding-bottom:40px;">
+    <div class="card" style="padding:12px 16px;">
+      <div class="form-group" style="margin-bottom:6px;"><label>Día de pan</label><input type="date" id="prod-fecha" onchange="cargarProduccion()"></div>
+      <div class="nota">Pon solo el número: las <b>latas</b>, <b>pesadas</b> o <b>panes</b> según cada pan. La app saca cuántos panes y cuánta masa.</div>
+      <div id="prod-estado"></div>
+    </div>
+    <div class="card" style="padding:6px 14px;">
+      <div id="prod-lista"><div class="loading">Cargando...</div></div>
+    </div>
+    <div id="prod-resumen"></div>
+  </div>
+</div>
+
 <!-- RECETAS Y PANES (Etapa 8) -->
 <div id="pantalla-recetas" style="display:none;">
   <header>
@@ -1455,6 +1474,7 @@ function renderInicio(){
   if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
   if(ver('empleados')) h+=tarjetaArea('🧑‍🍳','Empleados','Asistencia, adelantos y pagos',"irArea('empleados',abrirEmpleados)",cls('empleados'));
   if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
+  if(ver('produccion')) h+=tarjetaArea('🥖','Producción','Apuntar los panes que se hicieron',"irArea('produccion',abrirProduccion)",cls('produccion'));
   if(ver('recetas')) h+=tarjetaArea('📖','Recetas y panes','Panes, recetas y cuánto cuesta cada pan',"irArea('recetas',abrirRecetas)",cls('recetas'));
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
@@ -1519,7 +1539,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -2546,6 +2566,7 @@ function pantallaActual(){
   if(vis('pantalla-usuarios')) return 'Configuración';
   if(vis('pantalla-empleados')) return 'Empleados';
   if(vis('pantalla-compras')) return 'Inventario › '+(INV_TABS[invTab]||'');
+  if(vis('pantalla-produccion')) return 'Producción';
   if(vis('pantalla-recetas')) return 'Recetas y panes › '+(recTab==='panes'?'Panes':'Recetas');
   return 'Inicio';
 }
@@ -3325,6 +3346,122 @@ function confirmarAdelChat(i){
 }
 function cancelarAdelChat(i){ var m=chatLista()[i]; if(!m) return; m.estadoAdel='cancelado'; chatGuardar(); renderChat(); }
 
+
+// ============ PRODUCCIÓN (Etapa 8, parte 2) ============
+// El panadero toca la foto y pone solo el número en la forma del pan (latas, pesadas o panes). Guardar / editar / borrar por pan.
+var prodData=null, prodVals={}, prodEdit={};
+function produccionVisible(){ var el=document.getElementById('pantalla-produccion'); return el&&getComputedStyle(el).display!=='none'; }
+function abrirProduccion(){
+  ocultarPantallas();
+  document.getElementById('pantalla-produccion').style.display='block';
+  window.scrollTo(0,0);
+  var f=document.getElementById('prod-fecha'); f.value=hoyISO(); f.max=hoyISO();
+  cargarProduccion();
+}
+function cargarProduccion(){
+  var f=document.getElementById('prod-fecha'), fecha=f.value||hoyISO();
+  if(fecha>hoyISO()){ fecha=hoyISO(); f.value=fecha; }
+  document.getElementById('prod-lista').innerHTML='<div class="loading">Cargando...</div>';
+  document.getElementById('prod-resumen').innerHTML='';
+  gs().withSuccessHandler(function(d){ prodData=d; prodVals={}; prodEdit={}; pintarProduccion(); })
+    .withFailureHandler(errorCarga('prod-lista')).getDatosProduccion(fecha);
+}
+function irDiaProd(f){ document.getElementById('prod-fecha').value=f; window.scrollTo(0,0); cargarProduccion(); }
+function panProd(id){ return prodData.panes.filter(function(p){ return p.id===id; })[0]; }
+function unidadProd(p,n){ return p.modo==='latas'?(n===1?'lata':'latas'):p.modo==='pesadas'?(n===1?'pesada':'pesadas'):(n===1?'pan':'panes'); }
+function convProd(p,n){ n=Number(n)||0; return Math.round(p.modo==='latas'?n*p.panesLata:p.modo==='pesadas'?n*p.panesPesada:n); }
+function textoFormaProd(p){
+  if(p.modo==='latas') return p.panesLata?'Lata '+numEmp(p.lataFilas)+'×'+numEmp(p.lataColumnas)+' = '+p.panesLata+' panes':'⚠️ Falta configurar la lata';
+  if(p.modo==='pesadas') return p.panesPesada?'Pesada = '+p.panesPesada+' panes':'⚠️ Falta configurar la pesada';
+  return 'Por panes';
+}
+function guardadoProd(id){ return !!(prodData.registros[id]&&!prodEdit[id]); }
+function idsProd(){
+  return prodData.panes.filter(function(p){ return p.activo||prodData.registros[p.id]; })
+    .sort(function(a,b){ return (prodData.registros[b.id]?0:1)-(prodData.registros[a.id]?0:1)||a.nombre.localeCompare(b.nombre); })
+    .map(function(p){ return p.id; });
+}
+function pintarProduccion(){
+  var D=prodData, ids=idsProd(), dc=D.dias||[];
+  var est=document.getElementById('prod-estado');
+  var n=Object.keys(D.registros).length;
+  est.innerHTML=(n?'<div class="cnt-estado ok">✓ Ya apuntaste '+n+' tipo'+(n===1?'':'s')+' de pan este día ('+D.resumen.panes+' panes). Para cambiar, toca ✏️ Editar.</div>':'<div class="cnt-estado">Toca el número de cada pan que hiciste y dale Guardar.</div>')+
+    (dc.length?'<div class="cnt-dias"><span>Días con producción:</span>'+dc.map(function(f){ var p=f.split('-');
+      return '<button class="cnt-dia'+(f===D.fecha?' sel':'')+'" onclick="irDiaProd(\''+f+'\')">'+(f===hoyISO()?'Hoy':p[2]+'/'+p[1])+'</button>'; }).join('')+'</div>':'');
+  var lista=document.getElementById('prod-lista');
+  if(!ids.length){ lista.innerHTML='<div class="empty">Todavía no hay panes<small>Primero agrégalos en 📖 Recetas y panes → Panes.</small></div>'; pintarResumenProd(); return; }
+  lista.innerHTML=ids.map(function(id){
+    var p=panProd(id), r=D.registros[id], q='\''+id+'\'';
+    if(guardadoProd(id)){
+      return '<div class="cnt-fila ok">'+fotoPan(p,'cnt-foto')+'<div class="cnt-info"><div class="cnt-nom">'+esc(p.nombre)+'</div>'+
+        '<div class="cnt-ok">✓ '+esc(numEmp(r.cantidad)+' '+unidadProd(p,r.cantidad))+(p.modo!=='panes'?' = <b>'+r.panes+' panes</b>':'')+'</div>'+
+        (r.masaKg?'<div class="cnt-sub">'+numEmp(r.masaKg)+' kg de masa</div>':'')+'</div>'+
+        '<div class="cnt-acc"><button class="cnt-mini" onclick="editarProd('+q+')">✏️ Editar</button><button class="cnt-mini rojo" onclick="borrarProdUI('+q+')">🗑️ Borrar</button></div></div>';
+    }
+    var v=prodVals[id]!==undefined?prodVals[id]:'', ok=p.modo==='panes'||(p.modo==='latas'?p.panesLata:p.panesPesada);
+    return '<div class="cnt-fila">'+fotoPan(p,'cnt-foto')+'<div class="cnt-info"><div class="cnt-nom">'+esc(p.nombre)+'</div><div class="cnt-sub">'+esc(textoFormaProd(p))+'</div>'+
+      '<div class="cnt-sub" id="prodc-'+id+'" style="color:var(--pri-d);font-weight:600;">'+(v!==''&&p.modo!=='panes'?'= '+convProd(p,v)+' panes':'')+'</div></div>'+
+      (ok?'<div><div class="cnt-step"><button class="cnt-btn" onclick="pasoProd('+q+',-1)" aria-label="menos">−</button>'+
+        '<input class="cnt-num" type="number" inputmode="decimal" min="0" step="'+(p.modo==='panes'?'1':'0.5')+'" id="prodv-'+id+'" value="'+esc(v)+'" placeholder="0" oninput="escribirProd('+q+',this.value)" onfocus="this.select()">'+
+        '<button class="cnt-btn" onclick="pasoProd('+q+',1)" aria-label="más">＋</button></div>'+
+        '<div class="cnt-uni" id="produ-'+id+'">'+unidadProd(p,Number(v))+'</div>'+
+        '<div class="cnt-btns"><button class="cnt-mini verde" id="prodg-'+id+'" onclick="guardarProdUI('+q+')">Guardar</button>'+
+        (prodEdit[id]?'<button class="cnt-mini" onclick="cancelarProd('+q+')">✕</button>':'')+'</div></div>'
+       :'<div class="cnt-sub" style="max-width:110px;">Configúralo en 📖 Recetas y panes</div>')+'</div>';
+  }).join('');
+  pintarResumenProd();
+}
+function marcarProd(id){
+  var p=panProd(id), v=prodVals[id];
+  var c=document.getElementById('prodc-'+id); if(c) c.textContent=v!==''&&v!==undefined&&p.modo!=='panes'?'= '+convProd(p,v)+' panes':'';
+  var u=document.getElementById('produ-'+id); if(u) u.textContent=unidadProd(p,Number(v));
+}
+function pasoProd(id,d){
+  var v=Number(prodVals[id])||0; v=Math.max(0,v+d);
+  prodVals[id]=v; var el=document.getElementById('prodv-'+id); if(el) el.value=v; marcarProd(id);
+}
+function escribirProd(id,val){ val=String(val).trim().replace(',','.'); prodVals[id]=val===''?'':Math.max(0,Number(val)||0); marcarProd(id); }
+function guardarProdUI(id){
+  var p=panProd(id), v=prodVals[id], b=document.getElementById('prodg-'+id);
+  if(v===''||v===undefined||!(Number(v)>0)){ toast('Pon cuántas '+unidadProd(p,2)+' de '+p.nombre); var el=document.getElementById('prodv-'+id); if(el) el.focus(); return; }
+  if(b){ b.disabled=true; b.textContent='...'; }
+  gs().withSuccessHandler(function(){ toast('✅ '+p.nombre+' guardado'); recargarProdSilencio(); })
+    .withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar'; } toast('❌ '+err.message); })
+    .guardarProduccion({fecha:prodData.fecha,panId:id,cantidad:Number(v)});
+}
+// Vuelve a pedir el día sin perder lo que se está escribiendo en otros panes
+function recargarProdSilencio(){
+  var vals=prodVals, edit=prodEdit;
+  gs().withSuccessHandler(function(d){
+    prodData=d; prodVals={}; prodEdit={};
+    Object.keys(vals).forEach(function(k){ if(!d.registros[k]||edit[k]) prodVals[k]=vals[k]; });
+    Object.keys(edit).forEach(function(k){ if(edit[k]&&d.registros[k]&&vals[k]!==undefined&&Number(vals[k])!==d.registros[k].cantidad) prodEdit[k]=true; });
+    pintarProduccion();
+  }).withFailureHandler(function(err){ toast('❌ '+err.message); }).getDatosProduccion(prodData.fecha);
+}
+function editarProd(id){ prodEdit[id]=true; prodVals[id]=prodData.registros[id].cantidad; pintarProduccion(); var el=document.getElementById('prodv-'+id); if(el) el.focus(); }
+function cancelarProd(id){ prodEdit[id]=false; delete prodVals[id]; pintarProduccion(); }
+function borrarProdUI(id){
+  var p=panProd(id), f=prodData.fecha.split('-');
+  if(!confirm('¿Borrar lo apuntado de '+p.nombre+' el '+f[2]+'/'+f[1]+'?')) return;
+  gs().withSuccessHandler(function(){ toast('🗑️ Borrado'); delete prodVals[id]; recargarProdSilencio(); })
+    .withFailureHandler(function(err){ toast('❌ '+err.message); }).borrarProduccion(prodData.fecha,id);
+}
+function pintarResumenProd(){
+  var R=prodData.resumen, c=document.getElementById('prod-resumen');
+  if(!R.panes){ c.innerHTML=''; return; }
+  var h='<div class="card" style="padding:12px 16px;"><div class="emp-dia-tit">Resumen del día</div>'+
+    '<div class="emp-tot grande"><span>Panes</span><span>'+R.panes+'</span></div>';
+  R.recetas.forEach(function(r){
+    h+='<div class="emp-tot"><span>📖 '+esc(r.nombre)+'</span><span>'+(r.masaKg?numEmp(r.masaKg)+' kg de masa'+(r.masas!==null?' · ≈ '+numEmp(r.masas)+' masa'+(r.masas===1?'':'s'):''):r.panes+' panes')+'</span></div>';
+  });
+  if(puede('recetas')||puede('reportes')){
+    h+='<div class="emp-tot"><span>Venta si se vende todo</span><span>'+solC(R.venta)+'</span></div>'+
+       '<div class="emp-tot"><span>Costo de la masa (aprox.)</span><span>'+solC(R.costo)+(R.sinCosto.length?' *':'')+'</span></div>';
+    if(R.sinCosto.length) h+='<div class="nota">* Sin costo todavía: '+esc(R.sinCosto.join(', '))+' (falta receta, peso o precios).</div>';
+  }
+  c.innerHTML=h+'</div>';
+}
 
 // ============ RECETAS Y PANES (Etapa 8, parte 1) ============
 // Receta: ingredientes + cuántos kg de masa rinde → costo del kg de masa.
