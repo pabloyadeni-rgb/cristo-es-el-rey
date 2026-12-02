@@ -1,5 +1,5 @@
-// versión abeb0e220b
-const CACHE = 'panaderia-abeb0e220b';
+// versión 0b2e155fab
+const CACHE = 'panaderia-0b2e155fab';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

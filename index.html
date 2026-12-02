@@ -424,6 +424,10 @@ tr.new-row td { background: #eef7f1; }
 .cot-grande { font-size: 26px; font-weight: 800; color: var(--pri-d); margin: 2px 0; }
 .cot-botones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .cot-botones .btn-sec { flex: 1; }
+.cot-libre { border-style: dashed; }
+.cot-libre-nom { padding: 7px 9px !important; font-size: 14px !important; }
+.cot-mini { padding: 5px 10px; font-size: 12.5px; margin-top: 6px; }
+.ins-tile.cot-nuevo { border-style: dashed; }
 .cot-editando { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff8e6; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 13.5px; }
 .ficha-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ficha-3 .form-group label { font-size: 11.5px; }
@@ -2721,6 +2725,7 @@ function renderChat(){
     if(m.compras&&m.compras.length) html+=renderComprasChat(m,i);
     if(m.conteos&&m.conteos.length) html+=renderConteosChat(m,i);
     if(m.produccion&&m.produccion.length) html+=renderProdChat(m,i);
+    if(m.cotizaciones&&m.cotizaciones.length) html+=renderCotizChat(m,i);
     if(m.tiempos) html+=renderTiemposChat(m.tiempos);
   });
   if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
@@ -2812,8 +2817,12 @@ function chatParaServidor(){
       t+='\n[Propuse producción: '+m.produccion.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.modo; }).join(', '); }).join('; ')+
         ' — '+(m.estadoProd==='hecho'?'el usuario la GUARDÓ':m.estadoProd==='cancelado'?'el usuario la canceló':'pendiente de confirmar')+']';
     }
+    if(m.cotizaciones&&m.cotizaciones.length){
+      t+='\n[Calculé cotización: '+m.cotizaciones.map(function(c){ var r=c.resumen; return r.nombre+': '+r.unidades+' unidades, cuesta S/ '+r.costoUnidad+' c/u, precio sugerido S/ '+r.precioSugerido; }).join('; ')+
+        (m.estadoCotiz==='abierta'?' — el usuario la abrió en el Cotizador':' — no se guardó')+']';
+    }
     if(m.conteos&&m.conteos.length){
-      t+='\n[Propuse conteo: '+m.conteos.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.unidadCompra; }).join(', '); }).join('; ')+
+      t+='\n[Propuse conteo:'+m.conteos.map(function(c){ return c.fecha+' '+c.items.map(function(x){ return x.nombre+' '+x.cantidad+' '+x.unidadCompra; }).join(', '); }).join('; ')+
         ' — '+(m.estadoCnt==='hecho'?'el usuario lo GUARDÓ':m.estadoCnt==='cancelado'?'el usuario lo canceló':'pendiente de confirmar')+']';
     }
     if(m.cambios&&m.cambios.length){
@@ -2855,7 +2864,7 @@ function mandarAlChat(texto,alTerminar){
   var tEnvio=Date.now();
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],produccion:res.produccion||[],tiempos:res.tiempos?Object.assign(res.tiempos,{cliente:Date.now()-tEnvio}):null,empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],produccion:res.produccion||[],cotizaciones:res.cotizaciones||[],tiempos:res.tiempos?Object.assign(res.tiempos,{cliente:Date.now()-tEnvio}):null,empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
@@ -3390,6 +3399,35 @@ function confirmarProdChat(i){
     gs().withSuccessHandler(sig).withFailureHandler(function(err){ if(b){ b.disabled=false; b.textContent='Guardar producción'; } toast('❌ '+err.message); }).guardarProduccion(lista[k++]);
   };
   sig();
+}
+// Cotización calculada por el asistente (no se guarda sola: se abre en el Cotizador)
+function renderCotizChat(m,i){
+  var h='<div class="prop-card">';
+  m.cotizaciones.forEach(function(c,k){
+    var r=c.resumen;
+    h+='<div class="prop-row"><div><b>🧮 '+esc(r.nombre)+'</b>'+(r.unidades?'<small>'+r.unidades+' unidades por tanda</small>':'')+'</div></div>';
+    h+='<div class="prop-row"><div>Costo de la tanda</div><div class="prop-der">'+solC(r.costoTotal)+'</div></div>';
+    if(r.unidades){
+      h+='<div class="prop-row"><div>Cada una cuesta</div><div class="prop-der"><b>'+solesC(r.costoUnidad)+'</b></div></div>';
+      h+='<div class="prop-row"><div>Precio sugerido ('+numEmp(r.margen)+'%)</div><div class="prop-der"><b>'+solC(r.precioSugerido)+'</b></div></div>';
+      if(r.ganancia) h+='<div class="prop-row"><div>Con tu precio '+solC(r.precio)+'</div><div class="prop-der" style="color:'+(r.ganancia.unidad>=0?'var(--pri-d)':'#c0392b')+';">'+(r.ganancia.unidad>=0?'gana ':'pierde ')+solesC(Math.abs(r.ganancia.unidad))+' c/u</div></div>';
+    } else h+='<div class="nota" style="margin:4px 0;">Falta cuántas salen.</div>';
+    if(r.sinPrecio&&r.sinPrecio.length) h+='<div class="nota" style="margin:4px 0;color:#b45309;">⚠️ Sin precio: '+esc(r.sinPrecio.join(', '))+'</div>';
+    if(r.estimados&&r.estimados.length) h+='<div class="nota" style="margin:4px 0;">≈ Precio aproximado: '+esc(r.estimados.join(', '))+'</div>';
+    h+='<div class="prop-btns"><button class="btn-dark" onclick="abrirCotizDelChat('+i+','+k+')">🧮 Abrir en el Cotizador</button></div>';
+  });
+  return h+'</div>';
+}
+function abrirCotizDelChat(i,k){
+  var m=chatLista()[i], c=m&&m.cotizaciones&&m.cotizaciones[k]; if(!c) return;
+  if(!puede('cotizador')){ toast('No tienes acceso al Cotizador'); return; }
+  if(!cotEdit){ try{ var bor=JSON.parse(localStorage.getItem(COT_BORRADOR)||'null'); if(bor&&Array.isArray(bor.ingredientes)) cotEdit=bor; }catch(e){} }
+  if(cotEdit&&cotTieneAlgo()&&!confirm('Tienes una cotización sin guardar en el Cotizador. ¿Cambiarla por esta? (la otra se pierde)')) return;
+  cotEdit=cotDesdeDatos(c.datos,'',c.resumen.nombre); guardarBorradorCotiz();
+  m.estadoCotiz='abierta'; chatGuardar();
+  if(chatAbierto&&window.innerWidth<900) cerrarChat();
+  cotTab='form'; irArea('cotizador',abrirCotizador);
+  toast('Revisa y toca 💾 Guardar si te sirve');
 }
 function cancelarProdChat(i){ var m=chatLista()[i]; if(!m) return; m.estadoProd='cancelado'; chatGuardar(); renderChat(); }
 // Conteo propuesto por el asistente
@@ -3970,6 +4008,7 @@ function pintarFormCotiz(){
   h+='<div class="form-group" style="margin-top:12px;"><label>Notas (opcional)</label><input type="text" value="'+esc(C.notas)+'" placeholder="Ej. pedido de la señora Rosa para el sábado" oninput="cotEdit.notas=this.value;guardarBorradorCotiz()"></div>';
   h+='<button class="btn-dark" style="width:100%;padding:13px;" id="cot-guardar" onclick="guardarCotizForm()">💾 '+(C.id?'Guardar cambios':'Guardar cotización')+'</button>';
   h+='<div class="cot-botones"><button class="btn-sec" onclick="copiarResumenCotiz()">📋 Copiar resumen</button>';
+  if(puede('recetas')) h+='<button class="btn-sec" onclick="pasarARecetaUI()">📖 Pasar a receta</button>';
   h+=C.id?'<button class="btn-sec" onclick="duplicarCotiz()">📄 Hacer una copia</button><button class="btn-sec" style="color:#c0392b;" onclick="quitarCotizUI()">🗑️ Quitar</button>'
          :'<button class="btn-sec" onclick="limpiarCotiz()">🧹 Empezar de nuevo</button>';
   h+='</div></div>';
@@ -3981,13 +4020,29 @@ function lineasCotiz(campo){
   var L=cotEdit[campo];
   if(!L.length) return '<div class="nota" style="margin-bottom:8px;">'+(campo==='ingredientes'?'Todavía no hay ingredientes. Toca "＋ Agregar ingrediente".':'Sin empaque.')+'</div>';
   return L.map(function(it,k){
-    var ins=insCot(it.insumoId);
-    return '<div class="nc-linea">'+fotoIns(ins,'nc-foto')+'<div style="flex:1;min-width:0;"><div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>'+
-      '<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.1" id="cot-cant-'+campo+'-'+k+'" value="'+esc(it.cantidad)+'" oninput="cotLinea(\''+campo+'\','+k+',\'cantidad\',this.value)">'+
-      '<select onchange="cotLinea(\''+campo+'\','+k+',\'unidad\',this.value)">'+ins.unidades.map(function(u){ return '<option'+(u===it.unidad?' selected':'')+'>'+esc(u)+'</option>'; }).join('')+'</select>'+
-      (campo==='empaques'?' por cada una':'')+'</div><div class="nc-info" id="cot-info-'+campo+'-'+k+'"></div></div>'+
-      '<div style="text-align:right;"><button class="nc-quitar" onclick="quitarLineaCotiz(\''+campo+'\','+k+')">✕</button><div class="nc-sub" id="cot-sub-'+campo+'-'+k+'"></div></div></div>';
+    var libre=!it.insumoId, ins=libre?null:insCot(it.insumoId), arg='\''+campo+'\','+k;
+    var unidades=libre?Object.keys(UNI_LIBRE):ins.unidades;
+    var h='<div class="nc-linea'+(libre?' cot-libre':'')+'">'+(libre?'<div class="nc-foto sinfoto">✏️</div>':fotoIns(ins,'nc-foto'))+'<div style="flex:1;min-width:0;">';
+    h+=libre?'<input type="text" class="cot-libre-nom" id="cot-nom-'+campo+'-'+k+'" value="'+esc(it.nombre)+'" placeholder="¿Qué es? (ej. Chocolate)" oninput="cotLinea('+arg+',\'nombre\',this.value)">'
+            :'<div class="emp-nom" style="font-size:14px;">'+esc(ins.nombre)+'</div>';
+    h+='<div class="nc-campos"><input type="number" inputmode="decimal" min="0" step="0.1" id="cot-cant-'+campo+'-'+k+'" value="'+esc(it.cantidad)+'" oninput="cotLinea('+arg+',\'cantidad\',this.value)">'+
+      '<select onchange="cotLinea('+arg+',\'unidad\',this.value)">'+unidades.map(function(u){ return '<option'+(u===it.unidad?' selected':'')+'>'+esc(u)+'</option>'; }).join('')+'</select>'+
+      (campo==='empaques'?' por cada una':'')+'</div>';
+    // precio aproximado: para lo nuevo, o para un insumo que todavía no se compró
+    if(libre||ins.costoBase===null)
+      h+='<div class="nc-campos">Precio aprox. S/ <input type="number" inputmode="decimal" min="0" step="0.1" value="'+esc(it.precioEst)+'" placeholder="0.00" oninput="cotLinea('+arg+',\'precioEst\',this.value)"> <span id="cot-pu-'+campo+'-'+k+'"></span></div>';
+    h+='<div class="nc-info" id="cot-info-'+campo+'-'+k+'"></div>';
+    if(libre&&puede('compras')) h+='<button class="btn-sec cot-mini" onclick="insumoDesdeLinea('+arg+')">💾 Guardar como insumo</button>';
+    return h+'</div><div style="text-align:right;"><button class="nc-quitar" onclick="quitarLineaCotiz('+arg+')">✕</button><div class="nc-sub" id="cot-sub-'+campo+'-'+k+'"></div></div></div>';
   }).join('');
+}
+// Lo que todavía no es insumo se escribe en kg, g, litros, ml o unidades; el precio aproximado va por kg, litro o unidad
+var UNI_LIBRE={kg:['kg',1],g:['kg',0.001],litros:['litros',1],ml:['litros',0.001],unidades:['unidades',1]};
+function agregarLibreCotiz(campo,nombre){
+  var L=cotEdit[campo];
+  L.push({insumoId:'',nombre:nombre||'',cantidad:campo==='empaques'?1:'',unidad:campo==='empaques'?'unidades':'kg',precioEst:''});
+  cotEdit.agregando=''; cotEdit.q=''; guardarBorradorCotiz(); pintarFormCotiz();
+  var el=document.getElementById((nombre?'cot-cant-':'cot-nom-')+campo+'-'+(L.length-1)); if(el){ el.focus(); el.scrollIntoView({block:'center'}); }
 }
 function agregarCotizHtml(tipo){
   if(cotEdit.agregando!==tipo) return '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="abrirAgregarCotiz(\''+tipo+'\')">＋ Agregar '+(tipo==='ing'?'ingrediente':'empaque')+'</button>';
@@ -4003,11 +4058,13 @@ function pintarGridCotiz(){
   if(!el) return;
   var lista=(cotData.insumos||[]).filter(function(x){ return x.activo&&(tipo==='ing'?x.tipo!=='material':x.tipo==='material')&&(!q||(x.nombre+' '+x.categoria).toLowerCase().indexOf(q)!==-1); })
     .sort(function(a,b){ return (a.categoria||'~').localeCompare(b.categoria||'~')||a.nombre.localeCompare(b.nombre); });
+  var nuevo='<div class="ins-tile cot-nuevo" onclick="agregarLibreCotiz(\''+campo+'\',cotEdit.q.trim())"><div class="ins-foto sinfoto">✏️</div>'+
+    '<div class="ins-nom">'+(q?'＋ “'+esc(C.q.trim())+'”':'＋ Algo que no está')+'</div><div class="ins-uni">todavía no lo compras</div></div>';
   el.innerHTML=lista.map(function(x){
     var ya=C[campo].some(function(it){ return it.insumoId===x.id; });
     return '<div class="ins-tile'+(ya?' elegido':'')+'" onclick="agregarLineaCotiz(\''+campo+'\',\''+x.id+'\')">'+fotoIns(x,'ins-foto')+'<div class="ins-nom">'+(ya?'✓ ':'')+esc(x.nombre)+'</div>'+
-      '<div class="ins-uni">'+(x.costoBase!==null?solesC(x.costoBase)+' '+esc(porUnidad(x.unidadCosto)):'sin precio')+'</div></div>';
-  }).join('')||'<div class="nota">'+(q?'No encontré ese insumo.':tipo==='ing'?'No hay ingredientes. Agrégalos en 📦 Inventario → Insumos.':'No hay empaques. Agrégalos en 📦 Inventario → Insumos → 🛍️ Empaques y materiales.')+'</div>';
+      '<div class="ins-uni">'+(x.costoBase!==null?solesC(x.costoBase)+' '+esc(porUnidad(x.unidadCosto)):'sin compras')+'</div></div>';
+  }).join('')+nuevo;
 }
 function agregarLineaCotiz(campo,id){
   var L=cotEdit[campo];
@@ -4040,27 +4097,33 @@ function cotDesdeReceta(id){
 }
 // Las mismas cuentas que hace el servidor (Cotizador.js)
 function calcCotizUI(){
-  var C=cotEdit, sinP=[], kg=0;
+  var C=cotEdit, sinP=[], estim=[], kg=0;
+  // Precio: el último pagado; si nunca se compró, el aproximado; si no hay, S/ 0 y se avisa
   var costear=function(it){
-    var ins=insCot(it.insumoId), base=numF(it.cantidad)*factorUnidad(ins,it.unidad), costo=ins.costoBase!==null?base*ins.costoBase:0;
-    if(ins.costoBase===null) sinP.push(ins.nombre);
-    return {ins:ins,base:base,costo:costo};
+    var ins=it.insumoId?insCot(it.insumoId):null, base, ub, nombre, precio=null, est=false;
+    if(ins){ base=numF(it.cantidad)*factorUnidad(ins,it.unidad); ub=ins.unidadCosto; nombre=ins.nombre; precio=ins.costoBase; }
+    else { var f=UNI_LIBRE[it.unidad]||UNI_LIBRE.kg; base=numF(it.cantidad)*f[1]; ub=f[0]; nombre=String(it.nombre||'').trim()||'(sin nombre)'; }
+    if(precio===null&&numF(it.precioEst)>0){ precio=numF(it.precioEst); est=true; }
+    if(precio===null) sinP.push(nombre); else if(est) estim.push(nombre);
+    return {ins:ins,nombre:nombre,base:base,ub:ub,precio:precio,est:est,costo:precio!==null?base*precio:0};
   };
   var ing=C.ingredientes.map(costear), emp=C.empaques.map(costear);
-  ing.forEach(function(l){ var ub=l.ins.unidadCosto; kg+=(ub==='kg'||ub==='litros')?l.base:(ub==='g'||ub==='ml')?l.base/1000:0; });
+  ing.forEach(function(l){ var ub=l.ub; kg+=(ub==='kg'||ub==='litros')?l.base:(ub==='g'||ub==='ml')?l.base/1000:0; });
   var suma=function(L){ return L.reduce(function(a,l){ return a+l.costo; },0); };
   var masa=suma(ing), empU=suma(emp), otros=C.otros.reduce(function(a,o){ return a+numF(o.monto); },0), mk=numF(C.masaKg), pg=numF(C.pesoG);
   var n=C.rindeModo==='peso'?(mk>0&&pg>0?Math.floor(mk*1000/pg+1e-9):0):Math.floor(numF(C.unidades));
   var total=masa+otros+empU*n, cu=n>0?total/n:0, sug=n>0?cu*(1+numF(C.margen)/100):0;
-  return {ing:ing,emp:emp,sinP:sinP,kg:kg,masa:masa,empU:empU,otros:otros,n:n,total:total,cu:cu,sug:sug,red:redondearPrecio(sug),precio:numF(C.precio)};
+  return {ing:ing,emp:emp,sinP:sinP,estim:estim,kg:kg,masa:masa,empU:empU,otros:otros,n:n,total:total,cu:cu,sug:sug,red:redondearPrecio(sug),precio:numF(C.precio)};
 }
 function actualizarCotiz(){
   if(!cotEdit||!document.getElementById('cot-masa')) return;
   var R=calcCotizUI(), C=cotEdit, set=function(id,html){ var el=document.getElementById(id); if(el) el.innerHTML=html; };
   [['ingredientes',R.ing],['empaques',R.emp]].forEach(function(par){
     par[1].forEach(function(l,k){
-      set('cot-sub-'+par[0]+'-'+k,l.ins.costoBase!==null&&l.base>0?solesC(l.costo):'');
-      set('cot-info-'+par[0]+'-'+k,l.ins.costoBase!==null?solesC(l.ins.costoBase)+' '+esc(porUnidad(l.ins.unidadCosto)):'<span style="color:#b45309;">sin precio: apunta una compra</span>');
+      set('cot-sub-'+par[0]+'-'+k,l.precio!==null&&l.base>0?(l.est?'≈ ':'')+solesC(l.costo):'');
+      set('cot-pu-'+par[0]+'-'+k,esc(porUnidad(l.ub)));
+      set('cot-info-'+par[0]+'-'+k,l.precio===null?'<span style="color:#b45309;">'+(l.ins?'todavía no se compra: ':'')+'pon un precio aproximado</span>'
+        :l.est?'<span style="color:#b45309;">precio aproximado</span>':solesC(l.precio)+' '+esc(porUnidad(l.ub)));
     });
   });
   set('cot-masa',solC(R.masa));
@@ -4073,7 +4136,8 @@ function actualizarCotiz(){
   if(C.otros.length) h+='<div class="emp-tot"><span>🔥 Otros costos</span><span>'+solC(R.otros)+'</span></div>';
   h+='<div class="emp-tot grande"><span>Costo de la tanda</span><span>'+solC(R.total)+'</span></div>';
   h+=R.n>0?'<div class="cot-unidad">Cada una cuesta <b>'+solesC(R.cu)+'</b></div>':'<div class="nota" style="color:#b45309;margin-top:8px;">Falta decir cuántas salen para saber cuánto cuesta cada una.</div>';
-  if(R.sinP.length) h+='<div class="nota" style="color:#b45309;">⚠️ Sin precio (cuenta como S/ 0): '+esc(R.sinP.join(', '))+'. Apunta una compra para tener su precio.</div>';
+  if(R.sinP.length) h+='<div class="nota" style="color:#b45309;">⚠️ Sin precio (cuenta como S/ 0): '+esc(R.sinP.join(', '))+'. Pon un precio aproximado.</div>';
+  if(R.estim.length) h+='<div class="nota">≈ Con precio aproximado: '+esc(R.estim.join(', '))+'. Cuando se compren, se usará el precio real.</div>';
   set('cot-resultado',h);
   var p='';
   if(R.n>0&&R.cu>0){
@@ -4089,15 +4153,18 @@ function actualizarCotiz(){
   set('cot-precios',p);
 }
 function datosCotizEnvio(){
-  var C=cotEdit, lin=function(it){ return {insumoId:it.insumoId,cantidad:numF(it.cantidad),unidad:it.unidad}; };
+  var C=cotEdit, lin=function(it){ return it.insumoId?{insumoId:it.insumoId,cantidad:numF(it.cantidad),unidad:it.unidad,precioEst:numF(it.precioEst)}
+    :{nombre:String(it.nombre||'').trim(),cantidad:numF(it.cantidad),unidad:it.unidad,precioEst:numF(it.precioEst)}; };
   return {id:C.id,nombre:C.nombre,rindeModo:C.rindeModo,unidades:numF(C.unidades),masaKg:numF(C.masaKg),pesoG:numF(C.pesoG),margen:numF(C.margen),precio:numF(C.precio),notas:C.notas,
     ingredientes:C.ingredientes.map(lin),empaques:C.empaques.map(lin),otros:C.otros.map(function(o){ return {nombre:o.nombre,monto:numF(o.monto)}; })};
 }
 function guardarCotizForm(){
   var C=cotEdit, b=document.getElementById('cot-guardar');
   if(!String(C.nombre).trim()){ toast('Ponle un nombre (ej. Pan de yema para pedido)'); var n=document.getElementById('cot-nombre'); n.focus(); n.scrollIntoView({block:'center'}); return; }
+  var sinNom=C.ingredientes.concat(C.empaques).filter(function(it){ return !it.insumoId&&!String(it.nombre||'').trim(); })[0];
+  if(sinNom){ toast('Escribe qué es lo nuevo que agregaste (o quítalo con ✕)'); return; }
   var mal=C.ingredientes.concat(C.empaques).filter(function(it){ return !(numF(it.cantidad)>0); })[0];
-  if(mal){ toast('Pon la cantidad de '+insCot(mal.insumoId).nombre); return; }
+  if(mal){ toast('Pon la cantidad de '+(mal.insumoId?insCot(mal.insumoId).nombre:mal.nombre)); return; }
   var malO=C.otros.filter(function(o){ return numF(o.monto)>0&&!String(o.nombre).trim(); })[0];
   if(malO){ toast('Escribe qué es el costo de '+solC(numF(malO.monto))); return; }
   b.disabled=true; b.textContent='Guardando...';
@@ -4120,10 +4187,78 @@ function cotTieneAlgo(){ var C=cotEdit; return C&&!C.id&&(String(C.nombre).trim(
 function abrirCotizGuardada(id){
   var q=(cotData.cotizaciones||[]).filter(function(x){ return x.id===id; })[0]; if(!q) return;
   if(cotTieneAlgo()&&!confirm('Tienes una cotización sin guardar. ¿Abrir esta igual? (la otra se pierde)')) return;
-  var d=q.datos||{}, lin=function(L){ return (L||[]).map(function(it){ return {insumoId:it.insumoId,cantidad:it.cantidad,unidad:it.unidad}; }); };
-  cotEdit={id:q.id,nombre:q.nombre,ingredientes:lin(d.ingredientes),rindeModo:d.rindeModo==='peso'?'peso':'unidades',unidades:d.unidades||'',masaKg:d.masaKg||'',pesoG:d.pesoG||'',
-    empaques:lin(d.empaques),otros:(d.otros||[]).map(function(o){ return {nombre:o.nombre,monto:o.monto}; }),margen:d.margen!==undefined?d.margen:50,precio:d.precio||'',notas:d.notas||'',agregando:'',q:''};
+  cotEdit=cotDesdeDatos(q.datos,q.id,q.nombre);
   guardarBorradorCotiz(); tabCotiz('form'); window.scrollTo(0,0);
+}
+// Arma lo que se edita en pantalla a partir de datos guardados (o de una cotización del asistente)
+function cotDesdeDatos(d,id,nombre){
+  d=d||{};
+  var lin=function(L){ return (L||[]).map(function(it){ return it.insumoId?{insumoId:it.insumoId,cantidad:it.cantidad,unidad:it.unidad,precioEst:it.precioEst||''}
+    :{insumoId:'',nombre:it.nombre||'',cantidad:it.cantidad,unidad:it.unidad,precioEst:it.precioEst||''}; }); };
+  return {id:id||'',nombre:nombre||d.nombre||'',ingredientes:lin(d.ingredientes),rindeModo:d.rindeModo==='peso'?'peso':'unidades',unidades:d.unidades||'',masaKg:d.masaKg||'',pesoG:d.pesoG||'',
+    empaques:lin(d.empaques),otros:(d.otros||[]).map(function(o){ return {nombre:o.nombre,monto:o.monto}; }),margen:d.margen!==undefined?d.margen:50,precio:d.precio||'',notas:d.notas||'',agregando:'',q:''};
+}
+// Lo nuevo (que todavía no se compra) se guarda como insumo para poder apuntar sus compras y usarlo en recetas
+function insumoDesdeLinea(campo,k){
+  var it=cotEdit[campo][k]; if(!it||it.insumoId) return;
+  var nombre=String(it.nombre||'').trim(); if(!nombre){ toast('Primero escribe qué es'); return; }
+  var base=(UNI_LIBRE[it.unidad]||UNI_LIBRE.kg)[0], esEmp=campo==='empaques';
+  var compraDef=base==='unidades'?'paquete':base==='litros'?'botella':'bolsa';
+  var cats=CATEGORIAS_BASE, catDef=esEmp?'Empaques (bolsas)':'Otros';
+  var h='<div class="form-group"><label>Nombre (con su marca si tiene)</label><input type="text" id="cins-nombre" value="'+esc(nombre)+'"></div>'+
+    '<div class="form-group"><label>Categoría</label><select id="cins-cat">'+cats.map(function(c){ return '<option'+(c===catDef?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="ficha-2"><div class="form-group"><label>¿Cómo se compra?</label><select id="cins-compra">'+UNIDADES_COMPRA.map(function(u){ return '<option'+(u===compraDef?' selected':'')+'>'+esc(u)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="form-group"><label>¿Cuánto trae? ('+esc(base)+')</label><input type="number" inputmode="decimal" min="0" id="cins-trae" placeholder="Ej. '+(base==='unidades'?'100':'1')+'"></div></div>'+
+    '<div class="nota" style="margin-bottom:10px;">Queda en 📦 Inventario → Insumos'+(esEmp?' (🛍️ Empaques y materiales)':'')+'. Hasta que apuntes la primera compra, el Cotizador usa el precio aproximado que pusiste.</div>'+
+    '<button class="btn-dark" style="width:100%;padding:13px;" id="cins-guardar" onclick="guardarInsumoLinea(\''+campo+'\','+k+',\''+base+'\')">Guardar insumo</button>';
+  recModal('💾 Guardar como insumo',h);
+}
+function guardarInsumoLinea(campo,k,base){
+  var it=cotEdit[campo][k], b=document.getElementById('cins-guardar');
+  var d={nombre:document.getElementById('cins-nombre').value,categoria:document.getElementById('cins-cat').value,unidadCompra:document.getElementById('cins-compra').value,
+    contenido:numF(document.getElementById('cins-trae').value),unidadBase:base,tipo:campo==='empaques'?'material':'ingrediente'};
+  if(!String(d.nombre).trim()){ toast('Escribe el nombre'); return; }
+  if(!(d.contenido>0)){ toast('Pon cuánto trae (en '+base+')'); return; }
+  b.disabled=true; b.textContent='Guardando...';
+  gs().withSuccessHandler(function(r){
+    it.insumoId=r.id; delete it.nombre; guardarBorradorCotiz(); cerrarModalRec();
+    toast('✅ Guardado como insumo'); cargarCotizador();
+  }).withFailureHandler(function(err){ b.disabled=false; b.textContent='Guardar insumo'; toast('❌ '+err.message); }).guardarInsumo(d);
+}
+// Pasar a receta: la masa de la cotización se vuelve receta (y, si quiere, también el pan)
+function pasarARecetaUI(){
+  var C=cotEdit, R=calcCotizUI();
+  var libres=C.ingredientes.filter(function(it){ return !it.insumoId; });
+  if(!C.ingredientes.length){ toast('Primero agrega los ingredientes'); return; }
+  var nom=String(C.nombre).trim();
+  var rinde=C.rindeModo==='peso'&&numF(C.masaKg)>0?numF(C.masaKg):(R.kg>0?Math.round(R.kg*100)/100:'');
+  var peso=C.rindeModo==='peso'?numF(C.pesoG):(R.n>0&&rinde?Math.round(rinde*1000/R.n):'');
+  var precio=R.precio>0?R.precio:(R.red||'');
+  var h='';
+  if(libres.length) h+='<div class="nota" style="color:#b45309;margin-bottom:10px;">⚠️ Primero guarda como insumo: <b>'+esc(libres.map(function(x){ return x.nombre||'(sin nombre)'; }).join(', '))+'</b> (botón 💾 en cada uno). Las recetas solo usan insumos.</div>';
+  h+='<div class="ficha-2"><div class="form-group"><label>Nombre de la receta</label><input type="text" id="prec-nombre" value="'+esc(nom?'Masa de '+nom.toLowerCase():'')+'"></div>'+
+     '<div class="form-group"><label>¿Cuántos kg de masa rinde?</label><input type="number" inputmode="decimal" min="0" step="0.1" id="prec-rinde" value="'+esc(rinde)+'"></div></div>';
+  h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 8px;"><input type="checkbox" id="prec-pan" checked onchange="document.getElementById(\'prec-pancampos\').style.display=this.checked?\'\':\'none\'"> Crear también el pan</label>';
+  h+='<div id="prec-pancampos"><div class="form-group"><label>Nombre del pan</label><input type="text" id="prec-pannom" value="'+esc(nom)+'"></div>'+
+     '<div class="ficha-2"><div class="form-group"><label>Precio de venta (S/)</label><input type="number" inputmode="decimal" min="0" step="0.05" id="prec-precio" value="'+esc(precio)+'"></div>'+
+     '<div class="form-group"><label>Peso de cada pan (g)</label><input type="number" inputmode="decimal" min="0" id="prec-peso" value="'+esc(peso)+'"></div></div>'+
+     '<div class="nota" style="margin-bottom:8px;">Se registra "por panes"; en 📖 Recetas y panes le puedes poner latas o pesadas.</div></div>';
+  h+='<div class="nota" style="margin-bottom:10px;">La receta es solo la masa: el empaque y los otros costos no van.</div>';
+  h+='<button class="btn-dark" style="width:100%;padding:13px;" id="prec-btn" onclick="confirmarPasarAReceta()"'+(libres.length?' disabled':'')+'>📖 Crear receta</button>';
+  recModal('📖 Pasar a receta',h);
+}
+function confirmarPasarAReceta(){
+  var b=document.getElementById('prec-btn'), conPan=document.getElementById('prec-pan').checked;
+  var d={nombreReceta:document.getElementById('prec-nombre').value,rindeKg:numF(document.getElementById('prec-rinde').value),
+    ingredientes:datosCotizEnvio().ingredientes,crearPan:conPan,nombrePan:document.getElementById('prec-pannom').value,
+    precio:numF(document.getElementById('prec-precio').value),pesoG:numF(document.getElementById('prec-peso').value)};
+  if(!String(d.nombreReceta).trim()){ toast('Escribe el nombre de la receta'); return; }
+  if(conPan&&!String(d.nombrePan).trim()){ toast('Escribe el nombre del pan'); return; }
+  b.disabled=true; b.textContent='Creando...';
+  gs().withSuccessHandler(function(){
+    document.getElementById('mrec-cuerpo').innerHTML='<div class="prop-hecho" style="margin:6px 0 12px;">✅ Receta creada'+(conPan?' y pan creado':'')+'</div>'+
+      '<button class="btn-dark" style="width:100%;padding:12px;" onclick="cerrarModalRec();irArea(\'recetas\',abrirRecetas)">Ver en 📖 Recetas y panes</button>';
+  }).withFailureHandler(function(err){ b.disabled=false; b.textContent='📖 Crear receta'; toast('❌ '+err.message); }).cotizacionAReceta(d);
 }
 function nuevaCotiz(){ cotEdit=cotVacia(); guardarBorradorCotiz(); pintarFormCotiz(); window.scrollTo(0,0); }
 function limpiarCotiz(){ if(cotTieneAlgo()&&!confirm('¿Borrar lo que llenaste y empezar de nuevo?')) return; nuevaCotiz(); }
@@ -4142,9 +4277,10 @@ function quitarCotizUI(){
 function copiarResumenCotiz(){
   var C=cotEdit, R=calcCotizUI(), L=[];
   L.push('🧮 '+(String(C.nombre).trim()||'Cotización'));
-  if(R.ing.length) L.push('Ingredientes: '+R.ing.map(function(l,k){ var it=C.ingredientes[k]; return l.ins.nombre+' '+numEmp(numF(it.cantidad))+' '+it.unidad; }).join(', ')+' = '+solC(R.masa));
+  if(R.ing.length) L.push('Ingredientes: '+R.ing.map(function(l,k){ var it=C.ingredientes[k]; return l.nombre+' '+numEmp(numF(it.cantidad))+' '+it.unidad; }).join(', ')+' = '+solC(R.masa));
   if(R.n>0) L.push('Salen: '+R.n+' unidades');
-  if(R.emp.length) L.push('Empaque: '+R.emp.map(function(l){ return l.ins.nombre; }).join(', ')+' = '+solesC(R.empU)+' c/u');
+  if(R.emp.length) L.push('Empaque: '+R.emp.map(function(l){ return l.nombre; }).join(', ')+' = '+solesC(R.empU)+' c/u');
+  if(R.estim.length) L.push('(precio aproximado: '+R.estim.join(', ')+')');
   if(C.otros.length) L.push('Otros: '+C.otros.map(function(o){ return (String(o.nombre).trim()||'Otro')+' '+solC(numF(o.monto)); }).join(', '));
   L.push('Costo de la tanda: '+solC(R.total));
   if(R.n>0){
@@ -5306,7 +5442,7 @@ function escucharVoz(){
     vozEstado='pensando'; pintarFab(); burbuja('⏳ '+esc(texto),0);
     var mandado=mandarAlChat(texto,function(m){
       vozEstado=null; pintarFab();
-      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length)||(m.produccion&&m.produccion.length);
+      var hay=(m.propuestas&&m.propuestas.length)||(m.cambios&&m.cambios.length)||(m.adelantos&&m.adelantos.length)||(m.conteos&&m.conteos.length)||(m.produccion&&m.produccion.length)||(m.cotizaciones&&m.cotizaciones.length);
       if(m.texto&&m.texto.indexOf('❌')!==0) hablar(m.texto,true);
       if(hay){ ocultarBurbuja(); abrirChat(); }
       else if(m.navegar) burbuja(chatFormato(recortar(m.texto,160)),6);
