@@ -404,6 +404,7 @@ tr.new-row td { background: #eef7f1; }
 .cnt-dia { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--txt); }
 .cnt-dia.sel { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 700; }
 .nc-campos select { width: auto; flex: none; min-width: 72px; padding: 6px 8px; }
+.chat-tiempos { font-size: 11px; color: var(--mut); margin: -2px 0 8px 4px; }
 .pan-modo { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
 .pan-modo.sel { border-color: var(--pri); background: var(--pri-l); }
 .pan-modo-tit { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 8px; cursor: pointer; }
@@ -2551,6 +2552,18 @@ function chatLista(){
   return chatHist[k];
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+// Cronómetro del asistente (solo para el dueño): qué parte de la respuesta demoró
+function renderTiemposChat(t){
+  var sg=function(ms){ return (Math.round((ms||0)/100)/10).toFixed(1); };
+  var ia=(t.ia||[]).reduce(function(a,b){ return a+b; },0), herr=(t.herr||[]).reduce(function(a,b){ return a+b.ms; },0);
+  var red=t.cliente?Math.max(0,t.cliente-t.total):null;
+  var partes=['preparar '+sg((t.permisos||0)+(t.prompt||0)),'IA '+sg(ia)+((t.ia||[]).length>1?' ('+t.ia.length+' vueltas)':'')];
+  if(herr) partes.push('herramientas '+sg(herr)+' ('+t.herr.map(function(h){ return h.n.replace(/_/g,' ')+' '+sg(h.ms); }).join(', ')+')');
+  if(t.uso>300) partes.push('guardar gasto '+sg(t.uso));
+  if(red!==null) partes.push('arranque e internet '+sg(red));
+  return '<div class="chat-tiempos">⏱ '+sg(t.cliente||t.total)+' s · '+esc(partes.join(' · '))+
+    (t.tokens?' · '+Math.round(t.tokens.entrada/100)/10+'k palabras'+(t.tokens.cache?' ('+Math.round(t.tokens.cache/t.tokens.entrada*100)+'% en caché)':''):'')+'</div>';
+}
 function chatFormato(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
 function chatPuedeVentas(){ return !!((ESTADO.usuario||ESTADO.tablet)&&puede('ventas')&&cuentasEditables().length); }
 
@@ -2656,6 +2669,7 @@ function renderChat(){
     if(m.adelantos&&m.adelantos.length) html+=renderAdelantosChat(m,i);
     if(m.compras&&m.compras.length) html+=renderComprasChat(m,i);
     if(m.conteos&&m.conteos.length) html+=renderConteosChat(m,i);
+    if(m.tiempos) html+=renderTiemposChat(m.tiempos);
   });
   if(window._chatEsperando) html+='<div class="msg msg-ia msg-escribiendo">Pensando…</div>';
   cont.innerHTML=html;
@@ -2782,9 +2796,10 @@ function mandarAlChat(texto,alTerminar){
       setTimeout(function(){ irA(m.navegar); },50);
     }
   };
+  var tEnvio=Date.now();
   gs()
     .withSuccessHandler(function(res){
-      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
+      fin({rol:'assistant',texto:res.texto||'',propuestas:res.propuestas||[],notas:res.notas||[],cambios:res.cambios||[],navegar:res.navegar||null,adelantos:res.adelantos||[],compras:res.compras||[],conteos:res.conteos||[],tiempos:res.tiempos?Object.assign(res.tiempos,{cliente:Date.now()-tEnvio}):null,empleados:!!res.empleados,estadoProp:(res.propuestas&&res.propuestas.length)?'pendiente':null});
     })
     .withFailureHandler(function(e){ fin({rol:'assistant',texto:'❌ '+((e&&e.message)||'No pude responder. Revisa tu conexión.')}); })
     .chatIA(pantallaActual(),texto,historial);
