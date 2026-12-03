@@ -569,6 +569,44 @@ tr.new-row td { background: #eef7f1; }
   #lista-config-clientes .cliente-card { margin-bottom: 0; }
 
 }
+/* PANTALLA SIMPLE: solo apuntar cuánto vendió (letras grandes, pocos botones) */
+#pantalla-simple { min-height: 100vh; padding: 18px 16px 40px; }
+.sim-caja { max-width: 440px; margin: 0 auto; }
+.sim-hola { font-size: 26px; font-weight: 800; margin-top: 6px; }
+.sim-fecha { font-size: 17px; color: var(--mut); margin-top: 2px; }
+.sim-racha { margin: 16px 0 14px; background: #fff4e0; color: #8a4b00; border-radius: 16px; padding: 14px 16px; font-size: 19px; line-height: 1.3; }
+.sim-racha b { font-size: 26px; }
+.sim-racha.cero { background: #fff; color: var(--mut); border: 1px dashed #e0c9a0; }
+.sim-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px 18px; text-align: center; }
+.sim-preg { font-size: 24px; font-weight: 800; }
+.sim-sub { font-size: 16px; color: var(--mut); margin-top: 4px; }
+.sim-monto-box { display: flex; align-items: center; gap: 8px; margin: 18px 0 16px; border: 2px solid #cfd8d2; border-radius: 16px; padding: 6px 14px; background: #fff; }
+.sim-monto-box:focus-within { border-color: var(--pri); box-shadow: 0 0 0 4px rgba(34,107,68,0.12); }
+.sim-monto-box span { font-size: 32px; font-weight: 700; color: var(--mut); }
+#sim-monto { border: none !important; box-shadow: none !important; padding: 8px 0 !important; font-size: 44px !important; font-weight: 800; width: 100%; min-width: 0; background: transparent; }
+.sim-btn { width: 100%; background: var(--pri); color: #fff; border: none; border-radius: 16px; padding: 18px; font-size: 24px; font-weight: 800; cursor: pointer; }
+.sim-btn:disabled { opacity: .6; }
+.sim-btn-sec { width: 100%; background: #fff; color: var(--txt); border: 1px solid #d6d6d0; border-radius: 14px; padding: 14px; font-size: 18px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+.sim-acciones { display: flex; gap: 10px; margin-top: 6px; }
+.sim-acciones .sim-btn-sec { flex: 1; }
+.sim-rojo { color: #c0392b; }
+.sim-listo { padding: 6px 0 8px; }
+.sim-check { width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 50%; background: var(--pri); color: #fff; font-size: 46px; line-height: 76px; font-weight: 800; }
+.sim-listo-t { font-size: 20px; color: var(--mut); }
+.sim-total { font-size: 46px; font-weight: 800; color: var(--pri); line-height: 1.1; margin: 2px 0 6px; }
+.sim-listo-s { font-size: 17px; }
+.sim-lista { margin-top: 12px; text-align: left; }
+.sim-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 20px; font-weight: 700; }
+.sim-mini { background: #fff; border: 1px solid #d6d6d0; border-radius: 10px; padding: 8px 12px; font-size: 15px; cursor: pointer; margin-left: 6px; }
+.sim-ayer { margin-top: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 18px; }
+.sim-ayer .sim-fila { font-size: 18px; }
+.sim-link { display: block; width: 100%; margin-top: 16px; background: none; border: none; color: var(--pri); font-size: 17px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 10px; }
+.sim-pie { margin-top: 28px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.sim-pie button { background: none; border: none; color: var(--mut); font-size: 15px; cursor: pointer; padding: 8px; text-decoration: underline; }
+.sim-error { text-align: center; font-size: 17px; padding: 20px 0; }
+.cod-grande { font-size: 40px; font-weight: 800; letter-spacing: 4px; text-align: center; background: var(--pri-l); color: var(--pri-d); border-radius: 14px; padding: 16px 8px; margin: 14px 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.cod-pasos { font-size: 15px; line-height: 1.6; padding-left: 20px; }
+.mu-simple-box { background: #f7f7f3; border-radius: 12px; padding: 10px 12px; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -583,6 +621,21 @@ tr.new-row td { background: #eef7f1; }
     <button class="btn-sec" id="btn-salir" style="display:none;" onclick="cerrarSesion()">Salir</button>
   </div>
   <div id="inicio-areas" class="inicio-areas"></div>
+</div>
+
+<!-- PANTALLA SIMPLE: solo apuntar cuánto vendió -->
+<div id="pantalla-simple" style="display:none;">
+  <div class="sim-caja">
+    <div class="sim-hola" id="sim-hola"></div>
+    <div class="sim-fecha" id="sim-fecha"></div>
+    <div class="sim-racha" id="sim-racha" style="display:none;"></div>
+    <div id="sim-cuerpo"></div>
+    <div class="sim-pie">
+      <button onclick="simCuadrito()">📲 Poner el cuadrito en la pantalla del celular</button>
+      <button id="sim-admin" onclick="simAppCompleta()">Ver la app completa</button>
+      <button onclick="cerrarSesion()">Salir</button>
+    </div>
+  </div>
 </div>
 
 <!-- PIN -->
@@ -651,6 +704,20 @@ tr.new-row td { background: #eef7f1; }
         </div>
         <div id="mu-cuentas"></div>
       </div>
+      <div class="form-group mu-solo-usr" style="margin-bottom:6px;">
+        <div class="toggle-row" style="padding:4px 0;">
+          <span class="toggle-label">📱 Pantalla simple: solo apunta cuánto vendió</span>
+          <label class="toggle"><input type="checkbox" id="mu-simple" onchange="toggleSimpleUsr()"><span class="toggle-slider"></span></label>
+        </div>
+        <div id="mu-simple-box" class="mu-simple-box" style="display:none;">
+          <p class="nota" style="margin:0 0 8px;">Al entrar verá solo su nombre y un casillero grande para poner cuánto vendió (se guarda como pagado), con los días seguidos que lleva.</p>
+          <label>¿En qué cuenta se apunta?</label>
+          <select id="mu-simple-cta" onchange="cargarClientesSimple()"></select>
+          <label style="margin-top:8px;">¿Con qué nombre?</label>
+          <select id="mu-simple-cli"></select>
+          <div id="mu-cuadrito" style="margin-top:10px;"></div>
+        </div>
+      </div>
       <div class="toggle-row mu-solo-usr">
         <span class="toggle-label">Activo</span>
         <label class="toggle"><input type="checkbox" id="mu-activo" checked><span class="toggle-slider"></span></label>
@@ -666,6 +733,21 @@ tr.new-row td { background: #eef7f1; }
   </div>
 </div>
 
+
+<!-- MODAL CÓDIGO DEL CUADRITO -->
+<div class="overlay" id="modal-cod-overlay">
+  <div class="modal">
+    <div class="modal-title">📲 Cuadrito en la pantalla del celular</div>
+    <div class="cod-grande" id="cod-valor"></div>
+    <ol class="cod-pasos">
+      <li>Instala la app <b>Panadería Cuadrito</b> en el celular (solo una vez).</li>
+      <li>Mantén apretado un espacio vacío de la pantalla principal → <b>Widgets</b> → busca <b>Panadería</b> y ponlo.</li>
+      <li>Escribe este código y toca <b>Listo</b>.</li>
+    </ol>
+    <p class="nota">Anótalo ahora: no se vuelve a mostrar. Si creas otro código, este deja de servir.</p>
+    <div class="modal-btns"><button class="btn-dark" onclick="cerrarModalCodigo()">Entendido</button></div>
+  </div>
+</div>
 
 <!-- MODAL CUENTA -->
 <div class="overlay" id="modal-cta-overlay">
@@ -1462,6 +1544,8 @@ function sesionVencida(msg){
 }
 
 function cerrarSesion(){
+  if(esSimple()&&!confirm('¿Salir? Para volver a entrar tendrás que poner tu PIN.')) return;
+  simDia=null; simForzarCompleta=false;
   if(AUTH.s) gs().withFailureHandler(function(){}).salir();
   AUTH.s=null; lsQuitar('pan_s'); ESTADO.usuario=null; ESTADO.cuentas=[];
   actualizarFab();
@@ -1518,6 +1602,7 @@ function renderInicio(){
   var ver=function(a){ return ESTADO.tablet||puede(a); };
   var cls=function(a){ return puede(a)?'':'bloq'; };
   var conVentas=puede('ventas')||puede('clientes');
+  if(esSimple()) h+=tarjetaArea('📱','Mi pantalla simple','Apuntar cuánto vendí',"simVolver()",'destacada');
   if((u||ESTADO.tablet)&&conVentas&&(ESTADO.cuentas||[]).length){
     var soloVer=!cuentasEditables().length;
     h+=tarjetaArea('💵','Ventas',soloVer?'Registros y deudas (solo ver)':'Registrar, registros, deudas y clientes',"irVentas('*')",'destacada');
@@ -1588,12 +1673,179 @@ function chipCuenta(pan){
   var c=cuentaInfo(pan); return c?' <span class="cta-chip">'+esc(c.icono)+'</span>':'';
 }
 
+// ---- PANTALLA SIMPLE: la persona solo apunta cuánto vendió (ej. la mamá) ----
+var simDia=null, simModo=null, simFoco=false, simEnviando=false, simForzarCompleta=false;
+function esSimple(){ return !!(ESTADO.usuario&&ESTADO.usuario.simple&&!ESTADO.tablet); }
+function fechaLarga(iso){
+  var d=new Date(iso+'T12:00:00');
+  var t=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+
+    ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()];
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function abrirSimple(){
+  ocultarPantallas();
+  document.getElementById('pantalla-simple').style.display='block';
+  actualizarFab();
+  var u=ESTADO.usuario;
+  document.getElementById('sim-hola').textContent=(u.icono||'🙂')+' Hola, '+u.nombre;
+  document.getElementById('sim-admin').style.display=(u.areas||[]).length>0&&puede('config')?'':'none';
+  simModo=null; simFoco=false;
+  if(simDia&&simDia.hoy===hoyISO()) pintarSimple();
+  else { document.getElementById('sim-racha').style.display='none'; document.getElementById('sim-cuerpo').innerHTML='<div class="loading">Cargando...</div>'; }
+  cargarSimple();
+}
+function cargarSimple(){
+  gs().withSuccessHandler(function(d){ simDia=d; if(!simEnviando&&!(simModo&&simModo.tipo==='corregir')) pintarSimple(); })
+    .withFailureHandler(function(e){
+      if(simDia) { toast('❌ '+e.message); return; }
+      document.getElementById('sim-cuerpo').innerHTML='<div class="sim-error">❌ '+esc(e.message)+'<br><br><button class="sim-btn-sec" onclick="cargarSimple()">Intentar de nuevo</button></div>';
+    }).getMiDia();
+}
+function pintarSimple(){
+  var d=simDia, r=d.racha, rc=document.getElementById('sim-racha');
+  document.getElementById('sim-fecha').textContent=fechaLarga(d.hoy);
+  rc.style.display='';
+  rc.className='sim-racha'+(r>0?'':' cero');
+  rc.innerHTML=r>0?'🔥 <b>'+r+'</b> '+(r===1?'día seguido':'días seguidos')+(d.apuntoHoy?' ¡Muy bien!':'<br><small>Apunta hoy para no perderla</small>')
+    :'🔥 Apunta hoy y empieza tu racha';
+  if(!simModo&&!d.apuntoHoy) simModo={tipo:'nuevo',cuando:'hoy'};
+  var h='<div class="sim-card">';
+  if(simModo) h+=formSimple();
+  else {
+    h+='<div class="sim-listo"><div class="sim-check">✓</div><div class="sim-listo-t">Hoy vendiste</div><div class="sim-total">'+solC(d.hoyTotal)+'</div><div class="sim-listo-s">¡Gracias! Ya está apuntado.</div></div>';
+    h+=listaSimple(d.hoyLista,'hoy');
+    h+='<button class="sim-btn-sec" onclick="simNuevo(\'hoy\')">＋ Apuntar otra venta de hoy</button>';
+  }
+  h+='</div>';
+  if(!(simModo&&simModo.cuando==='ayer')){
+    if(!d.ayerLista.length) h+='<button class="sim-link" onclick="simNuevo(\'ayer\')">¿Olvidaste apuntar ayer? Toca aquí</button>';
+    else h+='<div class="sim-ayer">Ayer vendiste <b>'+solC(d.ayerTotal)+'</b>'+listaSimple(d.ayerLista,'ayer')+'</div>';
+  }
+  document.getElementById('sim-cuerpo').innerHTML=h;
+  var inp=document.getElementById('sim-monto');
+  if(inp&&simFoco){ simFoco=false; setTimeout(function(){ inp.focus(); inp.select(); },60); }
+}
+function listaSimple(lista,cuando){
+  if(!lista.length) return '';
+  if(lista.length===1&&cuando==='hoy')
+    return '<div class="sim-acciones"><button class="sim-btn-sec" onclick="simCorregir(\'hoy\',0)">✏️ Corregir</button><button class="sim-btn-sec sim-rojo" onclick="simBorrar(\'hoy\',0)">🗑️ Borrar</button></div>';
+  if(lista.length===1)
+    return ' <span style="white-space:nowrap;"><button class="sim-mini" onclick="simCorregir(\''+cuando+'\',0)">✏️ Corregir</button><button class="sim-mini sim-rojo" onclick="simBorrar(\''+cuando+'\',0)">🗑️</button></span>';
+  return '<div class="sim-lista">'+lista.map(function(x,i){
+    return '<div class="sim-fila"><span>'+solC(x.monto)+'</span><span><button class="sim-mini" onclick="simCorregir(\''+cuando+'\','+i+')">✏️ Corregir</button>'+
+      '<button class="sim-mini sim-rojo" onclick="simBorrar(\''+cuando+'\','+i+')">🗑️</button></span></div>';
+  }).join('')+'</div>';
+}
+function formSimple(){
+  var m=simModo, ayer=m.cuando==='ayer', corr=m.tipo==='corregir';
+  var titulo=corr?'Corregir: ¿cuánto fue?':(ayer?'¿Cuánto vendiste ayer?':(simDia.apuntoHoy?'¿Cuánto más vendiste hoy?':'¿Cuánto vendiste hoy?'));
+  var h='<div class="sim-preg">'+titulo+'</div>'+(ayer?'<div class="sim-sub">'+fechaLarga(simDia.ayer)+'</div>':'')+
+    '<div class="sim-monto-box"><span>S/</span><input id="sim-monto" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(m.monto!=null?esc(m.monto):'')+'" onkeydown="if(event.key===\'Enter\')simGuardar()"></div>'+
+    '<button class="sim-btn" id="sim-guardar" onclick="simGuardar()">Guardar ✓</button>';
+  if(corr||ayer||simDia.apuntoHoy) h+='<button class="sim-btn-sec" onclick="simCancelar()">Cancelar</button>';
+  return h;
+}
+function simNuevo(cuando){ simModo={tipo:'nuevo',cuando:cuando}; simFoco=true; pintarSimple(); }
+function simCorregir(cuando,i){
+  var x=(cuando==='ayer'?simDia.ayerLista:simDia.hoyLista)[i]; if(!x) return;
+  simModo={tipo:'corregir',cuando:cuando,id:x.id,monto:x.monto}; simFoco=true; pintarSimple();
+  window.scrollTo(0,0);
+}
+function simCancelar(){ simModo=null; pintarSimple(); }
+function simGuardar(){
+  if(simEnviando) return;
+  var v=(document.getElementById('sim-monto').value||'').replace(/\s/g,'').replace(/^S\/\.?/i,'').replace(',','.');
+  var n=Math.round(parseFloat(v)*100)/100;
+  if(!(n>0)){ toast('Escribe cuánto vendiste'); document.getElementById('sim-monto').focus(); return; }
+  if(n>=1000&&!confirm('¿Seguro que fue '+solC(n)+'?')) return;
+  var m=simModo, btn=document.getElementById('sim-guardar'), rachaAntes=simDia.racha;
+  simEnviando=true; btn.disabled=true; btn.textContent='Guardando...';
+  var listo=function(d){
+    simEnviando=false; simDia=d; simModo=null; pintarSimple(); window.scrollTo(0,0);
+    toast(m.tipo==='corregir'?'✅ Corregido':(d.racha>rachaAntes&&d.racha>1?'🔥 ¡'+d.racha+' días seguidos!':'✅ ¡Apuntado!'));
+  };
+  var falla=function(e){ simEnviando=false; btn.disabled=false; btn.textContent='Guardar ✓'; toast('❌ '+e.message); };
+  if(m.tipo==='corregir') gs().withSuccessHandler(listo).withFailureHandler(falla).corregirMiVenta(m.id,n);
+  else gs().withSuccessHandler(listo).withFailureHandler(falla).guardarMiVenta(n,m.cuando);
+}
+function simBorrar(cuando,i){
+  var x=(cuando==='ayer'?simDia.ayerLista:simDia.hoyLista)[i]; if(!x||simEnviando) return;
+  if(!confirm('¿Borrar '+solC(x.monto)+(cuando==='ayer'?' de ayer':'')+'?')) return;
+  simEnviando=true;
+  gs().withSuccessHandler(function(d){ simEnviando=false; simDia=d; simModo=null; pintarSimple(); toast('🗑️ Borrado'); })
+    .withFailureHandler(function(e){ simEnviando=false; toast('❌ '+e.message); }).borrarMiVenta(x.id);
+}
+function simCuadrito(){
+  if(!confirm('¿Vas a poner el cuadrito en la pantalla de este celular? Te daré un código para escribirlo ahí.')) return;
+  gs().withSuccessHandler(function(r){ mostrarCodigo(r.codigo); }).withFailureHandler(function(e){ toast('❌ '+e.message); }).miCodigoCuadrito();
+}
+function simAppCompleta(){ simForzarCompleta=true; volverInicio(); }
+function simVolver(){ simForzarCompleta=false; volverInicio(); }
+// Al volver a la app (por ejemplo desde el cuadrito), poner al día
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&esSimple()&&document.getElementById('pantalla-simple').style.display!=='none'&&!simEnviando) cargarSimple();
+});
+function mostrarCodigo(c){
+  document.getElementById('cod-valor').textContent=c;
+  document.getElementById('modal-cod-overlay').classList.add('open');
+}
+function cerrarModalCodigo(){ document.getElementById('modal-cod-overlay').classList.remove('open'); }
+
+// Configuración → usuario: pantalla simple y código del cuadrito
+function prepararSimpleUsr(){
+  var s=editUsr&&editUsr.simple;
+  document.getElementById('mu-simple').checked=!!s;
+  var ctas=cuentasLista.filter(function(c){return c.activa;});
+  var pan=s?s.pan:((ctas.filter(function(c){return /panader/i.test(c.nombre);})[0]||ctas[0]||{}).id);
+  document.getElementById('mu-simple-cta').innerHTML=ctas.map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===pan?' selected':'')+'>'+esc(c.icono+' '+c.nombre)+'</option>'; }).join('');
+  document.getElementById('mu-simple-cli').innerHTML='';
+  toggleSimpleUsr();
+  pintarCuadritoUsr();
+}
+function toggleSimpleUsr(){
+  var on=document.getElementById('mu-simple').checked;
+  document.getElementById('mu-simple-box').style.display=on?'':'none';
+  if(on&&!document.getElementById('mu-simple-cli').options.length) cargarClientesSimple();
+}
+function cargarClientesSimple(){
+  var pan=document.getElementById('mu-simple-cta').value, sel=document.getElementById('mu-simple-cli');
+  var s=editUsr&&editUsr.simple, nombre=(document.getElementById('mu-nombre').value.trim()||'la persona');
+  sel.innerHTML='<option value="">Cargando...</option>';
+  if(!pan){ sel.innerHTML=''; return; }
+  gs().withSuccessHandler(function(lista){
+    if(document.getElementById('mu-simple-cta').value!==pan) return;
+    lista=(lista||[]).slice().sort(function(a,b){return a.nombre.localeCompare(b.nombre);});
+    var elegido=(s&&s.pan===pan&&lista.some(function(c){return c.id===s.clienteId;}))?s.clienteId:
+      ((lista.filter(function(c){return c.nombre.toLowerCase()===nombre.toLowerCase();})[0]||{}).id||'__nuevo');
+    sel.innerHTML='<option value="__nuevo"'+(elegido==='__nuevo'?' selected':'')+'>➕ Crear uno nuevo con su nombre</option>'+
+      lista.map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===elegido?' selected':'')+'>'+esc(c.nombre)+'</option>'; }).join('');
+  }).withFailureHandler(function(e){ sel.innerHTML=''; toast('❌ '+e.message); }).getConfigClientes(pan);
+}
+function datosSimpleUsr(){
+  if(!document.getElementById('mu-simple').checked) return null;
+  var pan=document.getElementById('mu-simple-cta').value, cli=document.getElementById('mu-simple-cli').value;
+  if(!pan||!cli) return false;
+  return cli==='__nuevo'?{pan:pan,nuevo:true}:{pan:pan,clienteId:cli};
+}
+function pintarCuadritoUsr(){
+  var c=document.getElementById('mu-cuadrito');
+  if(!editUsr||!editUsr.simple){ c.innerHTML='<p class="nota" style="margin:0;">📲 Después de guardar, aquí podrás crear el código del cuadrito para su celular.</p>'; return; }
+  c.innerHTML='<p class="nota" style="margin:0 0 6px;">📲 Cuadrito del celular: '+(editUsr.cuadrito?'tiene código (desde '+esc(editUsr.cuadrito)+')':'todavía sin código')+'</p>'+
+    '<button type="button" class="btn-sec" style="width:100%;" onclick="crearCodigoUsr()">'+(editUsr.cuadrito?'Crear otro código':'Crear código del cuadrito')+'</button>';
+}
+function crearCodigoUsr(){
+  if(!editUsr) return;
+  if(editUsr.cuadrito&&!confirm('Ya tiene un código. Si creas otro, el cuadrito que ya está puesto dejará de funcionar hasta que escribas el nuevo. ¿Crear otro?')) return;
+  gs().withSuccessHandler(function(r){ editUsr.cuadrito=fmtFecha(hoyISO()); pintarCuadritoUsr(); mostrarCodigo(r.codigo); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).crearCodigoCuadrito(editUsr.id);
+}
+
 // ---- Configuración: usuarios, cuentas y tablet ----
 var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion','pantalla-cotizador'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-simple','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion','pantalla-cotizador'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -1620,7 +1872,8 @@ function cargarUsuarios(){
       var nombres=u.areas.map(function(a){ var x=infoArea(a); return x.icono+' '+x.nombre; }).join(' · ')||'Sin áreas';
       h+='<div class="usr-card '+(u.activo?'':'usr-inactivo')+'" onclick="abrirModalUsuario('+i+')">'+
         '<div style="display:flex;gap:12px;align-items:center;"><span class="usr-ico">'+esc(u.icono||'🙂')+'</span><div><div class="usr-nombre">'+esc(u.nombre)+(u.activo?'':' (inactivo)')+(ESTADO.usuario&&ESTADO.usuario.id===u.id?' · tú':'')+'</div>'+
-        '<div class="usr-areas">'+esc(nombres)+'</div><div class="usr-areas">🗂️ '+esc(resumenCuentas(u.cuentas||{}))+'</div></div></div><span class="pan-card-arrow">›</span></div>';
+        '<div class="usr-areas">'+esc(nombres)+'</div><div class="usr-areas">🗂️ '+esc(resumenCuentas(u.cuentas||{}))+'</div>'+
+        (u.simple?'<div class="usr-areas">📱 Pantalla simple'+(u.cuadrito?' · 📲 con cuadrito':'')+'</div>':'')+'</div></div><span class="pan-card-arrow">›</span></div>';
     });
     document.getElementById('lista-usuarios').innerHTML=h||'<div class="empty">Sin usuarios</div>';
     var hc='';
@@ -1697,6 +1950,7 @@ function abrirModalUsuario(i){
       '</div></div>';
   }).join('');
   toggleTodasCuentas();
+  prepararSimpleUsr();
   document.getElementById('mu-delete-row').style.display=editUsr?'block':'none';
   document.getElementById('modal-usr-overlay').classList.add('open');
 }
@@ -1729,9 +1983,11 @@ function guardarUsuarioModal(){
     areas:[].map.call(document.querySelectorAll('#mu-areas .area-chip.sel'),function(c){return c.getAttribute('data-area');}),
     activo:document.getElementById('mu-activo').checked,
     cuentas:cuentas,
-    icono:iconoElegido('mu-iconos','🙂')
+    icono:iconoElegido('mu-iconos','🙂'),
+    simple:datosSimpleUsr()
   };
   if(!datos.nombre){ toast('Escribe el nombre'); return; }
+  if(datos.simple===false){ toast('Elige la cuenta y el nombre de la pantalla simple'); return; }
   if(pin&&!/^\d{4,6}$/.test(pin)){ toast('El PIN debe tener de 4 a 6 números'); return; }
   if(!editUsr&&!pin){ toast('Ponle un PIN'); return; }
   var btn=document.getElementById('modal-usr-btn'); btn.disabled=true; btn.textContent='Guardando...';
@@ -1926,6 +2182,7 @@ function entrarPanaderia(panId) {
 
 function volverInicio() {
   panActual = null;
+  if (esSimple() && !simForzarCompleta) { abrirSimple(); return; }
   ocultarPantallas();
   document.getElementById('pantalla-inicio').style.display = 'flex';
   renderInicio();
@@ -2640,7 +2897,7 @@ function pantallaActual(){
 }
 
 function actualizarFab(){
-  var ok=!!(ESTADO.configurado&&(ESTADO.usuario||ESTADO.tablet));
+  var ok=!!(ESTADO.configurado&&(ESTADO.usuario||ESTADO.tablet))&&!(esSimple()&&document.getElementById('pantalla-simple').style.display!=='none');
   document.getElementById('chat-fab-zona').style.display=(ok&&!chatAbierto)?'flex':'none';
   pintarFab();
   if(!ok&&chatAbierto) cerrarChat();
