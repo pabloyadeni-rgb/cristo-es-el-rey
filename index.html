@@ -5766,6 +5766,7 @@ function abrirFaltantes(){
   document.getElementById('falt-lista').innerHTML=l.map(function(f,i){
     if(!f.editable) return '<div class="falt-row solo-ver"><span>'+esc(f.cliente)+chipCuenta(f.pan)+'</span><span>suele '+sol(f.usual)+'</span></div>';
     return '<div class="falt-row" data-i="'+i+'"><input type="checkbox" checked><span><b>'+esc(f.cliente)+'</b>'+chipCuenta(f.pan)+
+      (f.descuento>0?'<small style="display:block;color:#d68000;">🏷️ descuento '+sol(f.descuento)+'</small>':'')+
       '<a class="falt-nocompra" onclick="yaNoCompra('+i+')">ya no compra</a></span>'+
       '<input type="number" step="0.10" min="0" inputmode="decimal" value="'+f.usual+'">'+
       '<select><option>Pagó</option><option>No Pago</option></select></div>';
@@ -5780,7 +5781,7 @@ function faltantesMarcados(){
   document.querySelectorAll('#falt-lista .falt-row[data-i]').forEach(function(row){
     if(!row.querySelector('input[type=checkbox]').checked) return;
     var f=l[Number(row.getAttribute('data-i'))];
-    out.push({pan:f.pan,cliente:f.cliente,monto:parseFloat(row.querySelector('input[type=number]').value),estado:row.querySelector('select').value});
+    out.push({pan:f.pan,cliente:f.cliente,monto:parseFloat(row.querySelector('input[type=number]').value),estado:row.querySelector('select').value,descuento:Number(f.descuento)||0});
   });
   return out;
 }
@@ -5795,7 +5796,7 @@ function apuntarMarcados(){
     toast('✅ '+m.length+' apuntado'+(m.length===1?'':'s'));
     if(ventasVisible()) refrescarTrasCambio(); else cargarFaltantes();
   }).withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Apuntar'; toast('❌ '+e.message); })
-    .guardarVarios('*',m.map(function(x){ return {pan:x.pan,cliente:x.cliente,monto:x.monto,estado:x.estado,fecha:hoy,descuento:0}; }));
+    .guardarVarios('*',m.map(function(x){ return {pan:x.pan,cliente:x.cliente,monto:x.monto,estado:x.estado,fecha:hoy,descuento:x.descuento||0}; }));
 }
 function yaNoCompra(i){
   var f=(faltantesData?faltantesData.faltan:[])[i]; if(!f) return;
