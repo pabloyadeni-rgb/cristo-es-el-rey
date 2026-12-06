@@ -904,6 +904,28 @@ tr.new-row td { background: #eef7f1; }
       <button class="etab" id="itab-com" onclick="tabInv('com')">Abastecimiento</button>
       <button class="etab" id="itab-cnt" onclick="tabInv('cnt')">Conteo</button>
       <button class="etab" id="itab-ins" onclick="tabInv('ins')">Insumos</button>
+      <button class="etab" id="itab-gas" onclick="tabInv('gas')">Gastos fijos</button>
+    </div>
+
+    <div id="inv-t-gas" style="display:none;">
+      <div class="card">
+        <div class="emp-dia-tit">Gastos fijos</div>
+        <div class="emp-cargo">Gas, luz, agua, alquiler y otros pagos que no son insumos. Se descuentan en la utilidad de Reportes.</div>
+        <div class="rep-gasto-form" style="margin-top:10px;">
+          <div class="form-group" style="margin:0;"><label>Fecha</label><input type="date" id="gf-fecha"></div>
+          <div class="form-group" style="margin:0;"><label>Categoría</label><select id="gf-cat"></select></div>
+          <div class="form-group" style="margin:0;"><label>Monto (S/)</label><input type="number" id="gf-monto" min="0" step="0.10" inputmode="decimal" placeholder="0.00"></div>
+          <div class="form-group" style="margin:0;"><label>Detalle (opcional)</label><input type="text" id="gf-concepto" maxlength="120" placeholder="Ej: balón de 45 kg"></div>
+          <div class="full"><button class="btn-dark" id="gf-btn" style="width:100%;" onclick="guardarGastoFijo()">Registrar gasto</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="fecha-tabs" id="gf-periodos">
+          <button class="ftab active" data-p="mes" onclick="periodoGastos('mes')">Este mes</button>
+          <button class="ftab" data-p="mesant" onclick="periodoGastos('mesant')">Mes anterior</button>
+        </div>
+        <div id="gf-lista"><div class="loading">Cargando...</div></div>
+      </div>
     </div>
 
     <div id="inv-t-inv">
@@ -4668,8 +4690,9 @@ var UNIDADES_BASE=['kg','g','litros','ml','unidades'];
 var CATEGORIAS_BASE=['Harinas','Azúcar','Grasas (manteca, margarina)','Levadura','Huevos','Lácteos','Esencias y colorantes','Rellenos','Empaques (bolsas)','Gas y combustible','Limpieza','Otros'];
 // ---- INVENTARIO: una sola pantalla con 4 pestañas (Inventario, Abastecimiento, Conteo, Insumos) ----
 var invTab='inv', insSub='ins';
-var INV_TABS={inv:'Inventario',com:'Abastecimiento',cnt:'Conteo',ins:'Insumos y proveedores'};
+var INV_TABS={inv:'Inventario',com:'Abastecimiento',cnt:'Conteo',ins:'Insumos y proveedores',gas:'Gastos fijos'};
 function invPuede(t){ return t==='inv'?(puede('compras')||puede('conteo')||puede('reportes')):t==='cnt'?puede('conteo'):puede('compras'); }
+var INV_IDS=['inv','com','cnt','ins','gas'];
 function irInventario(t){
   var area=puede('compras')?'compras':puede('conteo')?'conteo':(t==='cnt'?'conteo':'compras');
   irArea(area,function(){ abrirInventario(t); });
@@ -4678,23 +4701,27 @@ function abrirInventario(t){
   ocultarPantallas();
   document.getElementById('pantalla-compras').style.display='block';
   window.scrollTo(0,0);
-  ['inv','com','cnt','ins'].forEach(function(x){ document.getElementById('itab-'+x).style.display=invPuede(x)?'':'none'; });
+  INV_IDS.forEach(function(x){ document.getElementById('itab-'+x).style.display=invPuede(x)?'':'none'; });
   var f=document.getElementById('cnt-fecha'); f.value=hoyISO(); f.max=hoyISO();
-  tabInv(t&&invPuede(t)?t:(['inv','com','cnt','ins'].filter(invPuede)[0]||'inv'));
+  tabInv(t&&invPuede(t)?t:(INV_IDS.filter(invPuede)[0]||'inv'));
 }
 function tabInv(t){
   if(invTab==='cnt'&&t!=='cnt'&&!puedeSalirConteo()) return;
   invTab=t;
-  ['inv','com','cnt','ins'].forEach(function(x){
+  INV_IDS.forEach(function(x){
     document.getElementById('itab-'+x).classList.toggle('active',x===t);
     document.getElementById('inv-t-'+x).style.display=x===t?'block':'none';
   });
+  // en el celular la barra se desliza: que la pestaña elegida quede a la vista
+  var bt=document.getElementById('itab-'+t), barra=bt.parentNode;
+  if(barra.scrollWidth>barra.clientWidth) barra.scrollLeft=Math.max(0,bt.offsetLeft-barra.offsetLeft-(barra.clientWidth-bt.offsetWidth)/2);
   if(t==='com'||t==='ins'){
     compTab=t==='com'?'com':(insSub==='prov'?'prov':'ins');
     if(t==='ins') subInsumos(insSub,true);
     if(comprasData) pintarCompras();
     cargarCompras();
   } else if(t==='cnt') cargarConteo();
+  else if(t==='gas') abrirGastosFijos();
   else cargarConsumo();
 }
 function subInsumos(sb,sinPintar){
@@ -6055,7 +6082,7 @@ function kpi(label, valor, sub, varHtml) {
 function pintarDashboard(d) {
   var a = d.actual, p = d.previo, h = '';
   // Alertas de datos que faltan
-  if (d.completo !== undefined && !d.cuenta && d.sinGastosMes) h += '<div class="rep-aviso">⚠️ Todavía no hay gastos fijos registrados este mes (gas, luz, alquiler…). La utilidad estimada sale más alta de lo real hasta que los registres abajo.</div>';
+  if (d.completo !== undefined && !d.cuenta && d.sinGastosMes) h += '<div class="rep-aviso">⚠️ Todavía no hay gastos fijos registrados este mes (gas, luz, alquiler…). La utilidad estimada sale más alta de lo real hasta que los registres en 📦 Inventario → Gastos fijos.</div>';
 
   // 1. Resumen del periodo
   h += '<div class="card"><div class="card-title">1 · Resumen del periodo</div><div class="rep-kpis">';
@@ -6137,24 +6164,44 @@ function dibujarSemanas(sem) {
 
 var CATS_GASTO = { gas: '🔥 Gas', luz: '💡 Luz', agua: '🚰 Agua', alquiler: '🏠 Alquiler', otros: '📌 Otros' };
 function htmlGastos(d) {
-  var h = '<div class="card"><div class="card-title">Gastos fijos</div>';
-  h += '<div class="rep-gasto-form">' +
-    '<div class="form-group" style="margin:0;"><label>Fecha</label><input type="date" id="gf-fecha" value="' + hoyISO() + '"></div>' +
-    '<div class="form-group" style="margin:0;"><label>Categoría</label><select id="gf-cat">' + Object.keys(CATS_GASTO).map(function(k){ return '<option value="' + k + '">' + CATS_GASTO[k] + '</option>'; }).join('') + '</select></div>' +
-    '<div class="form-group" style="margin:0;"><label>Monto (S/)</label><input type="number" id="gf-monto" min="0" step="0.10" placeholder="0.00"></div>' +
-    '<div class="form-group" style="margin:0;"><label>Detalle (opcional)</label><input type="text" id="gf-concepto" maxlength="120" placeholder="Ej: balón de 45 kg"></div>' +
-    '<div class="full"><button class="btn-dark" id="gf-btn" style="width:100%;" onclick="guardarGastoFijo()">Registrar gasto</button></div></div>';
-  var lista = d.gastos || [];
-  h += '<div style="margin-top:12px;">';
-  if (!lista.length) h += '<div class="nota">No hay gastos fijos registrados en este periodo.</div>';
-  lista.forEach(function(g) {
-    h += '<div class="rep-row"><span>' + fmtFecha(g.fecha) + ' · ' + (CATS_GASTO[g.categoria] || g.categoria) + (g.concepto ? ' <small style="color:var(--mut)">' + esc(g.concepto) + '</small>' : '') + '</span>' +
-      '<span>' + solR(g.monto) + ' <button class="rep-x" title="Borrar" aria-label="Borrar gasto" onclick="borrarGastoFijo(\'' + esc(g.id) + '\')">✕</button></span></div>';
-  });
-  h += '</div></div>';
+  var h = '<div class="card"><div class="card-title">Gastos fijos del periodo</div>';
+  var cats = d.gastosPorCategoria || {};
+  if (!Object.keys(cats).length) h += '<div class="nota">No hay gastos fijos registrados en este periodo.</div>';
+  Object.keys(CATS_GASTO).forEach(function(k) { if (cats[k]) h += '<div class="rep-row"><span>' + CATS_GASTO[k] + '</span><span>' + solR(cats[k]) + '</span></div>'; });
+  h += '<div class="nota" style="margin-top:8px;">Se registran en 📦 Inventario → Gastos fijos.</div>';
+  if (puede('compras')) h += '<button class="btn-sec" style="width:100%;margin-top:8px;" onclick="irInventario(\'gas\')">Registrar gastos fijos ›</button>';
+  h += '</div>';
   return h;
 }
 
+// ---- GASTOS FIJOS (en Inventario) ----
+var gfPeriodo = 'mes';
+function abrirGastosFijos() {
+  var sel = document.getElementById('gf-cat');
+  if (!sel.options.length) sel.innerHTML = Object.keys(CATS_GASTO).map(function(k){ return '<option value="' + k + '">' + CATS_GASTO[k] + '</option>'; }).join('');
+  var f = document.getElementById('gf-fecha'); if (!f.value) f.value = hoyISO(); f.max = hoyISO();
+  periodoGastos(gfPeriodo);
+}
+function periodoGastos(p) {
+  gfPeriodo = p;
+  document.querySelectorAll('#gf-periodos .ftab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-p') === p); });
+  var r = rangoDash(p);
+  document.getElementById('gf-lista').innerHTML = '<div class="loading">Cargando...</div>';
+  gs().withSuccessHandler(function(lista) { pintarGastosFijos(lista); })
+    .withFailureHandler(errorCarga('gf-lista')).getGastos(r[0], r[1]);
+}
+function pintarGastosFijos(lista) {
+  var tot = 0, porCat = {};
+  lista.forEach(function(g){ tot += g.monto; porCat[g.categoria] = (porCat[g.categoria] || 0) + g.monto; });
+  var h = '<div style="display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 4px;"><span class="nota">Total</span><span style="font-size:22px;font-weight:700;">' + solR(tot) + '</span></div>';
+  if (lista.length) h += '<div class="nota" style="margin-bottom:6px;">' + Object.keys(CATS_GASTO).filter(function(k){ return porCat[k]; }).map(function(k){ return CATS_GASTO[k] + ' ' + solR(porCat[k]); }).join(' · ') + '</div>';
+  if (!lista.length) h += '<div class="nota">No hay gastos fijos registrados en este periodo.</div>';
+  lista.forEach(function(g) {
+    h += '<div class="rep-row"><span>' + fmtFecha(g.fecha) + ' · ' + (CATS_GASTO[g.categoria] || esc(g.categoria)) + (g.concepto ? ' <small style="color:var(--mut)">' + esc(g.concepto) + '</small>' : '') + '</span>' +
+      '<span>' + solR(g.monto) + ' <button class="rep-x" title="Borrar" aria-label="Borrar gasto" onclick="borrarGastoFijo(\'' + esc(g.id) + '\')">✕</button></span></div>';
+  });
+  document.getElementById('gf-lista').innerHTML = h;
+}
 function guardarGastoFijo() {
   var btn = document.getElementById('gf-btn'); if (btn.disabled) return;
   var datos = { fecha: document.getElementById('gf-fecha').value, categoria: document.getElementById('gf-cat').value,
@@ -6162,13 +6209,18 @@ function guardarGastoFijo() {
   if (!datos.fecha) { toast('⚠️ Falta la fecha'); return; }
   if (!(datos.monto > 0)) { toast('⚠️ Escribe el monto'); return; }
   btn.disabled = true; btn.textContent = 'Guardando...';
-  gs().withSuccessHandler(function() { toast('✅ Gasto registrado'); cargarDashboard(); })
-    .withFailureHandler(function(e) { btn.disabled = false; btn.textContent = 'Registrar gasto'; toast('⚠️ ' + (e.message || e)); })
+  gs().withSuccessHandler(function() {
+    btn.disabled = false; btn.textContent = 'Registrar gasto';
+    document.getElementById('gf-monto').value = ''; document.getElementById('gf-concepto').value = '';
+    toast('✅ Gasto registrado');
+    // mostrar el mes donde quedó el gasto
+    periodoGastos(datos.fecha.slice(0, 7) === hoyISO().slice(0, 7) ? 'mes' : (datos.fecha.slice(0, 7) === rangoDash('mesant')[0].slice(0, 7) ? 'mesant' : gfPeriodo));
+  }).withFailureHandler(function(e) { btn.disabled = false; btn.textContent = 'Registrar gasto'; toast('⚠️ ' + (e.message || e)); })
     .guardarGasto(datos);
 }
 function borrarGastoFijo(id) {
   if (!confirm('¿Borrar este gasto? No se puede deshacer.')) return;
-  gs().withSuccessHandler(function() { toast('Gasto borrado'); cargarDashboard(); })
+  gs().withSuccessHandler(function() { toast('Gasto borrado'); periodoGastos(gfPeriodo); })
     .withFailureHandler(function(e) { toast('⚠️ ' + (e.message || e)); })
     .borrarGasto(id);
 }
