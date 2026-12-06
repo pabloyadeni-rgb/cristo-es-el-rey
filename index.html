@@ -611,6 +611,31 @@ tr.new-row td { background: #eef7f1; }
 #pantalla-aparato { position: fixed; inset: 0; z-index: 450; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
 #pantalla-aparato p { margin-bottom: 16px; }
 .apa-codigo { text-align: center; font-size: 30px !important; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; font-family: ui-monospace, Menlo, Consolas, monospace; margin-bottom: 8px; }
+
+/* Reportes (Etapa 10) */
+.rep-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.rep-kpi { background:#f7f7f4; border-radius:12px; padding:12px; }
+.rep-kpi .l { font-size:12px; color:var(--mut); }
+.rep-kpi .v { font-size:21px; font-weight:700; margin-top:2px; }
+.rep-kpi .s { font-size:11.5px; color:var(--mut); margin-top:2px; }
+.rep-up { color:#1a7a4a; } .rep-down { color:#c0392b; } .rep-warn { color:#b26a00; }
+.rep-util { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:10px; }
+.rep-util > div { border-radius:12px; padding:12px; border:1px solid var(--line); }
+.rep-util .pos { background:#e6f4ec; border-color:#bfe0cc; color:#1a5736; }
+.rep-util .neg { background:#fde8e8; border-color:#f3c4c4; color:#8f2a20; }
+.rep-util .v { font-size:26px; font-weight:700; }
+.rep-row { display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:7px 0; border-bottom:1px solid var(--line); }
+.rep-row:last-child { border-bottom:none; }
+.rep-tag { font-size:11px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+.rep-tag.t0 { background:#eef0ec; color:#555; } .rep-tag.t8 { background:#fff3e0; color:#b26a00; } .rep-tag.t30 { background:#fde8e8; color:#c0392b; }
+.rep-barra { display:flex; height:10px; border-radius:5px; overflow:hidden; gap:2px; margin:8px 0 6px; background:#eee; }
+.rep-ley { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--mut); }
+.rep-ley i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+.rep-g2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+.rep-aviso { background:#fff8e6; border:1px solid #f3dca6; color:#7a5200; border-radius:12px; padding:10px 12px; font-size:13.5px; margin-bottom:12px; }
+.rep-gasto-form { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.rep-gasto-form .full { grid-column:1/-1; }
+.rep-x { background:none; border:none; color:#c0392b; font-size:16px; cursor:pointer; padding:0 4px; }
 </style>
 </head>
 <body>
@@ -1082,50 +1107,30 @@ tr.new-row td { background: #eef7f1; }
 <div id="pantalla-dashboard" style="display:none;">
   <header>
     <button class="btn-back" onclick="volverInicio()">‹</button>
-    <h1>📊 Dashboard General</h1>
+    <h1>📊 Reportes</h1>
   </header>
-  <div style="padding:24px 14px;max-width:1100px;margin:0 auto;">
-    <!-- Filtros -->
+  <div style="padding:20px 14px;max-width:1100px;margin:0 auto;">
     <div class="card">
-      <div class="card-title">Filtros</div>
       <div class="fecha-tabs" id="dash-ftabs">
-        <button class="ftab active" onclick="setDashPeriodo('7d',this)">7 días</button>
-        <button class="ftab" onclick="setDashPeriodo('mes',this)">Este mes</button>
-        <button class="ftab" onclick="setDashPeriodo('custom',this)">Personalizado</button>
+        <button class="ftab" data-p="semana" onclick="setDashPeriodo('semana')">Esta semana</button>
+        <button class="ftab active" data-p="mes" onclick="setDashPeriodo('mes')">Este mes</button>
+        <button class="ftab" data-p="mesant" onclick="setDashPeriodo('mesant')">Mes anterior</button>
+        <button class="ftab" data-p="custom" onclick="setDashPeriodo('custom')">Otro rango</button>
       </div>
-      <div id="dash-rango-custom" style="display:none;margin-bottom:10px;">
+      <div id="dash-rango-custom" style="display:none;margin-top:10px;">
         <div class="rango-row">
           <div class="form-group"><label>Desde</label><input type="date" id="dash-desde"></div>
           <div class="form-group"><label>Hasta</label><input type="date" id="dash-hasta"></div>
           <button class="btn-dark" onclick="cargarDashboard()">Ver</button>
         </div>
       </div>
-      <div class="form-group">
-        <label>Filtrar por cliente (línea de tendencia)</label>
-        <select id="dash-cliente" onchange="cargarDashboard()">
-          <option value="">Todos los clientes</option>
-        </select>
+      <div class="form-group" style="margin-top:10px;margin-bottom:0;">
+        <label>Cuenta</label>
+        <select id="dash-cuenta" onchange="cargarDashboard()"><option value="">Todas las cuentas</option></select>
       </div>
+      <div class="nota" id="dash-periodo" style="margin-top:8px;"></div>
     </div>
-
-    <!-- Métricas -->
-    <div id="dash-metricas"><div class="loading">Cargando...</div></div>
-
-    <!-- Gráfico barras -->
-    <div class="card">
-      <div class="card-title">Ingresos por día — comparativa</div>
-      <div style="overflow-x:auto;">
-        <canvas id="chart-barras" height="200"></canvas>
-      </div>
-    </div>
-
-    <!-- Gráfico línea -->
-    <div class="card">
-      <div class="card-title">Tendencia total <span id="dash-linea-label" style="font-weight:400;color:#888;"></span></div>
-      <div style="overflow-x:auto;">
-        <canvas id="chart-linea" height="200"></canvas>
-      </div>
-    </div>
+    <div id="dash-cuerpo"><div class="loading">Cargando...</div></div>
   </div>
 </div>
 
@@ -1332,6 +1337,10 @@ tr.new-row td { background: #eef7f1; }
         <div class="nota" id="mc-compra-auto" style="margin-top:4px;"></div>
       </div>
       <div class="form-group" id="mc-cuenta-row" style="margin-bottom:10px;"><label>¿De quién es?</label><select id="mc-cuenta"></select></div>
+      <div class="form-group" style="margin-bottom:10px;"><label>🎁 Bonificación (% de pan extra sin cobrar)</label>
+        <input type="number" id="mc-bonif" min="0" max="100" step="1" placeholder="0">
+        <div class="nota" style="margin-top:4px;">Ej: 30 = si compra S/ 100, se lleva S/ 30 más de pan. Déjalo en 0 si no tiene.</div>
+      </div>
       <div class="toggle-row" style="margin-bottom:6px;">
         <span class="toggle-label">¿Tiene descuento?</span>
         <label class="toggle"><input type="checkbox" id="mc-descuento" onchange="toggleDiasDesc()"><span class="toggle-slider"></span></label>
@@ -1701,7 +1710,7 @@ function renderInicio(){
   } else if(ESTADO.tablet&&!u){
     h+=tarjetaArea('💵','Ventas','Registrar, registros, deudas y clientes',"irVentas('*')",'bloq');
   }
-  if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Gráficos y resumen',"irArea('reportes',abrirDashboard)",cls('reportes'));
+  if(ver('reportes')) h+=tarjetaArea('📊','Reportes','Ventas, costos y utilidad',"irArea('reportes',abrirDashboard)",cls('reportes'));
   if(ver('empleados')) h+=tarjetaArea('🧑‍🍳','Empleados','Asistencia, adelantos y pagos',"irArea('empleados',abrirEmpleados)",cls('empleados'));
   if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
   if(ver('produccion')) h+=tarjetaArea('🥖','Producción','Apuntar los panes que se hicieron',"irArea('produccion',abrirProduccion)",cls('produccion'));
@@ -2344,6 +2353,7 @@ function renderConfigClientes(sinPedir) {
     if(c.telefono) meta.push('📞 '+c.telefono);
     if(c.tipo) meta.push(c.tipo);
     if(c.descuento) meta.push('🏷️ Con descuento ('+(c.diasDescuento||'Todos')+')');
+    if(c.bonificacion>0) meta.push('🎁 Bonificación '+c.bonificacion+'%');
     html+='<div class="cliente-card" onclick="abrirModalClienteById('+c.fila+')">'+
       '<div><div class="cliente-nombre">'+esc(c.nombre)+chipCuenta(c.pan)+'</div><div class="cliente-meta">'+esc(meta.join(' · ')||'Sin datos adicionales')+'</div></div>'+
       '<span style="color:#aaa;font-size:18px;">›</span></div>';
@@ -2365,6 +2375,7 @@ function abrirModalCliente(datos) {
   var cc=datos&&window._comoCompran?window._comoCompran[(datos.pan||panActual)+'|'+datos.nombre]:null;
   document.getElementById('mc-compra-auto').textContent=cc?'Según lo que compra, la app lo pone en: '+NOMBRE_COMPRA[cc.auto]+'.':'';
   document.getElementById('mc-descuento').checked=datos?datos.descuento:false;
+  document.getElementById('mc-bonif').value=datos&&datos.bonificacion?datos.bonificacion:'';
   document.getElementById('mc-notas').value=datos?datos.notas:'';
   document.getElementById('mc-delete-row').style.display=datos?'block':'none';
   // "¿De quién es?": en Ventas se elige la cuenta del cliente (cambiarla lo mueve con sus registros)
@@ -2410,7 +2421,7 @@ function guardarClienteConfig() {
     tipo:document.getElementById('mc-tipo').value,descuento:document.getElementById('mc-descuento').checked,
     diasDescuento:document.getElementById('mc-descuento').checked?getDiasSeleccionados():'',
     notas:document.getElementById('mc-notas').value.trim(),nombreCompleto:document.getElementById('mc-completo').value.trim(),
-    compra:document.getElementById('mc-compra').value};
+    compra:document.getElementById('mc-compra').value,bonificacion:Math.max(0,Math.min(100,parseFloat(document.getElementById('mc-bonif').value)||0))};
   var ctaNueva=panActual==='*'?document.getElementById('mc-cuenta').value:panActual;
   var ctaVieja=editCliData?(editCliData.pan||panActual):ctaNueva;
   var btn=document.getElementById('modal-cli-btn');
@@ -5974,126 +5985,192 @@ window.onload = function() {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-var dashDesde = null, dashHasta = null;
-var chartBarras = null, chartLinea = null;
+var dashDesde = null, dashHasta = null, dashPeriodo = 'mes', dashDatos = null;
+var chartSemanas = null;
 
 function abrirDashboard() {
   document.getElementById('pantalla-inicio').style.display = 'none';
   document.getElementById('pantalla-dashboard').style.display = 'block';
-  // default 7 días
-  var hoy = hoyISO();
-  dashDesde = sumarDias(hoy, -6);
-  dashHasta = hoy;
+  setDashPeriodo(dashPeriodo || 'mes');
+}
+
+function rangoDash(p) {
+  var hoy = hoyISO(), d = new Date();
+  if (p === 'semana') { var dow = (d.getDay() + 6) % 7; return [sumarDias(hoy, -dow), hoy]; }
+  if (p === 'mesant') {
+    var a = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), b = new Date(d.getFullYear(), d.getMonth(), 0, 12);
+    return [a.getFullYear() + '-' + pad(a.getMonth() + 1) + '-01', b.getFullYear() + '-' + pad(b.getMonth() + 1) + '-' + pad(b.getDate())];
+  }
+  return [d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01', hoy];
+}
+
+function setDashPeriodo(p) {
+  dashPeriodo = p;
+  document.querySelectorAll('#dash-ftabs .ftab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-p') === p); });
+  var custom = document.getElementById('dash-rango-custom');
+  if (p === 'custom') {
+    custom.style.display = 'block';
+    if (!document.getElementById('dash-desde').value) { var r = rangoDash('mes'); document.getElementById('dash-desde').value = r[0]; document.getElementById('dash-hasta').value = r[1]; }
+    return;
+  }
+  custom.style.display = 'none';
+  var r = rangoDash(p); dashDesde = r[0]; dashHasta = r[1];
   cargarDashboard();
 }
 
-function setDashPeriodo(tipo, btn) {
-  document.querySelectorAll('#dash-ftabs .ftab').forEach(function(b){b.classList.remove('active');});
-  btn.classList.add('active');
-  var hoy = hoyISO();
-  if (tipo === '7d') { dashDesde = sumarDias(hoy,-6); dashHasta = hoy; document.getElementById('dash-rango-custom').style.display='none'; cargarDashboard(); }
-  else if (tipo === 'mes') { var d=new Date(); dashDesde=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'; dashHasta=hoy; document.getElementById('dash-rango-custom').style.display='none'; cargarDashboard(); }
-  else { document.getElementById('dash-rango-custom').style.display='block'; document.getElementById('dash-desde').value=sumarDias(hoy,-6); document.getElementById('dash-hasta').value=hoy; }
-}
-
 function cargarDashboard() {
-  // Si es rango custom, leer inputs
-  if (document.getElementById('dash-rango-custom').style.display !== 'none') {
+  if (dashPeriodo === 'custom') {
     dashDesde = document.getElementById('dash-desde').value;
     dashHasta = document.getElementById('dash-hasta').value;
-    if (!dashDesde || !dashHasta) return;
+    if (!dashDesde || !dashHasta) { toast('⚠️ Elige las dos fechas'); return; }
+    if (dashDesde > dashHasta) { toast('⚠️ "Desde" debe ser antes que "Hasta"'); return; }
   }
-  var clienteFiltro = document.getElementById('dash-cliente').value;
-  document.getElementById('dash-metricas').innerHTML = '<div class="loading">Cargando...</div>';
+  var cuenta = document.getElementById('dash-cuenta').value;
+  document.getElementById('dash-cuerpo').innerHTML = '<div class="loading">Calculando...</div>';
+  gs().withSuccessHandler(function(d) {
+    dashDatos = d;
+    var sel = document.getElementById('dash-cuenta');
+    sel.innerHTML = '<option value="">Todas las cuentas</option>' + d.cuentas.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + '</option>'; }).join('');
+    sel.value = d.cuenta || '';
+    document.getElementById('dash-periodo').textContent = 'Periodo: ' + fmtFecha(d.desde) + ' al ' + fmtFecha(d.hasta) +
+      ' · se compara con ' + fmtFecha(d.anterior.desde) + ' al ' + fmtFecha(d.anterior.hasta);
+    pintarDashboard(d);
+  }).withFailureHandler(function(e) {
+    document.getElementById('dash-cuerpo').innerHTML = '<div class="card" style="color:#c0392b;">' + esc(e.message || e) + '</div>';
+  }).getReporte(dashDesde, dashHasta, cuenta);
+}
 
-  gs().withSuccessHandler(function(data) {
-    // Poblar select de clientes
-    var sel = document.getElementById('dash-cliente');
-    var valActual = sel.value;
-    sel.innerHTML = '<option value="">Todos los clientes</option>';
-    data.clientes.forEach(function(c) {
-      var o = document.createElement('option');
-      o.value = c; o.textContent = c;
-      if (c === valActual) o.selected = true;
-      sel.appendChild(o);
+function solR(n) { var v = Math.round((Number(n) || 0) * 100) / 100; return (v < 0 ? '−' : '') + 'S/ ' + Math.abs(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function pctDe(a, b) { return b > 0 ? (Math.round(a / b * 1000) / 10).toFixed(1) + '%' : '—'; }
+// Variación frente al periodo anterior. subirEsBueno: verde si sube (ventas) o si baja (costos)
+function variacion(act, prev, subirEsBueno) {
+  if (!(prev > 0)) return '<div class="s">Sin datos del periodo anterior</div>';
+  var v = Math.round((act - prev) / prev * 1000) / 10, bueno = subirEsBueno ? v >= 0 : v <= 0;
+  return '<div class="s ' + (v === 0 ? '' : bueno ? 'rep-up' : 'rep-down') + '">' + (v > 0 ? '+' : '') + v.toFixed(1) + '% vs. periodo anterior</div>';
+}
+function kpi(label, valor, sub, varHtml) {
+  return '<div class="rep-kpi"><div class="l">' + label + '</div><div class="v">' + valor + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + (varHtml || '') + '</div>';
+}
+
+function pintarDashboard(d) {
+  var a = d.actual, p = d.previo, h = '';
+  // Alertas de datos que faltan
+  if (d.completo !== undefined && !d.cuenta && d.sinGastosMes) h += '<div class="rep-aviso">⚠️ Todavía no hay gastos fijos registrados este mes (gas, luz, alquiler…). La utilidad estimada sale más alta de lo real hasta que los registres abajo.</div>';
+
+  // 1. Resumen del periodo
+  h += '<div class="card"><div class="card-title">1 · Resumen del periodo</div><div class="rep-kpis">';
+  h += kpi('Ventas', solR(a.ventas), 'Pagó + No pago', variacion(a.ventas, p.ventas, true));
+  h += kpi('Ingresos', solR(a.ingresos), 'Pagó ' + solR(a.pagado) + ' + Abonos ' + solR(a.abonos), variacion(a.ingresos, p.ingresos, true));
+  h += kpi('Vendido al crédito', solR(a.fiado), pctDe(a.fiado, a.ventas) + ' de las ventas', variacion(a.fiado, p.fiado, false));
+  if (!d.cuenta) {
+    h += kpi('Costo de insumos', solR(a.insumos), pctDe(a.insumos, a.ventas) + ' de las ventas', variacion(a.insumos, p.insumos, false));
+    h += kpi('Planilla', solR(a.planilla), pctDe(a.planilla, a.ventas) + ' de las ventas', variacion(a.planilla, p.planilla, false));
+    h += kpi('Gastos fijos', solR(a.gastos), Object.keys(d.gastosPorCategoria || {}).map(function(k){ return (CATS_GASTO[k] || k).replace(/^\S+ /, '') + ' ' + solR(d.gastosPorCategoria[k]); }).join(' · ') || 'sin registrar', variacion(a.gastos, p.gastos, false));
+  }
+  h += kpi('Bonificaciones', solR(a.bonificaciones), pctDe(a.bonificaciones, a.ventas) + ' de las ventas · a precio de venta', variacion(a.bonificaciones, p.bonificaciones, false));
+  h += '</div>';
+  if (!d.cuenta) {
+    var cls = a.utilidad >= 0 ? 'pos' : 'neg';
+    h += '<div class="rep-util"><div class="' + cls + '"><div style="font-size:12.5px;">Utilidad estimada</div><div class="v">' + solR(a.utilidad) + '</div>' +
+      '<div style="font-size:11.5px;">Ingresos − insumos − planilla − gastos fijos</div></div>' +
+      '<div><div style="font-size:12.5px;color:var(--mut);">Margen sobre ingresos</div><div class="v">' + (a.margen === null ? '—' : a.margen.toFixed(1) + '%') + '</div>' +
+      '<div style="font-size:11.5px;color:var(--mut);">Periodo anterior: ' + (p.margen === null ? '—' : p.margen.toFixed(1) + '%') + ' (' + solR(p.utilidad) + ')</div></div></div>';
+    h += '<div class="nota" style="margin-top:8px;">Los insumos se cuentan cuando se compran, no cuando se usan. La planilla es lo ganado por los trabajadores en el periodo, pagado o no.</div>';
+  } else {
+    h += '<div class="nota" style="margin-top:8px;">Costos y utilidad se calculan solo con todas las cuentas juntas.</div>';
+  }
+  h += '</div>';
+
+  // 2. Cuentas por cobrar + 3. Evolución semanal
+  var c = d.porCobrar, tot = c.total || 0;
+  h += '<div class="rep-g2"><div class="card"><div class="card-title">2 · Cuentas por cobrar</div>';
+  h += '<div style="font-size:12.5px;color:var(--mut);">Saldo total (No pago − Abonos)</div><div style="font-size:24px;font-weight:700;">' + solR(tot) + '</div>';
+  if (tot > 0) {
+    h += '<div class="rep-barra"><div style="flex:' + c.t0 + ';background:#00b894;"></div><div style="flex:' + c.t8 + ';background:#f2a600;"></div><div style="flex:' + c.t30 + ';background:#ec4647;"></div></div>';
+    h += '<div class="rep-ley"><span><i style="background:#00b894"></i>0–7 días ' + solR(c.t0) + '</span><span><i style="background:#f2a600"></i>8–30 días ' + solR(c.t8) + '</span><span><i style="background:#ec4647"></i>Más de 30 ' + solR(c.t30) + '</span></div>';
+    h += '<div style="margin-top:8px;">';
+    c.clientes.slice(0, 10).forEach(function(x) {
+      var t = x.dias > 30 ? 't30' : x.dias > 7 ? 't8' : 't0';
+      h += '<div class="rep-row"><span>' + esc(x.cliente) + (d.cuentas.length > 1 && !d.cuenta ? ' <small style="color:var(--mut)">' + esc(nombreCuentaDash(x.pan)) + '</small>' : '') + '</span>' +
+        '<span>' + solR(x.saldo) + ' <span class="rep-tag ' + t + '">' + x.dias + ' d</span></span></div>';
     });
+    if (c.clientes.length > 10) h += '<div class="nota">… y ' + (c.clientes.length - 10) + ' clientes más</div>';
+    h += '</div><div class="nota" style="margin-top:6px;">Los días cuentan desde la deuda más antigua sin pagar.</div>';
+  } else h += '<div class="nota" style="margin-top:6px;">Nadie debe nada. 🎉</div>';
+  h += '</div>';
+  h += '<div class="card"><div class="card-title">3 · Evolución semanal</div>' +
+    '<div class="rep-ley" style="margin-bottom:6px;"><span><i style="background:#257de0"></i>Ventas</span><span><i style="background:#f47230"></i>Ingresos</span></div>' +
+    '<div style="position:relative;height:220px;"><canvas id="chart-semanas" role="img" aria-label="Ventas e ingresos de las últimas 8 semanas"></canvas></div>' +
+    '<div class="nota" style="margin-top:6px;">Últimas 8 semanas (lunes a domingo) hasta el ' + fmtFecha(d.hasta) + '.</div></div></div>';
 
-    // Label línea
-    var label = clienteFiltro ? '— ' + clienteFiltro : '— Todos';
-    document.getElementById('dash-linea-label').textContent = label;
+  // Bonificaciones por cliente (vista previa; el bloque completo viene en la entrega 2)
+  h += '<div class="card"><div class="card-title">Bonificaciones del periodo</div>';
+  if (d.bonificaciones.length) {
+    h += '<div class="rep-row" style="font-size:12px;color:var(--mut);"><span>Cliente · %</span><span>Compró → bonificado</span></div>';
+    d.bonificaciones.forEach(function(b){ h += '<div class="rep-row"><span>' + esc(b.cliente) + ' · ' + b.pct + '%</span><span>' + solR(b.compras) + ' → <b>' + solR(b.bonificado) + '</b></span></div>'; });
+  } else h += '<div class="nota">Ningún cliente con bonificación compró en este periodo. El % se configura en la ficha del cliente (Clientes → tocar el cliente → "Bonificación").</div>';
+  h += '</div>';
 
-    // Métricas por panadería
-    var htmlMet = '<div class="metrics">';
-    Object.keys(data.panaderias).forEach(function(panId) {
-      var p = data.panaderias[panId];
-      var total = Object.values(p.porDia).reduce(function(s,v){return s+v;},0);
-      htmlMet += '<div class="metric"><div class="metric-label">'+p.nombre+'</div><div class="metric-value success">'+sol(total)+'</div></div>';
-    });
-    htmlMet += '</div>';
-    document.getElementById('dash-metricas').innerHTML = htmlMet;
+  // Gastos fijos
+  if (!d.cuenta) h += htmlGastos(d);
+  document.getElementById('dash-cuerpo').innerHTML = h;
+  dibujarSemanas(d.semanas);
+}
 
-    // Fechas formateadas para labels
-    var labels = data.fechas.map(function(f){ return fmtFecha(f); });
+function nombreCuentaDash(id) { var c = (dashDatos && dashDatos.cuentas || []).filter(function(x){ return x.id === id; })[0]; return c ? c.nombre : id; }
 
-    // GRÁFICO BARRAS — una serie por panadería
-    var colores = ['rgba(26,26,26,0.85)', 'rgba(26,122,74,0.85)', 'rgba(214,128,0,0.85)', 'rgba(26,86,219,0.85)', 'rgba(192,57,43,0.85)'];
-    var datasets = Object.keys(data.panaderias).map(function(panId, i) {
-      var p = data.panaderias[panId];
-      return {
-        label: p.nombre,
-        data: data.fechas.map(function(f){ return p.porDia[f] || 0; }),
-        backgroundColor: colores[i],
-        borderRadius: 4
-      };
-    });
+function dibujarSemanas(sem) {
+  var cv = document.getElementById('chart-semanas'); if (!cv || typeof Chart === 'undefined') return;
+  if (chartSemanas) chartSemanas.destroy();
+  chartSemanas = new Chart(cv.getContext('2d'), {
+    type: 'bar',
+    data: { labels: sem.map(function(s){ var p = s.lunes.split('-'); return p[2] + '/' + p[1]; }),
+      datasets: [
+        { label: 'Ventas', data: sem.map(function(s){ return s.ventas; }), backgroundColor: '#257de0', borderRadius: 4, maxBarThickness: 18 },
+        { label: 'Ingresos', data: sem.map(function(s){ return s.ingresos; }), backgroundColor: '#f47230', borderRadius: 4, maxBarThickness: 18 }
+      ] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: function(it){ return 'Semana del ' + it[0].label; }, label: function(it){ return it.dataset.label + ': ' + solR(it.raw); } } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#e7e7e7' }, ticks: { callback: function(v){ return 'S/ ' + v; } } } } }
+  });
+}
 
-    if (chartBarras) chartBarras.destroy();
-    var ctxB = document.getElementById('chart-barras').getContext('2d');
-    chartBarras = new Chart(ctxB, {
-      type: 'bar',
-      data: { labels: labels, datasets: datasets },
-      options: {
-        responsive: true,
-        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
-        scales: {
-          x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
-          y: { ticks: { font: { size: 10 }, callback: function(v){ return 'S/.'+v; } }, beginAtZero: true }
-        }
-      }
-    });
+var CATS_GASTO = { gas: '🔥 Gas', luz: '💡 Luz', agua: '🚰 Agua', alquiler: '🏠 Alquiler', otros: '📌 Otros' };
+function htmlGastos(d) {
+  var h = '<div class="card"><div class="card-title">Gastos fijos</div>';
+  h += '<div class="rep-gasto-form">' +
+    '<div class="form-group" style="margin:0;"><label>Fecha</label><input type="date" id="gf-fecha" value="' + hoyISO() + '"></div>' +
+    '<div class="form-group" style="margin:0;"><label>Categoría</label><select id="gf-cat">' + Object.keys(CATS_GASTO).map(function(k){ return '<option value="' + k + '">' + CATS_GASTO[k] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="form-group" style="margin:0;"><label>Monto (S/)</label><input type="number" id="gf-monto" min="0" step="0.10" placeholder="0.00"></div>' +
+    '<div class="form-group" style="margin:0;"><label>Detalle (opcional)</label><input type="text" id="gf-concepto" maxlength="120" placeholder="Ej: balón de 45 kg"></div>' +
+    '<div class="full"><button class="btn-dark" id="gf-btn" style="width:100%;" onclick="guardarGastoFijo()">Registrar gasto</button></div></div>';
+  var lista = d.gastos || [];
+  h += '<div style="margin-top:12px;">';
+  if (!lista.length) h += '<div class="nota">No hay gastos fijos registrados en este periodo.</div>';
+  lista.forEach(function(g) {
+    h += '<div class="rep-row"><span>' + fmtFecha(g.fecha) + ' · ' + (CATS_GASTO[g.categoria] || g.categoria) + (g.concepto ? ' <small style="color:var(--mut)">' + esc(g.concepto) + '</small>' : '') + '</span>' +
+      '<span>' + solR(g.monto) + ' <button class="rep-x" title="Borrar" aria-label="Borrar gasto" onclick="borrarGastoFijo(\'' + esc(g.id) + '\')">✕</button></span></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
 
-    // GRÁFICO LÍNEA — suma total
-    var totalData = data.fechas.map(function(f){ return data.totalCombinado[f] || 0; });
-
-    if (chartLinea) chartLinea.destroy();
-    var ctxL = document.getElementById('chart-linea').getContext('2d');
-    chartLinea = new Chart(ctxL, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [{
-          label: clienteFiltro || 'Total ambas panaderías',
-          data: totalData,
-          borderColor: '#1a1a1a',
-          backgroundColor: 'rgba(26,26,26,0.08)',
-          borderWidth: 2,
-          pointRadius: 4,
-          pointBackgroundColor: '#1a1a1a',
-          fill: true,
-          tension: 0.3
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
-          y: { ticks: { font: { size: 10 }, callback: function(v){ return 'S/.'+v; } }, beginAtZero: true }
-        }
-      }
-    });
-
-  }).getDashboardGraficos(dashDesde, dashHasta, clienteFiltro);
+function guardarGastoFijo() {
+  var btn = document.getElementById('gf-btn'); if (btn.disabled) return;
+  var datos = { fecha: document.getElementById('gf-fecha').value, categoria: document.getElementById('gf-cat').value,
+    monto: parseFloat(document.getElementById('gf-monto').value), concepto: document.getElementById('gf-concepto').value.trim() };
+  if (!datos.fecha) { toast('⚠️ Falta la fecha'); return; }
+  if (!(datos.monto > 0)) { toast('⚠️ Escribe el monto'); return; }
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  gs().withSuccessHandler(function() { toast('✅ Gasto registrado'); cargarDashboard(); })
+    .withFailureHandler(function(e) { btn.disabled = false; btn.textContent = 'Registrar gasto'; toast('⚠️ ' + (e.message || e)); })
+    .guardarGasto(datos);
+}
+function borrarGastoFijo(id) {
+  if (!confirm('¿Borrar este gasto? No se puede deshacer.')) return;
+  gs().withSuccessHandler(function() { toast('Gasto borrado'); cargarDashboard(); })
+    .withFailureHandler(function(e) { toast('⚠️ ' + (e.message || e)); })
+    .borrarGasto(id);
 }
 </script>
 <script>
