@@ -607,6 +607,7 @@ tr.new-row td { background: #eef7f1; }
 .cod-grande { font-size: 40px; font-weight: 800; letter-spacing: 4px; text-align: center; background: var(--pri-l); color: var(--pri-d); border-radius: 14px; padding: 16px 8px; margin: 14px 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .cod-pasos { font-size: 15px; line-height: 1.6; padding-left: 20px; }
 .mu-simple-box { background: #f7f7f3; border-radius: 12px; padding: 10px 12px; margin-top: 6px; }
+.cnt-singuardar { background: #fff4e0; color: #8a4b00; border: 1px solid #f0c98a; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -880,7 +881,7 @@ tr.new-row td { background: #eef7f1; }
 
     <div id="inv-t-cnt" style="display:none;">
       <div class="card" style="padding:12px 16px;">
-        <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cargarConteo()"></div>
+        <div class="form-group" style="margin-bottom:6px;"><label>Día del conteo</label><input type="date" id="cnt-fecha" onchange="cambiarDiaConteo()"></div>
         <div class="nota">Cuenta <b>solo lo cerrado</b> (sacos, bolsas o cajas sin abrir), en números enteros. Lo abierto no cuenta.</div>
         <div id="cnt-estado"></div>
       </div>
@@ -2181,6 +2182,7 @@ function entrarPanaderia(panId) {
 }
 
 function volverInicio() {
+  if (!puedeSalirConteo()) return;
   panActual = null;
   if (esSimple() && !simForzarCompleta) { abrirSimple(); return; }
   ocultarPantallas();
@@ -4578,6 +4580,7 @@ function abrirInventario(t){
   tabInv(t&&invPuede(t)?t:(['inv','com','cnt','ins'].filter(invPuede)[0]||'inv'));
 }
 function tabInv(t){
+  if(invTab==='cnt'&&t!=='cnt'&&!puedeSalirConteo()) return;
   invTab=t;
   ['inv','com','cnt','ins'].forEach(function(x){
     document.getElementById('itab-'+x).classList.toggle('active',x===t);
@@ -4805,8 +4808,7 @@ function conteoVisible(){ var el=document.getElementById('pantalla-compras'); re
 function abrirConteo(){ abrirInventario('cnt'); }
 function cargarConteo(){
   var f=document.getElementById('cnt-fecha'), fecha=f.value||hoyISO();
-  if(fecha>hoyISO()){ fecha=hoyISO(); f.value=fecha; }
-  document.getElementById('cnt-lista').innerHTML='<div class="loading">Cargando...</div>';
+  if(fecha>hoyISO()){ fecha=hoyISO(); f.value=fecha; }  document.getElementById('cnt-lista').innerHTML='<div class="loading">Cargando...</div>';
   document.getElementById('cnt-estado').innerHTML=''; document.getElementById('cnt-pie').innerHTML='';
   gs().withSuccessHandler(function(r){
     contData=r; contVals={}; contTocado={}; contExtra=[]; contEdit={};
@@ -4886,13 +4888,42 @@ function pintarConteo(){
       (contEdit[id]?'<button class="cnt-mini" onclick="cancelarEdicionConteo('+q+')">✕</button>':'')+'</div></div></div>';
   }).join('');
   var pend=ids.filter(function(id){ return !guardadoConteo(id); }).length, alguno=ids.some(guardadoConteo);
-  pie.innerHTML='<div class="adel-btns" style="margin:0 0 8px;">'+btnElegir+
+  pie.innerHTML='<div class="cnt-singuardar" id="cnt-singuardar" style="display:none;"></div><div class="adel-btns" style="margin:0 0 8px;">'+btnElegir+
       '<button class="btn-sec" style="flex:1;padding:11px;" onclick="contarOtro()">＋ Contar otro</button></div>'+
     (pend>1?'<button class="btn-sec" style="width:100%;padding:11px;" id="cnt-guardar" onclick="guardarConteoUI()">Guardar todos los que faltan ('+pend+')</button>':'')+
     '<div class="nota" style="text-align:center;margin:6px 0;">Guarda cada producto con su botón. El aviso sigue hasta que estén contados todos los de "⚙️ Qué se cuenta".</div>'+
     (alguno?'<button class="btn-sec" style="width:100%;margin-top:4px;padding:11px;color:#c0392b;" onclick="borrarConteoUI()">🗑️ Borrar el conteo de este día</button>':'');
+  avisoSinGuardarConteo();
 }
 function guardadoConteo(id){ var it=contData.items[id]; return !!(it&&it.contado!==null&&!contEdit[id]); }
+// Productos con un número cambiado que todavía no se guardó (esos NO cuentan)
+function sinGuardarConteo(){
+  if(!contData) return [];
+  return idsConteo().filter(function(id){
+    if(guardadoConteo(id)||!contTocado[id]||contVals[id]==='') return false;
+    var it=contData.items[id];
+    return !(it&&it.contado!==null&&Number(it.contado)===Number(contVals[id]));
+  });
+}
+function avisoSinGuardarConteo(){
+  var el=document.getElementById('cnt-singuardar'); if(!el) return;
+  var L=sinGuardarConteo();
+  el.style.display=L.length?'':'none';
+  el.innerHTML=L.length?'⚠️ <b>Sin guardar:</b> '+esc(unirNombres(L.map(function(id){ return insConteo(id).nombre+' ('+contVals[id]+')'; })))+
+    '. Estos números todavía <b>no cuentan</b>: toca <b>Guardar</b> en cada uno.':'';
+}
+// Antes de salir del conteo: si hay números sin guardar, pregunta
+function puedeSalirConteo(){
+  if(!conteoVisible()) return true;
+  var L=sinGuardarConteo(); if(!L.length) return true;
+  var ok=confirm('⚠️ No guardaste: '+L.map(function(id){ return insConteo(id).nombre+' ('+contVals[id]+')'; }).join(', ')+
+    '.\n\nSi sales, esos números NO se cuentan.\n¿Salir sin guardar?');
+  if(ok){ contTocado={}; contEdit={}; }
+  return ok;
+}
+window.addEventListener('beforeunload',function(e){
+  if(conteoVisible()&&sinGuardarConteo().length){ e.preventDefault(); e.returnValue=''; return ''; }
+});
 function marcarDiaContado(){
   var q=ESTADO.usuario?ESTADO.usuario.nombre:(ESTADO.tabletNombre||'tablet'), D=contData;
   if(D.contadoPor.indexOf(q)===-1) D.contadoPor.push(q);
@@ -4926,7 +4957,12 @@ function borrarFilaConteo(id){
     toast('🗑️ Borrado'); pintarConteo();
   }).withFailureHandler(function(err){ toast('❌ '+err.message); }).borrarConteoDia(contData.fecha,id);
 }
-function irDiaConteo(f){ document.getElementById('cnt-fecha').value=f; window.scrollTo(0,0); cargarConteo(); }
+function irDiaConteo(f){ if(contData&&contData.fecha!==f&&!puedeSalirConteo()) return; document.getElementById('cnt-fecha').value=f; window.scrollTo(0,0); cargarConteo(); }
+function cambiarDiaConteo(){
+  var f=document.getElementById('cnt-fecha');
+  if(contData&&contData.fecha!==f.value&&!puedeSalirConteo()){ f.value=contData.fecha; return; }
+  cargarConteo();
+}
 function borrarConteoUI(){
   var D=contData, n=Object.keys(D.items).filter(function(id){ return D.items[id].contado!==null; }).length, p=D.fecha.split('-');
   if(!confirm('¿Borrar el conteo del '+p[2]+'/'+p[1]+'? Se borran los '+n+' insumos contados ese día. No se puede deshacer (las compras no se tocan).')) return;
@@ -4937,6 +4973,7 @@ function marcarFilaConteo(id){
   var f=document.getElementById('cntf-'+id); if(f) f.classList.toggle('sintocar',!contTocado[id]);
   var u=document.getElementById('cntu-'+id), x=insConteo(id); if(u&&x) u.textContent=pluralUni(x.unidadCompra,contVals[id]);
   var w=document.getElementById('cntw-'+id); if(w) w.textContent=avisoConteo(id);
+  avisoSinGuardarConteo();
 }
 function avisoConteo(id){
   var it=contData.items[id], v=contVals[id];
