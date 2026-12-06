@@ -608,6 +608,9 @@ tr.new-row td { background: #eef7f1; }
 .cod-pasos { font-size: 15px; line-height: 1.6; padding-left: 20px; }
 .mu-simple-box { background: #f7f7f3; border-radius: 12px; padding: 10px 12px; margin-top: 6px; }
 .cnt-singuardar { background: #fff4e0; color: #8a4b00; border: 1px solid #f0c98a; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
+#pantalla-aparato { position: fixed; inset: 0; z-index: 450; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
+#pantalla-aparato p { margin-bottom: 16px; }
+.apa-codigo { text-align: center; font-size: 30px !important; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; font-family: ui-monospace, Menlo, Consolas, monospace; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -636,6 +639,18 @@ tr.new-row td { background: #eef7f1; }
       <button id="sim-admin" onclick="simAppCompleta()">Ver la app completa</button>
       <button onclick="cerrarSesion()">Salir</button>
     </div>
+  </div>
+</div>
+
+<!-- APARATO NO AUTORIZADO -->
+<div id="pantalla-aparato" style="display:none;">
+  <div class="pin-box">
+    <div class="pin-logo">🔒</div>
+    <h2>Este aparato no está autorizado</h2>
+    <p>Para usar la app en este celular o computadora, pide al dueño un código (⚙️ Configuración → Aparatos autorizados) y escríbelo aquí.</p>
+    <input type="text" id="apa-codigo" class="apa-codigo" placeholder="ABCD-2345" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')activarAparatoUI()">
+    <div class="pin-error" id="apa-error"></div>
+    <button class="btn-dark" id="apa-btn" style="width:100%;padding:14px;font-size:17px;" onclick="activarAparatoUI()">Autorizar este aparato</button>
   </div>
 </div>
 
@@ -674,6 +689,11 @@ tr.new-row td { background: #eef7f1; }
       <div class="card-head"><span class="card-h">Cuentas</span><button class="btn-dark" onclick="abrirModalCuenta(null)">＋ Nueva cuenta</button></div>
       <p class="nota">Cada cliente pertenece a una cuenta. En "Usuarios" eliges qué cuentas ve cada persona.</p>
       <div id="lista-cuentas"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-h">📱 Aparatos autorizados</span><button class="btn-dark" onclick="nuevoAparatoUI()">＋ Autorizar uno</button></div>
+      <p class="nota">Solo estos celulares y computadoras pueden abrir la app. Con el enlace solo no se entra: un aparato nuevo necesita un código que creas aquí.</p>
+      <div id="lista-aparatos"><div class="loading">Cargando...</div></div>
     </div>
     <div class="card">
       <div class="card-head"><span class="card-h">Tablet de la panadería</span></div>
@@ -747,6 +767,21 @@ tr.new-row td { background: #eef7f1; }
     </ol>
     <p class="nota">Anótalo ahora: no se vuelve a mostrar. Si creas otro código, este deja de servir.</p>
     <div class="modal-btns"><button class="btn-dark" onclick="cerrarModalCodigo()">Entendido</button></div>
+  </div>
+</div>
+
+<!-- MODAL CÓDIGO PARA AUTORIZAR UN APARATO -->
+<div class="overlay" id="modal-apa-overlay">
+  <div class="modal">
+    <div class="modal-title">📱 Código para "<span id="apa-cod-nombre"></span>"</div>
+    <div class="cod-grande" id="apa-cod-valor"></div>
+    <ol class="cod-pasos">
+      <li>En ese aparato abre la app (el mismo enlace de siempre).</li>
+      <li>Saldrá <b>"Este aparato no está autorizado"</b>.</li>
+      <li>Escribe este código y toca <b>Autorizar este aparato</b>. Luego entra con su PIN.</li>
+    </ol>
+    <p class="nota">Sirve una sola vez y vence en 24 horas.</p>
+    <div class="modal-btns"><button class="btn-dark" onclick="document.getElementById('modal-apa-overlay').classList.remove('open')">Entendido</button></div>
   </div>
 </div>
 
@@ -1382,7 +1417,7 @@ function lunesActual() { var h=new Date(),d=h.getDay(),diff=d===0?-6:1-d; h.setD
 function nombrePan(id) { if(id==='*') return '💵 Ventas'; var c=cuentaInfo(id); return c?c.nombre:id; }
 
 // ---- SEGURIDAD: PIN, áreas, cuentas y tablet ----
-var AUTH = { s: null, t: null };          // s: sesión de la persona, t: tablet
+var AUTH = { s: null, t: null, a: null }; // s: sesión de la persona, t: tablet, a: aparato autorizado
 var ESTADO = { configurado: false, usuario: null, tablet: false, areas: [], areasTablet: [], cuentas: [], personas: [] };
 function lsLeer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsPoner(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -1397,7 +1432,7 @@ function gs(){
   var px=new Proxy(base,{ get:function(t,k){
     if(k in t) return t[k];
     return function(){
-      var args=[{ s:AUTH.s, t:AUTH.t }].concat([].slice.call(arguments));
+      var args=[{ s:AUTH.s, t:AUTH.t, a:AUTH.a }].concat([].slice.call(arguments));
       if(window.PANADERIA_API){ apiLlamar(k,args,ok,function(e){ errorServidor(e,fail); }); return; }
       var r=google.script['run'].withFailureHandler(function(e){ errorServidor(e,fail); });
       if(ok) r=r.withSuccessHandler(ok);
@@ -1421,7 +1456,8 @@ function apiLlamar(fn,args,ok,fail){
 }
 function errorServidor(e,fail){
   var m=(e&&e.message)||String(e);
-  if(m.indexOf('SESION:')!==-1){ var txt=m.replace(/^.*SESION:\s*/,''); sesionVencida(txt); e=new Error(txt); }
+  if(m.indexOf('APARATO:')!==-1){ var ta=m.replace(/^.*APARATO:\s*/,''); mostrarSinAparato(); e=new Error(ta); }
+  else if(m.indexOf('SESION:')!==-1){ var txt=m.replace(/^.*SESION:\s*/,''); sesionVencida(txt); e=new Error(txt); }
   else if(m.indexOf('PERMISO:')!==-1){ e=new Error(m.replace(/^.*PERMISO:\s*/,'')); }
   if(fail) fail(e); else toast('❌ '+e.message);
 }
@@ -1441,10 +1477,14 @@ function refrescarEstado(cb){
 }
 
 function iniciarAuth(){
-  AUTH.t=lsLeer('pan_t'); AUTH.s=AUTH.t?null:lsLeer('pan_s');
+  AUTH.t=lsLeer('pan_t'); AUTH.s=AUTH.t?null:lsLeer('pan_s'); AUTH.a=lsLeer('pan_a');
   if(AUTH.t) lsQuitar('pan_s');
   document.getElementById('inicio-saludo').textContent='Cargando...';
   gs().withSuccessHandler(function(e){
+    // Aparato no autorizado: no se muestra nada más (ni nombres ni PIN)
+    if(e.aparato===false){ AUTH.a=null; lsQuitar('pan_a'); mostrarSinAparato(); return; }
+    if(e.aparatoNuevo){ AUTH.a=e.aparatoNuevo; lsPoner('pan_a',e.aparatoNuevo); }
+    document.getElementById('pantalla-aparato').style.display='none';
     ESTADO=e;
     if(!e.usuario&&AUTH.s){ AUTH.s=null; lsQuitar('pan_s'); }
     if(!e.tablet&&AUTH.t){ AUTH.t=null; lsQuitar('pan_t'); }
@@ -1453,6 +1493,57 @@ function iniciarAuth(){
   }).withFailureHandler(function(err){
     document.getElementById('inicio-saludo').innerHTML='No se pudo conectar. <a href="#" onclick="iniciarAuth();return false;">Reintentar</a>';
   }).estadoAuth();
+}
+
+// ---- Aparatos autorizados: con el enlace solo no se entra ----
+function mostrarSinAparato(){
+  ESTADO.usuario=null; ESTADO.personas=[]; AUTH.s=null; lsQuitar('pan_s');
+  ocultarPantallas(); cancelarPin();
+  document.getElementById('apa-error').textContent='';
+  document.getElementById('pantalla-aparato').style.display='flex';
+  actualizarFab();
+}
+var apaEnviando=false;
+function activarAparatoUI(){
+  if(apaEnviando) return;
+  var c=document.getElementById('apa-codigo').value.trim();
+  if(c.replace(/[^A-Za-z0-9]/g,'').length!==8){ document.getElementById('apa-error').textContent='El código tiene 8 letras y números (ej: ABCD-2345).'; return; }
+  apaEnviando=true; var b=document.getElementById('apa-btn'); b.disabled=true; b.textContent='Revisando...';
+  gs().withSuccessHandler(function(r){
+    apaEnviando=false; b.disabled=false; b.textContent='Autorizar este aparato';
+    AUTH.a=r.token; lsPoner('pan_a',r.token);
+    document.getElementById('apa-codigo').value='';
+    document.getElementById('pantalla-aparato').style.display='none';
+    toast('✅ Aparato autorizado: '+r.nombre);
+    iniciarAuth();
+  }).withFailureHandler(function(e){
+    apaEnviando=false; b.disabled=false; b.textContent='Autorizar este aparato';
+    document.getElementById('apa-error').textContent=e.message;
+  }).activarAparato(c);
+}
+// Configuración → Aparatos
+function pintarAparatos(r){
+  var h=(r.aparatos||[]).map(function(x){
+    return '<div class="tablet-row"><span>📱 '+esc(x.nombre)+(x.actual?' <b>(este)</b>':'')+' <small style="color:#999;">desde '+esc(x.desde)+(x.por?' · por '+esc(x.por):'')+'</small></span>'+
+      (x.actual?'':'<button class="btn-danger" onclick="quitarAparatoUI(\''+x.id+'\',\''+esc(String(x.nombre).replace(/[^\w áéíóúñÁÉÍÓÚÑ.-]/g,''))+'\')">Quitar</button>')+'</div>';
+  }).join('');
+  if(r.codigosAparato) h+='<div class="nota" style="margin-top:8px;">⏳ '+r.codigosAparato+(r.codigosAparato===1?' código esperando':' códigos esperando')+' a que lo usen (vencen en 24 horas).</div>';
+  document.getElementById('lista-aparatos').innerHTML=h||'<div class="nota">Todavía no hay aparatos en la lista.</div>';
+}
+function nuevoAparatoUI(){
+  var n=prompt('¿Qué aparato vas a autorizar? (ej: Celular de Luis)');
+  if(n===null) return;
+  gs().withSuccessHandler(function(r){
+    document.getElementById('apa-cod-valor').textContent=r.codigo;
+    document.getElementById('apa-cod-nombre').textContent=r.nombre;
+    document.getElementById('modal-apa-overlay').classList.add('open');
+    cargarUsuarios();
+  }).withFailureHandler(function(e){ toast('❌ '+e.message); }).crearCodigoAparato(n);
+}
+function quitarAparatoUI(id,nombre){
+  if(!confirm('¿Quitar "'+nombre+'"? Ese aparato ya no podrá entrar a la app (ni con PIN) hasta que le des un código nuevo.')) return;
+  gs().withSuccessHandler(function(){ toast('🗑️ Aparato quitado'); cargarUsuarios(); })
+    .withFailureHandler(function(e){ toast('❌ '+e.message); }).quitarAparato(id);
 }
 
 function mostrarSinConfigurar(){
@@ -1866,6 +1957,7 @@ function cargarUsuarios(){
   document.getElementById('lista-usuarios').innerHTML='<div class="loading">Cargando...</div>';
   gs().withSuccessHandler(function(r){
     usuariosLista=r.usuarios; cuentasLista=r.cuentas; permTablet=r.permisosTablet||{areas:[],cuentas:{}};
+    pintarAparatos(r);
     document.getElementById('tablet-permisos-res').textContent=
       ((permTablet.areas||[]).map(function(a){ var x=infoArea(a); return x.icono+' '+x.nombre; }).join(' · ')||'Nada (todo pide PIN)')+'  ·  🗂️ '+resumenCuentas(permTablet.cuentas||{});
     var h='';
