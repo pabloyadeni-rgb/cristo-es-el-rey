@@ -1068,26 +1068,6 @@ tr.new-row td { background: #eef7f1; }
   </div>
 </div>
 
-<!-- PANETONES (campaña de Navidad) -->
-<div id="pantalla-panetones" style="display:none;">
-  <header>
-    <button class="btn-back" onclick="volverInicio()">‹</button>
-    <h1>🎄 Panetones</h1>
-  </header>
-  <div class="pantalla-cuerpo" style="padding-bottom:40px;">
-    <div id="pnt-resumen"><div class="loading">Cargando...</div></div>
-    <div class="fecha-tabs">
-      <button class="ftab active" id="pnt-b-venta" onclick="pntModo('venta')">💵 Apuntar venta</button>
-      <button class="ftab" id="pnt-b-produccion" onclick="pntModo('produccion')">🎄 Apuntar hechos</button>
-    </div>
-    <div class="card" id="pnt-form"></div>
-    <div class="card">
-      <div class="card-title">Lo apuntado</div>
-      <div id="pnt-lista"><div class="loading">Cargando...</div></div>
-    </div>
-  </div>
-</div>
-
 <!-- COTIZADOR (Etapa 9) -->
 <div id="pantalla-cotizador" style="display:none;">
   <header>
@@ -1757,7 +1737,6 @@ function renderInicio(){
   if(ver('compras')||ver('conteo')) h+=tarjetaArea('📦','Inventario','Lo que hay, compras y conteo',"irInventario()",(puede('compras')||puede('conteo'))?'':'bloq');
   if(ver('produccion')) h+=tarjetaArea('🥖','Producción','Apuntar los panes que se hicieron',"irArea('produccion',abrirProduccion)",cls('produccion'));
   if(ver('recetas')) h+=tarjetaArea('📖','Recetas y panes','Panes, recetas y cuánto cuesta cada pan',"irArea('recetas',abrirRecetas)",cls('recetas'));
-  if(ver('ventas')||ver('produccion')) h+=tarjetaArea('🎄','Panetones','Cuántos hay, cuántos vendí y a qué precio',"irPanetones()",(puede('ventas')||puede('produccion'))?'':'bloq');
   if(ver('cotizador')) h+=tarjetaArea('🧮','Cotizador','Cuánto cuesta hacer algo y a cuánto venderlo',"irArea('cotizador',abrirCotizador)",cls('cotizador'));
   ESTADO.areas.forEach(function(a){
     if(a.listo||!ver(a.id)) return;
@@ -1989,7 +1968,7 @@ var usuariosLista=[], cuentasLista=[], editUsr=null, editCta=null;
 var ICONOS_USUARIO=['👑','👨','👩','👴','👵','👨‍🍳','👩‍🍳','🧑','🙂','⭐'];
 var ICONOS_CUENTA=['🏪','📒','🛵','🚚','🏠','⭐','🥖','💼'];
 function ocultarPantallas(){
-  ['pantalla-inicio','pantalla-simple','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion','pantalla-cotizador','pantalla-panetones'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  ['pantalla-inicio','pantalla-simple','pantalla-dashboard','app-principal','pantalla-usuarios','pantalla-cuadre','pantalla-empleados','pantalla-compras','pantalla-recetas','pantalla-produccion','pantalla-cotizador'].forEach(function(id){ document.getElementById(id).style.display='none'; });
   actualizarFab();
 }
 function abrirUsuarios(){
@@ -3041,7 +3020,6 @@ function pantallaActual(){
   if(vis('pantalla-produccion')) return 'Producción';
   if(vis('pantalla-recetas')) return 'Recetas y panes › '+(recTab==='panes'?'Panes':'Recetas');
   if(vis('pantalla-cotizador')) return 'Cotizador';
-  if(vis('pantalla-panetones')) return 'Panetones';
   return 'Inicio';
 }
 
@@ -4329,83 +4307,6 @@ function guardarRecetaForm(){
 function copiarRecetaUI(id){
   gs().withSuccessHandler(function(r){ toast('📋 Receta copiada'); cargarRecetas(function(){ editarReceta(r.id); }); })
     .withFailureHandler(function(err){ toast('❌ '+err.message); }).copiarReceta(id);
-}
-
-// ============ PANETONES (campaña de Navidad) ============
-// Se apuntan los panetones hechos y cada venta (cantidad × precio c/u). Quedan = hechos − vendidos.
-var pntData=null, pntTipo='venta';
-function irPanetones(){ irArea(puede('ventas')||!puede('produccion')?'ventas':'produccion',abrirPanetones); }
-function abrirPanetones(){
-  ocultarPantallas();
-  document.getElementById('pantalla-panetones').style.display='block';
-  window.scrollTo(0,0);
-  pntModo(pntTipo);
-  cargarPanetones();
-}
-function cargarPanetones(){
-  gs().withSuccessHandler(function(d){ pntData=d; pintarPanetones(); })
-    .withFailureHandler(errorCarga('pnt-lista')).getDatosPanetones();
-}
-function pntSoles(n){ return 'S/ '+(Math.round((Number(n)||0)*100)/100).toFixed(2); }
-function pntModo(t){
-  pntTipo=t;
-  ['venta','produccion'].forEach(function(x){ document.getElementById('pnt-b-'+x).classList.toggle('active',x===t); });
-  var hoy=hoyISO(), h;
-  if(t==='venta'){
-    h='<div class="card-title">Apuntar venta</div>'+
-      '<div class="form-grid"><div class="form-group"><label>¿Cuántos vendiste?</label><input type="number" inputmode="numeric" min="1" step="1" id="pnt-cant" placeholder="0" oninput="pntTotal()"></div>'+
-      '<div class="form-group"><label>Precio de cada uno (S/)</label><input type="number" inputmode="decimal" min="0" step="0.10" id="pnt-precio" placeholder="0.00" oninput="pntTotal()"></div></div>'+
-      '<div class="res-cuenta" style="margin:0 0 10px;"><span>Total de esta venta</span><b id="pnt-total">S/ 0.00</b></div>'+
-      '<div class="form-grid"><div class="form-group"><label>Fecha</label><input type="date" id="pnt-fecha" value="'+hoy+'"></div>'+
-      '<div class="form-group"><label>Cliente (opcional)</label><input type="text" id="pnt-cliente" placeholder="¿A quién?"></div></div>'+
-      '<button class="btn-save" id="pnt-guardar" onclick="guardarPanetonUI()">Guardar venta</button>';
-  } else {
-    h='<div class="card-title">Apuntar panetones hechos</div>'+
-      '<div class="form-grid"><div class="form-group"><label>¿Cuántos se hicieron?</label><input type="number" inputmode="numeric" min="1" step="1" id="pnt-cant" placeholder="0"></div>'+
-      '<div class="form-group"><label>Fecha</label><input type="date" id="pnt-fecha" value="'+hoy+'"></div></div>'+
-      '<div class="form-group"><label>Nota (opcional)</label><input type="text" id="pnt-nota" placeholder="Ej: tanda de la mañana"></div>'+
-      '<button class="btn-save" id="pnt-guardar" onclick="guardarPanetonUI()">Guardar</button>';
-  }
-  document.getElementById('pnt-form').innerHTML=h;
-}
-function pntTotal(){
-  var c=Number(document.getElementById('pnt-cant').value)||0, p=Number(String(document.getElementById('pnt-precio').value).replace(',','.'))||0;
-  document.getElementById('pnt-total').textContent=pntSoles(c*p);
-}
-function pintarPanetones(){
-  var r=pntData.resumen, movs=pntData.movimientos||[];
-  document.getElementById('pnt-resumen').innerHTML=
-    '<div class="metrics">'+
-      '<div class="metric"><div class="metric-label">Se hicieron</div><div class="metric-value">'+r.producidos+'</div></div>'+
-      '<div class="metric"><div class="metric-label">Vendidos</div><div class="metric-value">'+r.vendidos+'</div></div>'+
-      '<div class="metric"><div class="metric-label">Quedan</div><div class="metric-value '+(r.quedan<=0&&r.producidos?'danger':'success')+'">'+r.quedan+'</div></div>'+
-      '<div class="metric"><div class="metric-label">Plata de ventas</div><div class="metric-value">'+pntSoles(r.plata)+'</div>'+
-        (r.vendidos?'<div class="metric-label" style="margin:4px 0 0;">Promedio '+pntSoles(r.precioPromedio)+' c/u</div>':'')+'</div>'+
-    '</div>';
-  var el=document.getElementById('pnt-lista');
-  if(!movs.length){ el.innerHTML='<div class="empty">Todavía no hay nada apuntado<small>Primero apunta cuántos panetones se hicieron.</small></div>'; return; }
-  el.innerHTML=movs.map(function(m){
-    var det=m.tipo==='venta'
-      ? '<b>Vendí '+m.cantidad+'</b> × '+pntSoles(m.precio)+' = <b>'+pntSoles(m.total)+'</b>'+(m.cliente?'<br><small style="color:var(--mut)">'+esc(m.cliente)+'</small>':'')
-      : '<b>Se hicieron '+m.cantidad+'</b>'+(m.nota?'<br><small style="color:var(--mut)">'+esc(m.nota)+'</small>':'');
-    return '<div class="deuda-row" style="font-size:15px;"><div><span class="badge '+(m.tipo==='venta'?'badge-pago':'badge-abono')+'">'+(m.tipo==='venta'?'💵 Venta':'🎄 Hechos')+'</span> '+
-      '<small style="color:var(--mut)">'+fmtFecha(m.fecha)+'</small><div style="margin-top:4px;">'+det+'</div></div>'+
-      '<button class="btn-danger" style="padding:6px 10px;" onclick="borrarPanetonUI(\''+m.id+'\')" aria-label="Borrar">🗑️</button></div>';
-  }).join('');
-}
-function guardarPanetonUI(){
-  var v=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-  var d={ tipo:pntTipo, cantidad:Number(v('pnt-cant')), fecha:v('pnt-fecha'), precio:v('pnt-precio'), cliente:v('pnt-cliente'), nota:v('pnt-nota') };
-  if(!(d.cantidad>0)){ toast('Escribe cuántos panetones'); return; }
-  if(pntTipo==='venta'&&!(Number(String(d.precio).replace(',','.'))>0)){ toast('Escribe el precio de cada uno'); return; }
-  var b=document.getElementById('pnt-guardar'); b.disabled=true;
-  gs().withSuccessHandler(function(){ toast(pntTipo==='venta'?'✅ Venta guardada':'✅ Panetones apuntados'); pntModo(pntTipo); cargarPanetones(); })
-    .withFailureHandler(function(e){ b.disabled=false; toast('❌ '+e.message); }).guardarPaneton(d);
-}
-function borrarPanetonUI(id){
-  if(!confirm('¿Borrar este apunte?')) return;
-  gs().withSuccessHandler(function(){ toast('🗑️ Borrado'); cargarPanetones(); })
-    .withFailureHandler(function(e){ toast('❌ '+e.message); }).borrarPaneton(id);
 }
 
 // ============ COTIZADOR (Etapa 9, parte 1) ============
@@ -5882,7 +5783,6 @@ function irA(nav){
   if(p==='produccion'){ irArea('produccion',abrirProduccion); return; }
   if(p==='recetas'){ irArea('recetas',abrirRecetas); return; }
   if(p==='cotizador'){ irArea('cotizador',abrirCotizador); return; }
-  if(p==='panetones'){ irPanetones(); return; }
   if(p==='entrega'){ irArea(areaVentas(),function(){ abrirCuadre(nav.pan,nav.desde||hoy); }); return; }
   enVentas(function(){
     var c=nav.cliente, clave=c?claveCli(c.pan,c.nombre):'';
