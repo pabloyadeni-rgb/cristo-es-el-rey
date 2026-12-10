@@ -999,7 +999,7 @@ button.inv-sem { font: inherit; text-align: left; cursor: pointer; width: 100%; 
         </div>
         <div id="inv-graf" style="display:none;">
           <div class="emp-dia-tit" style="margin-top:6px;">Valor del inventario</div>
-          <div class="emp-cargo">Al cierre de cada día: lo contado más lo comprado ese día (hoy, igual que las tarjetas).</div>
+          <div class="emp-cargo"><span style="color:#d0453a;font-weight:700;">- - Al contar</span>: hasta dónde se bajó, antes de las compras del día. <span style="color:#226b44;font-weight:700;">━ Al cierre</span>: con lo comprado ese día.</div>
           <div style="height:190px;margin:6px 0 14px;"><canvas id="inv-graf-valor"></canvas></div>
           <div class="emp-dia-tit">Gasto por día</div>
           <div style="height:170px;margin-top:6px;"><canvas id="inv-graf-gasto"></canvas></div>
@@ -5231,7 +5231,10 @@ function pintarGraficosInv(){
     plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:function(c){ return soles(c.parsed.y); } } } },
     scales:{ y:{ beginAtZero:true, ticks:{ callback:function(v){ return 'S/ '+v; } } }, x:{ ticks:{ maxRotation:0, autoSkip:true } } } }; };
   invGrafV=new Chart(document.getElementById('inv-graf-valor'),{ type:'line',
-    data:{ labels:lab, datasets:[{ data:S.map(function(x){ return x.valor; }), borderColor:'#226b44', backgroundColor:'rgba(34,107,68,.12)', fill:true, tension:.25, pointRadius:2 }] }, options:opc() });
+    data:{ labels:lab, datasets:[
+      { label:'Al cierre', data:S.map(function(x){ return x.valor; }), borderColor:'#226b44', backgroundColor:'rgba(34,107,68,.12)', fill:true, tension:.25, pointRadius:2 },
+      { label:'Al contar', data:S.map(function(x){ return x.manana!=null?x.manana:x.valor; }), borderColor:'#d0453a', borderDash:[5,4], backgroundColor:'transparent', fill:false, tension:.25, pointRadius:3 }] },
+    options:(function(o){ o.plugins.tooltip.callbacks.label=function(c){ return c.dataset.label+': '+soles(c.parsed.y); }; o.interaction={mode:'index',intersect:false}; return o; })(opc()) });
   invGrafG=new Chart(document.getElementById('inv-graf-gasto'),{ type:'bar',
     data:{ labels:lab, datasets:[{ data:S.map(function(x){ return x.gasto; }), backgroundColor:'#d9993f', borderRadius:4 }] }, options:opc() });
 }
