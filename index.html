@@ -390,24 +390,27 @@ tr.new-row td { background: #eef7f1; }
 .inv-spark { width: 84px; height: 30px; display: block; }
 .inv-spark.vacio { font-size: 11px; color: var(--mut); width: auto; height: auto; }
 /* Inventario de un vistazo: semáforo + tarjetas */
-.inv-semaforo { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+.inv-semaforo { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 480px) { .inv-semaforo { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 .inv-sem { border-radius: 14px; padding: 10px 12px; border: 1px solid transparent; }
 .inv-sem b { display: block; font-size: 26px; line-height: 1.1; font-weight: 800; }
 .inv-sem span { font-size: 13px; font-weight: 700; }
 .inv-sem.rojo { background: #fde8e8; color: #b42318; border-color: #f5c2c0; }
 .inv-sem.amar { background: #fff4dc; color: #9a5b00; border-color: #f3d79a; }
 .inv-sem.verde { background: #e6f4ec; color: #1a6b43; border-color: #b9dfc9; }
+.inv-sem.gris { background: #f1f1ee; color: #5f5f58; border-color: #dcdcd5; }
 .inv-sem small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-bottom: 12px; }
 .inv-card { background: #fff; border: 1px solid var(--line); border-left: 5px solid #ccc; border-radius: 14px; padding: 12px 14px; min-width: 0; }
-.inv-card.rojo { border-left-color: #d0453a; } .inv-card.amar { border-left-color: #e0a526; } .inv-card.verde { border-left-color: #2e8b57; }
+.inv-card.rojo { border-left-color: #d0453a; } .inv-card.amar { border-left-color: #e0a526; } .inv-card.verde { border-left-color: #2e8b57; } .inv-card.gris { border-left-color: #b5b5ad; }
 .inv-top { display: flex; align-items: center; gap: 12px; }
 .inv-top .inv-foto { width: 58px; height: 58px; }
 .inv-txt { flex: 1; min-width: 0; }
 .inv-cant { font-size: clamp(19px, 6vw, 24px); font-weight: 800; line-height: 1.15; }
 .inv-card.rojo .inv-cant { color: #b42318; }
 .inv-estado { display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 20px; margin-top: 3px; }
-.inv-estado.rojo { background: #fde8e8; color: #b42318; } .inv-estado.amar { background: #fff4dc; color: #9a5b00; } .inv-estado.verde { background: #e6f4ec; color: #1a6b43; }
+.inv-estado.rojo { background: #fde8e8; color: #b42318; } .inv-estado.amar { background: #fff4dc; color: #9a5b00; } .inv-estado.verde { background: #e6f4ec; color: #1a6b43; } .inv-estado.gris { background: #f1f1ee; color: #5f5f58; }
+.inv-calc { font-size: 12px; font-weight: 700; color: #7a6a2a; background: #fbf5de; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: middle; }
 .inv-anillo { flex: none; width: 66px; height: 66px; margin-left: auto; position: relative; }
 .inv-anillo svg { width: 66px; height: 66px; display: block; transform: rotate(-90deg); }
 .inv-anillo div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1; }
@@ -5261,7 +5264,10 @@ function pintarConsumo(){
 }
 // Estado de cada insumo: rojo = no hay o alcanza menos de 3 días; amarillo = 3 a 7 días (o poco frente a lo usual); verde = hay
 function estadoInv(a){
-  if(!(a.cantidad>0)) return {c:'rojo',t:'No hay'};
+  // Gris = no se sabe de verdad: nunca se contó, o el último conteo es viejo y no se sabe cuánto se gasta
+  if(a.sinDatos||a.sinContar) return {c:'gris',t:'Falta contar'};
+  if(!a.calculado&&a.diasAlcanza==null&&(a.diasDesdeConteo||0)>3&&a.cantidad>0) return {c:'gris',t:'Falta contar'};
+  if(!(a.cantidad>0)) return {c:'rojo',t:a.calculado?'Ya no habría':'No hay'};
   if(a.diasAlcanza!=null){
     if(a.diasAlcanza<3) return {c:'rojo',t:'Queda poco'};
     if(a.diasAlcanza<=7) return {c:'amar',t:'Pronto falta'};
@@ -5272,10 +5278,11 @@ function estadoInv(a){
 }
 function anilloInv(a,e){
   var R=27, C=2*Math.PI*R, frac, centro, pie;
-  if(!(a.cantidad>0)){ frac=0; centro='0'; pie='no hay'; }
+  if(e.c==='gris'){ frac=0; centro='?'; pie='contar'; }
+  else if(!(a.cantidad>0)){ frac=0; centro='0'; pie='no hay'; }
   else if(a.diasAlcanza!=null){ frac=Math.min(1,a.diasAlcanza/14); var d=a.diasAlcanza; centro=d>=30?'30+':(d<1?'<1':String(Math.round(d))); pie=(d>=1&&d<1.5)?'día':'días'; }
   else { frac=a.maximo>0?Math.min(1,a.cantidad/a.maximo):1; centro=Math.round(frac*100)+'%'; pie='de lo usual'; }
-  var col={rojo:'#d0453a',amar:'#e0a526',verde:'#2e8b57'}[e.c];
+  var col={rojo:'#d0453a',amar:'#e0a526',verde:'#2e8b57',gris:'#b5b5ad'}[e.c];
   return '<div class="inv-anillo" title="'+(a.diasAlcanza!=null?'Alcanza para unos '+esc(centro)+' días, según lo que se gastó en los últimos 14 días':'Todavía no se sabe cuánto se gasta por día')+'">'+
     '<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="'+R+'" fill="none" stroke="#ecece6" stroke-width="7"/>'+
     '<circle cx="33" cy="33" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*frac).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
@@ -5288,12 +5295,12 @@ function pintarAlmacen(){
   }
   var est=l.some(function(a){ return a.estimado; }), sinC=l.some(function(a){ return a.sinContar; });
   l.forEach(function(a){ a._e=estadoInv(a); });
-  var orden={rojo:0,amar:1,verde:2};
+  var orden={rojo:0,amar:1,gris:2,verde:3};
   l.sort(function(a,b){ return orden[a._e.c]-orden[b._e.c]||((a.diasAlcanza==null?999:a.diasAlcanza)-(b.diasAlcanza==null?999:b.diasAlcanza))||b.valor-a.valor||a.nombre.localeCompare(b.nombre); });
   // Semáforo: de un vistazo si hay o no
-  var grupos={rojo:[],amar:[],verde:[]}; l.forEach(function(a){ grupos[a._e.c].push(a.nombre); });
+  var grupos={rojo:[],amar:[],gris:[],verde:[]}; l.forEach(function(a){ grupos[a._e.c].push(a.nombre); });
   var sem=function(c,tit){ var g=grupos[c]; return '<div class="inv-sem '+c+'"><b>'+g.length+'</b><span>'+tit+'</span>'+(g.length&&c!=='verde'?'<small>'+esc(g.slice(0,3).join(', ')+(g.length>3?'…':''))+'</small>':'')+'</div>'; };
-  h+='<div class="inv-semaforo">'+sem('rojo','Falta')+sem('amar','Pronto falta')+sem('verde','Hay')+'</div>';
+  h+='<div class="inv-semaforo">'+sem('rojo','Falta')+sem('amar','Pronto falta')+sem('gris','Falta contar')+sem('verde','Hay')+'</div>';
   var vIng=0, vMat=0; l.forEach(function(a){ if(a.tipo==='material') vMat+=a.valor; else vIng+=a.valor; });
   h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el inventario vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
      (vMat>0?'<div class="emp-tot"><span>🌾 Ingredientes</span><span>'+sol(vIng)+'</span></div><div class="emp-tot"><span>🛍️ Empaques y materiales</span><span>'+sol(vMat)+'</span></div>':'')+'</div>';
@@ -5302,24 +5309,24 @@ function pintarAlmacen(){
     var dia=a.fecha===hoyISO()?'hoy':a.fecha===sumarDias(hoyISO(),-1)?'ayer':(a.fecha?fmtFecha(a.fecha).slice(0,5):'');
     var base=a.unidadBase&&a.unidadBase!==a.unidadCompra&&a.base>0?numEmp(a.base)+' '+a.unidadBase:'';
     var sub=a.sinDatos?'sin compras ni conteo'
-      :a.sinContar?'comprado · sin contar'
-      :'contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'');
+      :a.sinContar?'todo lo comprado · nunca se contó'
+      :a.calculado?'calculado: '+(dia==='ayer'?'ayer':'el '+dia)+' había '+cantUni(a.cantidadConteo,a.unidadCompra)+(a.comprado>0?' (con lo comprado)':'')+' y se gasta '+numEmp(Math.round(a.porDia*100)/100)+' '+(a.unidadBase||'')+' por día'
+      :'contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'')+((a.diasDesdeConteo||0)>3?' · hace '+a.diasDesdeConteo+' días':'');
     var pu=a.cantidad>0&&a.valor>0?precioUnit(a.valor/a.cantidad)+' por '+(a.unidadCompra||'unidad'):'';
     return '<div class="inv-card '+e.c+'"><div class="inv-top">'+fotoIns(a,'inv-foto')+
       '<div class="inv-txt"><div class="cns-nom">'+esc(a.nombre)+'</div>'+
-        '<div class="inv-cant">'+esc(cantUni(a.cantidad,a.unidadCompra))+'</div>'+
+        '<div class="inv-cant">'+(a.calculado?'≈ ':'')+esc(cantUni(Math.round(a.cantidad*10)/10,a.unidadCompra))+'</div>'+
         '<div class="cns-sub">'+esc((base?base+' · ':'')+sub)+'</div>'+
         '<span class="inv-estado '+e.c+'">'+e.t+'</span></div>'+
       anilloInv(a,e)+'</div>'+
-      '<div class="inv-pie"><div><div class="lbl">Valor</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+'</div>'+
+      '<div class="inv-pie"><div><div class="lbl">Valor'+(a.calculado?' (calculado)':'')+'</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+'</div>'+
       '<div class="inv-tend">'+sparkInv(a.tendencia)+(a.tendencia&&a.tendencia.length>=2?'<span class="lbl">últimos 30 días</span>':'')+'</div></div></div>';
   };
   var ing=l.filter(function(a){ return a.tipo!=='material'; }), mat=l.filter(function(a){ return a.tipo==='material'; });
   if(ing.length) h+=(mat.length?'<div class="emp-dia-tit" style="margin:4px 4px 8px;">🌾 Ingredientes</div>':'')+'<div class="inv-grid">'+ing.map(tarjeta).join('')+'</div>';
   if(mat.length) h+='<div class="emp-dia-tit" style="margin:4px 4px 8px;">🛍️ Empaques y materiales</div><div class="inv-grid">'+mat.map(tarjeta).join('')+'</div>';
-  h+='<div class="nota" style="margin:0 4px 10px;">El círculo dice para cuántos días alcanza lo que hay, según lo que se gastó en los últimos 14 días (verde: más de 7 días, amarillo: 3 a 7, rojo: menos de 3). Si todavía no se sabe cuánto se gasta, muestra cuánto hay frente a lo más que hubo en 30 días. Cada saco vale lo que costó en su compra (lo más antiguo se gasta primero).</div>';
+  h+='<div class="nota" style="margin:0 4px 10px;">El círculo dice para cuántos días alcanza lo que hay, según lo que se gastó en los últimos 14 días (verde: más de 7 días, amarillo: 3 a 7, rojo: menos de 3). Si todavía no se sabe cuánto se gasta, muestra cuánto hay frente a lo más que hubo en 30 días. Lo que no se contó hoy sale <b>calculado (≈)</b>: lo del último conteo menos lo que se gasta por día. En gris, <b>Falta contar</b>: nunca se contó, o hace más de 3 días y todavía no se sabe cuánto se gasta. Cada saco vale lo que costó en su compra (lo más antiguo se gasta primero).</div>';
   if(est) h+='<div class="nota" style="margin:0 4px 10px;">* Incluye algo del primer conteo sin compra apuntada antes: se valoró con el precio conocido más cercano.</div>';
-  if(sinC) h+='<div class="nota" style="margin:0 4px 10px;">Los "sin contar" muestran todo lo comprado; cuando los cuentes, sale lo que de verdad queda.</div>';
   document.getElementById('alm-cuerpo').innerHTML=h;
 }
 // Mini gráfico de tendencia (cuánto había en cada conteo)
