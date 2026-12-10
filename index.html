@@ -408,6 +408,23 @@ button.inv-sem { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .inv-mostrando { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); margin: 0 4px 10px; }
 .inv-mostrando a { color: var(--pri); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .inv-consumo { font-size: 12px; color: var(--mut); white-space: nowrap; }
+.inv-card { cursor: pointer; }
+.inv-ver { font-size: 12px; color: var(--pri); font-weight: 700; margin-top: 8px; text-align: right; }
+.his-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.his-res div { border-radius: 12px; padding: 9px 12px; font-size: 12px; color: var(--mut); }
+.his-res b { display: block; font-size: 17px; }
+.his-res .ent { background: #e8f4ec; } .his-res .ent b { color: #226b44; }
+.his-res .sal { background: #fbeceb; } .his-res .sal b { color: #b13a30; }
+.his-mov { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: start; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.his-ico { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+.his-ico.entrada { background: #e8f4ec; color: #226b44; } .his-ico.salida, .his-ico.receta { background: #fbeceb; color: #b13a30; }
+.his-ico.conteo { background: #eef0f6; color: #3d4b7a; } .his-ico.sobra { background: #fff5dc; color: #9a6b00; }
+.his-t { font-weight: 700; font-size: 14px; } .his-d { font-size: 12px; color: var(--mut); margin-top: 2px; }
+.his-c { text-align: right; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.his-c small { display: block; font-size: 11px; font-weight: 600; color: var(--mut); }
+.his-c.entrada { color: #226b44; } .his-c.salida, .his-c.receta { color: #b13a30; }
+.his-rep { font-size: 12px; color: var(--mut); margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--line); }
+.his-fecha { font-size: 12px; font-weight: 800; color: var(--mut); text-transform: uppercase; letter-spacing: .03em; margin: 14px 2px 0; }
 .inv-card.norep { border-left-color: #c9c9c2; border-left-style: dashed; background: #fafaf8; }
 .inv-card.norep .inv-cant, .inv-card.norep .cns-nom { color: #77776f; }
 .inv-estado.norep { background: #ececea; color: #5f5f58; }
@@ -1002,7 +1019,7 @@ button.inv-sem { font: inherit; text-align: left; cursor: pointer; width: 100%; 
           <div class="emp-cargo"><span style="color:#d0453a;font-weight:700;">━ Al contar</span>: lo que había en el almacén al contar (antes de las compras del día). <span style="color:#226b44;font-weight:700;">- - Al cierre</span>: con lo comprado ese día.</div>
           <div style="height:190px;margin:6px 0 14px;"><canvas id="inv-graf-valor"></canvas></div>
           <div class="emp-dia-tit">Gasto por día</div>
-          <div class="emp-cargo">Si un insumo no se contó algunos días, lo que se gastó se reparte parejo entre esos días.</div>
+          <div class="emp-cargo">Si un insumo no se contó algunos días, lo que se gastó se reparte según la producción apuntada de esos días (si no hay producción, parejo).</div>
           <div style="height:170px;margin-top:6px;"><canvas id="inv-graf-gasto"></canvas></div>
         </div>
         <div id="inv-graf-nota" class="nota" style="display:none;margin-top:8px;">📈 Los gráficos salen cuando haya conteos de al menos 2 días.</div>
@@ -5337,6 +5354,45 @@ function reponerInv(id,si){
     if(typeof comprasData!=='undefined'&&comprasData) (comprasData.insumos||[]).forEach(function(x){ if(x.id===id) x.reponer=si; });
   }).withFailureHandler(function(e){ toast('❌ '+e.message); }).marcarReponer(id,si);
 }
+// Historial de un insumo: entradas, salidas y conteos
+function verHistorialInsumo(id){
+  var a=(cnsData&&cnsData.almacen||[]).filter(function(x){ return x.id===id; })[0];
+  recModal((a?a.nombre:'Insumo')+' · historial','<div class="empty">Cargando…</div>',true);
+  gs().withSuccessHandler(function(r){ pintarHistorialInsumo(r); })
+    .withFailureHandler(function(e){ document.getElementById('mrec-cuerpo').innerHTML='<div class="empty">❌ '+esc(e.message)+'</div>'; })
+    .getHistorialInsumo(id);
+}
+function pintarHistorialInsumo(r){
+  var I=r.insumo, u=I.unidadCompra||'unidad';
+  var cu=function(n){ return cantUni(Math.round(n*100)/100,u); };
+  var fd=function(f){ var p=f.split('-'); return p[2]+'/'+p[1]; };
+  var diaTxt=function(f){ return f===r.hoy?'Hoy':f===sumarDias(r.hoy,-1)?'Ayer':['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(f+'T12:00:00').getDay()]+' '+fd(f); };
+  var h='<div class="his-res"><div class="ent">Entradas · 30 días<b>+'+esc(cu(r.ult30.entradas))+'</b>'+sol(r.ult30.entradasCosto)+'</div>'+
+        '<div class="sal">Salidas · 30 días<b>−'+esc(cu(r.ult30.salidas))+'</b>'+sol(r.ult30.salidasCosto)+'</div></div>';
+  if(!I.seCuenta) h+='<div class="nota" style="margin-bottom:8px;">Este insumo no se cuenta a diario: las salidas solo se saben cuando se cuenta. Las que dicen <b>según producción</b> son lo que debió gastarse por las recetas (aproximado).</div>';
+  if(!r.movs.length) h+='<div class="empty">Todavía no hay compras ni conteos de este insumo</div>';
+  var ultF='';
+  r.movs.forEach(function(m){
+    if(m.tipo==='salida'&&!(m.unidades>0.0001)) return;
+    if(m.fecha!==ultF){ h+='<div class="his-fecha">'+esc(diaTxt(m.fecha))+'</div>'; ultF=m.fecha; }
+    var ico, t, d='', c='';
+    if(m.tipo==='entrada'){ ico='↓'; t='Entrada: compra'; d=(m.proveedor?esc(m.proveedor)+' · ':'')+esc(precioUnit(m.precio))+' por '+esc(u); c='+'+esc(cu(m.unidades))+'<small>'+sol(m.costo)+'</small>'; }
+    else if(m.tipo==='salida'){
+      ico='↑'; t='Salida: gasto';
+      d=m.primerConteo?'del '+fd(m.desde)+' al primer conteo ('+m.dias+' días)'
+        :m.dias>1?'del '+fd(sumarDias(m.desde,1))+' al '+fd(m.fecha)+' ('+m.dias+' días, no se contó en medio)':'desde el conteo de ayer';
+      c='−'+esc(cu(m.unidades))+'<small>'+sol(m.costo)+(m.estimado?' *':'')+'</small>';
+      if(m.reparto) d+='<div class="his-rep">'+(m.segun==='produccion'?'Repartido según la producción:':'Repartido parejo (no hay producción apuntada):')+'<br>'+
+        m.reparto.map(function(x){ return esc(fd(x.fecha))+': '+esc(cu(x.unidades)); }).join(' · ')+'</div>';
+    }
+    else if(m.tipo==='receta'){ ico='↑'; t='Salida según producción'; d='aproximado, por las recetas'; c='≈ −'+esc(cu(m.unidades)); }
+    else if(m.tipo==='sobra'){ ico='!'; t='Había más de lo esperado'; d='¿falta apuntar una compra?'; c='+'+esc(cu(m.unidades)); }
+    else { ico='✓'; t='Conteo'; d=m.usuario?'contó '+esc(m.usuario):''; c=esc(cu(m.unidades)); }
+    h+='<div class="his-mov"><div class="his-ico '+m.tipo+'">'+ico+'</div><div><div class="his-t">'+t+'</div>'+(d?'<div class="his-d">'+d+'</div>':'')+
+       '<div class="his-d">Quedan: '+esc(cu(m.saldo))+'</div></div><div class="his-c '+m.tipo+'">'+c+'</div></div>';
+  });
+  document.getElementById('mrec-cuerpo').innerHTML=h;
+}
 function costoDiaInv(a){ return a.porDia>0&&a.base>0&&a.valor>0?a.porDia*a.valor/a.base:0; }
 function pintarAlmacen(){
   var D=cnsData, l=D.almacen.filter(function(a){ return a.activo||a.cantidad>0; }), h='';
@@ -5377,16 +5433,17 @@ function pintarAlmacen(){
       :a.calculado?'calculado: '+(dia==='ayer'||dia==='hoy'?dia:'el '+dia)+' había '+cantUni(a.cantidadConteo,a.unidadCompra)+(a.comprado>0?' (con lo comprado)':'')+' y se gasta '+numEmp(Math.round(a.porDia*100)/100)+' '+(a.unidadBase||'')+' por día'
       :'contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'')+((a.diasDesdeConteo||0)>3?' · hace '+a.diasDesdeConteo+' días':'');
     var pu=a.cantidad>0&&a.valor>0?precioUnit(a.valor/a.cantidad)+' por '+(a.unidadCompra||'unidad'):'';
-    return '<div class="inv-card '+e.c+'"><div class="inv-top">'+fotoIns(a,'inv-foto')+
+    return '<div class="inv-card '+e.c+'" onclick="verHistorialInsumo(\''+esc(a.id)+'\')" title="Toca para ver entradas y salidas"><div class="inv-top">'+fotoIns(a,'inv-foto')+
       '<div class="inv-txt"><div class="cns-nom">'+esc(a.nombre)+'</div>'+
         '<div class="inv-cant">'+(a.calculado?'≈ ':'')+esc(cantUni(Math.round(a.cantidad*10)/10,a.unidadCompra))+'</div>'+
         '<div class="cns-sub">'+esc((base?base+' · ':'')+sub)+'</div>'+
         '<span class="inv-estado '+e.c+'">'+e.t+'</span>'+
-        (e.c==='norep'?'<button type="button" class="inv-rep" onclick="reponerInv(\''+esc(a.id)+'\',true)">Volver a reponer</button>'
-          :(e.c==='rojo'||e.c==='amar')&&puede('compras')?'<button type="button" class="inv-rep" title="De temporada o ya no se compra: deja de salir como prioridad" onclick="reponerInv(\''+esc(a.id)+'\',false)">🚫 No reponer</button>':'')+'</div>'+
+        (e.c==='norep'?'<button type="button" class="inv-rep" onclick="event.stopPropagation();reponerInv(\''+esc(a.id)+'\',true)">Volver a reponer</button>'
+          :(e.c==='rojo'||e.c==='amar')&&puede('compras')?'<button type="button" class="inv-rep" title="De temporada o ya no se compra: deja de salir como prioridad" onclick="event.stopPropagation();reponerInv(\''+esc(a.id)+'\',false)">🚫 No reponer</button>':'')+'</div>'+
       anilloInv(a,e)+'</div>'+
       '<div class="inv-pie"><div><div class="lbl">Valor'+(a.calculado?' (calculado)':'')+'</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+(costoDiaInv(a)>0?'<div class="inv-consumo">Consumo: '+solC(costoDiaInv(a))+' por día</div>':'')+'</div>'+
-      '<div class="inv-tend">'+sparkInv(a.tendencia)+(a.tendencia&&a.tendencia.length>=2?'<span class="lbl">últimos 30 días</span>':'')+'</div></div></div>';
+      '<div class="inv-tend">'+sparkInv(a.tendencia)+(a.tendencia&&a.tendencia.length>=2?'<span class="lbl">últimos 30 días</span>':'')+'</div></div>'+
+      '<div class="inv-ver">Ver entradas y salidas ›</div></div>';
   };
   var hayMat=l.some(function(a){ return a.tipo==='material'; });
   h+='<div class="inv-ctrl"><div><label for="inv-orden">Ordenar por</label><select id="inv-orden" onchange="ordenarInv(this.value)">'+
