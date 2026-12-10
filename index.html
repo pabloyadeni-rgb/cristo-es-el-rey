@@ -399,6 +399,16 @@ tr.new-row td { background: #eef7f1; }
 .inv-sem.amar { background: #fff4dc; color: #9a5b00; border-color: #f3d79a; }
 .inv-sem.verde { background: #e6f4ec; color: #1a6b43; border-color: #b9dfc9; }
 .inv-sem.gris { background: #f1f1ee; color: #5f5f58; border-color: #dcdcd5; }
+button.inv-sem { font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.inv-sem.sel { box-shadow: 0 0 0 3px var(--pri); }
+.inv-semaforo.filtrando .inv-sem:not(.sel) { opacity: .45; }
+.inv-ctrl { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 10px; margin-bottom: 10px; }
+.inv-ctrl label { display: block; font-size: 12px; font-weight: 700; color: var(--mut); margin-bottom: 3px; }
+.inv-ctrl select { padding: 9px 30px 9px 10px; font-size: 15px; }
+.inv-mostrando { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); margin: 0 4px 10px; }
+.inv-mostrando a { color: var(--pri); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.inv-consumo { font-size: 12px; color: var(--mut); white-space: nowrap; }
+@media (max-width: 400px) { .inv-ctrl { grid-template-columns: 1fr; } }
 .inv-sem small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-bottom: 12px; }
 .inv-card { background: #fff; border: 1px solid var(--line); border-left: 5px solid #ccc; border-radius: 14px; padding: 12px 14px; min-width: 0; }
@@ -5289,6 +5299,24 @@ function anilloInv(a,e){
     '<circle cx="33" cy="33" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*frac).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
     '<div><b>'+centro+'</b><small>'+pie+'</small></div></div>';
 }
+// Orden y filtros del inventario (se recuerdan en el aparato)
+var INV_ORDENES=[
+  ['prioridad','Prioridad de reposición'],
+  ['valorDesc','Mayor valor en stock (S/)'],
+  ['valorAsc','Menor valor en stock (S/)'],
+  ['coberturaAsc','Menor cobertura (días)'],
+  ['coberturaDesc','Mayor cobertura (días)'],
+  ['consumoDesc','Mayor costo de consumo diario (S/)'],
+  ['stockDesc','Mayor stock (unidades de compra)'],
+  ['stockAsc','Menor stock (unidades de compra)'],
+  ['nombre','Nombre (A–Z)']
+];
+var invOrden=lsLeer('invOrden')||'prioridad', invFiltro=lsLeer('invFiltro')||'', invTipo=lsLeer('invTipo')||'todos';
+function ordenarInv(v){ invOrden=v; lsPoner('invOrden',v); pintarAlmacen(); }
+function tipoInv(v){ invTipo=v; lsPoner('invTipo',v); pintarAlmacen(); }
+function filtrarInv(c){ invFiltro=invFiltro===c?'':c; lsPoner('invFiltro',invFiltro); pintarAlmacen(); }
+// Cuánto cuesta lo que se gasta en un día (S/): gasto por día × costo de cada kg/unidad
+function costoDiaInv(a){ return a.porDia>0&&a.base>0&&a.valor>0?a.porDia*a.valor/a.base:0; }
 function pintarAlmacen(){
   var D=cnsData, l=D.almacen.filter(function(a){ return a.activo||a.cantidad>0; }), h='';
   if(!l.length){
@@ -5296,12 +5324,25 @@ function pintarAlmacen(){
   }
   var est=l.some(function(a){ return a.estimado; }), sinC=l.some(function(a){ return a.sinContar; });
   l.forEach(function(a){ a._e=estadoInv(a); });
-  var orden={rojo:0,amar:1,gris:2,verde:3};
-  l.sort(function(a,b){ return orden[a._e.c]-orden[b._e.c]||((a.diasAlcanza==null?999:a.diasAlcanza)-(b.diasAlcanza==null?999:b.diasAlcanza))||b.valor-a.valor||a.nombre.localeCompare(b.nombre); });
+  var orden={rojo:0,amar:1,gris:2,verde:3}, cob=function(x,vacio){ return x.diasAlcanza==null?vacio:x.diasAlcanza; };
+  var cmp={
+    prioridad:function(a,b){ return orden[a._e.c]-orden[b._e.c]||cob(a,999)-cob(b,999)||b.valor-a.valor; },
+    valorDesc:function(a,b){ return b.valor-a.valor; },
+    valorAsc:function(a,b){ return a.valor-b.valor; },
+    coberturaAsc:function(a,b){ return cob(a,1e9)-cob(b,1e9); },
+    coberturaDesc:function(a,b){ return cob(b,-1)-cob(a,-1); },
+    consumoDesc:function(a,b){ return costoDiaInv(b)-costoDiaInv(a); },
+    stockDesc:function(a,b){ return b.cantidad-a.cantidad; },
+    stockAsc:function(a,b){ return a.cantidad-b.cantidad; },
+    nombre:function(){ return 0; }
+  }[invOrden]||function(){ return 0; };
+  l.sort(function(a,b){ return cmp(a,b)||a.nombre.localeCompare(b.nombre); });
+  var total=l.length;
   // Semáforo: de un vistazo si hay o no
   var grupos={rojo:[],amar:[],gris:[],verde:[]}; l.forEach(function(a){ grupos[a._e.c].push(a.nombre); });
-  var sem=function(c,tit){ var g=grupos[c]; return '<div class="inv-sem '+c+'"><b>'+g.length+'</b><span>'+tit+'</span>'+(g.length&&c!=='verde'?'<small>'+esc(g.slice(0,3).join(', ')+(g.length>3?'…':''))+'</small>':'')+'</div>'; };
-  h+='<div class="inv-semaforo">'+sem('rojo','Falta')+sem('amar','Pronto falta')+sem('gris','Falta contar')+sem('verde','Hay')+'</div>';
+  if(invFiltro&&!grupos[invFiltro]) invFiltro='';
+  var sem=function(c,tit){ var g=grupos[c]; return '<button type="button" class="inv-sem '+c+(invFiltro===c?' sel':'')+'" onclick="filtrarInv(\''+c+'\')" title="Toca para ver solo estos"><b>'+g.length+'</b><span>'+tit+'</span>'+(g.length&&c!=='verde'?'<small>'+esc(g.slice(0,3).join(', ')+(g.length>3?'…':''))+'</small>':'')+'</button>'; };
+  h+='<div class="inv-semaforo'+(invFiltro?' filtrando':'')+'">'+sem('rojo','Falta')+sem('amar','Pronto falta')+sem('gris','Falta contar')+sem('verde','Hay')+'</div>';
   var vIng=0, vMat=0; l.forEach(function(a){ if(a.tipo==='material') vMat+=a.valor; else vIng+=a.valor; });
   h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el inventario vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
      (vMat>0?'<div class="emp-tot"><span>🌾 Ingredientes</span><span>'+sol(vIng)+'</span></div><div class="emp-tot"><span>🛍️ Empaques y materiales</span><span>'+sol(vMat)+'</span></div>':'')+'</div>';
@@ -5320,10 +5361,24 @@ function pintarAlmacen(){
         '<div class="cns-sub">'+esc((base?base+' · ':'')+sub)+'</div>'+
         '<span class="inv-estado '+e.c+'">'+e.t+'</span></div>'+
       anilloInv(a,e)+'</div>'+
-      '<div class="inv-pie"><div><div class="lbl">Valor'+(a.calculado?' (calculado)':'')+'</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+'</div>'+
+      '<div class="inv-pie"><div><div class="lbl">Valor'+(a.calculado?' (calculado)':'')+'</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+(costoDiaInv(a)>0?'<div class="inv-consumo">Consumo: '+solC(costoDiaInv(a))+' por día</div>':'')+'</div>'+
       '<div class="inv-tend">'+sparkInv(a.tendencia)+(a.tendencia&&a.tendencia.length>=2?'<span class="lbl">últimos 30 días</span>':'')+'</div></div></div>';
   };
+  var hayMat=l.some(function(a){ return a.tipo==='material'; });
+  h+='<div class="inv-ctrl"><div><label for="inv-orden">Ordenar por</label><select id="inv-orden" onchange="ordenarInv(this.value)">'+
+     INV_ORDENES.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===invOrden?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'+
+     '<div><label for="inv-tipo">Categoría</label><select id="inv-tipo" onchange="tipoInv(this.value)">'+
+     [['todos','Todas'],['ingrediente','Ingredientes'],['material','Empaques y materiales']].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===invTipo?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div></div>';
+  if(invFiltro) l=l.filter(function(a){ return a._e.c===invFiltro; });
+  if(invTipo==='ingrediente') l=l.filter(function(a){ return a.tipo!=='material'; });
+  else if(invTipo==='material') l=l.filter(function(a){ return a.tipo==='material'; });
+  if(invFiltro||invTipo!=='todos'){
+    var vF=l.reduce(function(s,a){ return s+a.valor; },0);
+    h+='<div class="inv-mostrando"><span>Mostrando '+l.length+' de '+total+' · valor '+sol(vF)+'</span><a onclick="invFiltro=\'\';invTipo=\'todos\';lsPoner(\'invFiltro\',\'\');lsPoner(\'invTipo\',\'todos\');pintarAlmacen();">Quitar filtros ✕</a></div>';
+  }
+  if(!l.length) h+='<div class="card"><div class="empty">No hay insumos con este filtro</div></div>';
   var ing=l.filter(function(a){ return a.tipo!=='material'; }), mat=l.filter(function(a){ return a.tipo==='material'; });
+  if(invOrden!=='prioridad'&&invTipo==='todos'){ ing=l; mat=[]; } // ranking único: el orden se ve de verdad
   if(ing.length) h+=(mat.length?'<div class="emp-dia-tit" style="margin:4px 4px 8px;">🌾 Ingredientes</div>':'')+'<div class="inv-grid">'+ing.map(tarjeta).join('')+'</div>';
   if(mat.length) h+='<div class="emp-dia-tit" style="margin:4px 4px 8px;">🛍️ Empaques y materiales</div><div class="inv-grid">'+mat.map(tarjeta).join('')+'</div>';
   h+='<div class="nota" style="margin:0 4px 10px;">El círculo dice para cuántos días alcanza lo que hay, según lo que se gastó en los últimos 14 días (verde: más de 7 días, amarillo: 3 a 7, rojo: menos de 3). Si todavía no se sabe cuánto se gasta, muestra cuánto hay frente a lo más que hubo en 30 días. Lo que no se contó hoy sale <b>calculado (≈)</b>: lo del último conteo menos lo que se gasta por día. En gris, <b>Falta contar</b>: nunca se contó, o hace más de 3 días y todavía no se sabe cuánto se gasta. Cada saco vale lo que costó en su compra (lo más antiguo se gasta primero).</div>';
