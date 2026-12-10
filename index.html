@@ -408,6 +408,12 @@ button.inv-sem { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .inv-mostrando { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); margin: 0 4px 10px; }
 .inv-mostrando a { color: var(--pri); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .inv-consumo { font-size: 12px; color: var(--mut); white-space: nowrap; }
+.inv-card.norep { border-left-color: #c9c9c2; border-left-style: dashed; background: #fafaf8; }
+.inv-card.norep .inv-cant, .inv-card.norep .cns-nom { color: #77776f; }
+.inv-estado.norep { background: #ececea; color: #5f5f58; }
+.inv-rep { background: none; border: none; padding: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--mut); text-decoration: underline; cursor: pointer; display: block; }
+.inv-norep-linea { display: block; width: 100%; text-align: left; background: #f4f4f1; border: 1px dashed #cfcfc8; border-radius: 12px; padding: 8px 12px; font-size: 13px; color: #5f5f58; margin: -4px 0 12px; cursor: pointer; font-family: inherit; }
+.inv-norep-linea.sel { box-shadow: 0 0 0 3px var(--pri); }
 @media (max-width: 400px) { .inv-ctrl { grid-template-columns: 1fr; } }
 .inv-sem small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -4840,7 +4846,7 @@ function pintarInsumos(){
 function precioTile(id){ var p=(comprasData.precios||{})[id]; return p?'<div class="ins-precio">'+precioUnit(p.ultimo.precio)+'/'+esc(p.ultimo.unidadCompra)+' '+flechaCambio(p.cambio)+'</div>':''; }
 function editarInsumo(id){
   var x=id?comprasData.insumos.filter(function(i){ return i.id===id; })[0]:null;
-  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,conteo:!!x.conteo,tipo:x.tipo||'ingrediente',fotoCambio:false}
+  insEdit=x?{id:x.id,nombre:x.nombre,categoria:x.categoria,unidadCompra:x.unidadCompra,contenido:x.contenido||'',unidadBase:x.unidadBase,foto:x.foto,notas:x.notas,activo:x.activo,conteo:!!x.conteo,tipo:x.tipo||'ingrediente',reponer:x.reponer!==false,fotoCambio:false}
     :{id:'',nombre:'',categoria:'',unidadCompra:'',contenido:'',unidadBase:tipoInsSub()==='material'?'unidades':'kg',foto:'',notas:'',activo:true,tipo:tipoInsSub(),fotoCambio:false};
   compModal(x?x.nombre:'＋ Nuevo insumo','');
   pintarFormInsumo();
@@ -4849,6 +4855,7 @@ function leerFormInsumo(){
   ['nombre','categoria','unidadCompra','contenido','unidadBase','notas'].forEach(function(k){ var el=document.getElementById('ins-'+k); if(el) insEdit[k]=el.value; });
   var o=document.getElementById('ins-oculto'); if(o) insEdit.activo=!o.checked;
   var k=document.getElementById('ins-conteo'); if(k) insEdit.conteo=k.checked;
+  var nr=document.getElementById('ins-norep'); if(nr) insEdit.reponer=!nr.checked;
 }
 function setInsumo(campo,valor){ leerFormInsumo(); insEdit[campo]=valor; pintarFormInsumo(); }
 function pintarFormInsumo(){
@@ -4878,6 +4885,7 @@ function pintarFormInsumo(){
      '<div class="nota">Sirve para el inventario y las recetas (ej. 1 saco = 50 kg, 1 caja = 30 unidades).</div></div>';
   h+='<div class="form-group"><label>Notas (opcional)</label><input type="text" id="ins-notas" value="'+esc(c.notas)+'" placeholder="Ej. la de bolsa azul"></div>';
   h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-conteo"'+(c.conteo?' checked':'')+'> 📦 Se cuenta a diario (sale en el Conteo de la mañana)</label>';
+  h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-norep"'+(c.reponer===false?' checked':'')+'> 🚫 No se repone (de temporada): no sale como prioridad en el inventario</label>';
   if(c.id) h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px;"><input type="checkbox" id="ins-oculto"'+(c.activo?'':' checked')+'> Ya no se usa (ocultarlo)</label>';
   h+='<button class="btn-dark" style="width:100%;padding:13px;" id="ins-guardar" onclick="guardarInsumoForm()">'+(c.desdeCompra!=null?'Crear y volver a la compra':'Guardar')+'</button>';
   if(c.desdeCompra!=null){
@@ -4916,7 +4924,7 @@ function guardarInsumoForm(){
   leerFormInsumo();
   var c=insEdit, b=document.getElementById('ins-guardar');
   var d={id:c.id,nombre:c.nombre,categoria:c.categoria,unidadCompra:c.unidadCompra,contenido:c.contenido===''?'':parseFloat(String(c.contenido).replace(',','.')),
-    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false,conteo:!!c.conteo,tipo:c.tipo||'ingrediente'};
+    unidadBase:c.unidadBase,notas:c.notas,activo:c.activo!==false,conteo:!!c.conteo,tipo:c.tipo||'ingrediente',reponer:c.reponer!==false};
   if(c.fotoCambio||!c.id) d.foto=c.foto||'';
   if(!String(d.nombre).trim()){ toast('Escribe el nombre'); return; }
   if(!String(d.unidadCompra).trim()){ toast('Elige cómo se compra'); return; }
@@ -5275,6 +5283,7 @@ function pintarConsumo(){
 }
 // Estado de cada insumo: rojo = no hay o alcanza menos de 3 días; amarillo = 3 a 7 días (o poco frente a lo usual); verde = hay
 function estadoInv(a){
+  if(a.reponer===false) return {c:'norep',t:'No se repone'};
   // Gris = no se sabe de verdad: nunca se contó, o el último conteo es viejo y no se sabe cuánto se gasta
   if(a.sinDatos||a.sinContar) return {c:'gris',t:'Falta contar'};
   if(!a.calculado&&a.diasAlcanza==null&&(a.diasDesdeConteo||0)>3&&a.cantidad>0) return {c:'gris',t:'Falta contar'};
@@ -5293,7 +5302,7 @@ function anilloInv(a,e){
   else if(!(a.cantidad>0)){ frac=0; centro='0'; pie='no hay'; }
   else if(a.diasAlcanza!=null){ frac=Math.min(1,a.diasAlcanza/14); var d=a.diasAlcanza; centro=d>=30?'30+':(d<1?'<1':String(Math.round(d))); pie=(d>=1&&d<1.5)?'día':'días'; }
   else { frac=a.maximo>0?Math.min(1,a.cantidad/a.maximo):1; centro=Math.round(frac*100)+'%'; pie='de lo usual'; }
-  var col={rojo:'#d0453a',amar:'#e0a526',verde:'#2e8b57',gris:'#b5b5ad'}[e.c];
+  var col={rojo:'#d0453a',amar:'#e0a526',verde:'#2e8b57',gris:'#b5b5ad',norep:'#b5b5ad'}[e.c];
   return '<div class="inv-anillo" title="'+(a.diasAlcanza!=null?'Alcanza para unos '+esc(centro)+' días, según lo que se gastó en los últimos 14 días':'Todavía no se sabe cuánto se gasta por día')+'">'+
     '<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="'+R+'" fill="none" stroke="#ecece6" stroke-width="7"/>'+
     '<circle cx="33" cy="33" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*frac).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
@@ -5316,6 +5325,14 @@ function ordenarInv(v){ invOrden=v; lsPoner('invOrden',v); pintarAlmacen(); }
 function tipoInv(v){ invTipo=v; lsPoner('invTipo',v); pintarAlmacen(); }
 function filtrarInv(c){ invFiltro=invFiltro===c?'':c; lsPoner('invFiltro',invFiltro); pintarAlmacen(); }
 // Cuánto cuesta lo que se gasta en un día (S/): gasto por día × costo de cada kg/unidad
+function reponerInv(id,si){
+  var a=(cnsData&&cnsData.almacen||[]).filter(function(x){ return x.id===id; })[0];
+  gs().withSuccessHandler(function(){
+    if(a) a.reponer=si; pintarAlmacen();
+    toast(si?'✅ '+(a?a.nombre:'')+' vuelve a contar para la reposición':'🚫 '+(a?a.nombre:'')+': no se repone. Ya no sale como prioridad');
+    if(typeof comprasData!=='undefined'&&comprasData) (comprasData.insumos||[]).forEach(function(x){ if(x.id===id) x.reponer=si; });
+  }).withFailureHandler(function(e){ toast('❌ '+e.message); }).marcarReponer(id,si);
+}
 function costoDiaInv(a){ return a.porDia>0&&a.base>0&&a.valor>0?a.porDia*a.valor/a.base:0; }
 function pintarAlmacen(){
   var D=cnsData, l=D.almacen.filter(function(a){ return a.activo||a.cantidad>0; }), h='';
@@ -5324,7 +5341,7 @@ function pintarAlmacen(){
   }
   var est=l.some(function(a){ return a.estimado; }), sinC=l.some(function(a){ return a.sinContar; });
   l.forEach(function(a){ a._e=estadoInv(a); });
-  var orden={rojo:0,amar:1,gris:2,verde:3}, cob=function(x,vacio){ return x.diasAlcanza==null?vacio:x.diasAlcanza; };
+  var orden={rojo:0,amar:1,gris:2,verde:3,norep:4}, cob=function(x,vacio){ return x.diasAlcanza==null?vacio:x.diasAlcanza; };
   var cmp={
     prioridad:function(a,b){ return orden[a._e.c]-orden[b._e.c]||cob(a,999)-cob(b,999)||b.valor-a.valor; },
     valorDesc:function(a,b){ return b.valor-a.valor; },
@@ -5339,10 +5356,11 @@ function pintarAlmacen(){
   l.sort(function(a,b){ return cmp(a,b)||a.nombre.localeCompare(b.nombre); });
   var total=l.length;
   // Semáforo: de un vistazo si hay o no
-  var grupos={rojo:[],amar:[],gris:[],verde:[]}; l.forEach(function(a){ grupos[a._e.c].push(a.nombre); });
+  var grupos={rojo:[],amar:[],gris:[],verde:[],norep:[]}; l.forEach(function(a){ grupos[a._e.c].push(a.nombre); });
   if(invFiltro&&!grupos[invFiltro]) invFiltro='';
   var sem=function(c,tit){ var g=grupos[c]; return '<button type="button" class="inv-sem '+c+(invFiltro===c?' sel':'')+'" onclick="filtrarInv(\''+c+'\')" title="Toca para ver solo estos"><b>'+g.length+'</b><span>'+tit+'</span>'+(g.length&&c!=='verde'?'<small>'+esc(g.slice(0,3).join(', ')+(g.length>3?'…':''))+'</small>':'')+'</button>'; };
   h+='<div class="inv-semaforo'+(invFiltro?' filtrando':'')+'">'+sem('rojo','Falta')+sem('amar','Pronto falta')+sem('gris','Falta contar')+sem('verde','Hay')+'</div>';
+  if(grupos.norep.length) h+='<button type="button" class="inv-norep-linea'+(invFiltro==='norep'?' sel':'')+'" onclick="filtrarInv(\'norep\')">🚫 No se reponen ('+grupos.norep.length+'): '+esc(grupos.norep.join(', '))+' · no cuentan para la reposición</button>';
   var vIng=0, vMat=0; l.forEach(function(a){ if(a.tipo==='material') vMat+=a.valor; else vIng+=a.valor; });
   h+='<div class="card" style="padding:12px 16px;"><div style="font-size:13px;color:var(--mut);">Lo que hay en el inventario vale</div><div class="cns-big">'+sol(D.valorAlmacen)+(est?' <small style="font-size:13px;color:var(--mut);">*</small>':'')+'</div>'+
      (vMat>0?'<div class="emp-tot"><span>🌾 Ingredientes</span><span>'+sol(vIng)+'</span></div><div class="emp-tot"><span>🛍️ Empaques y materiales</span><span>'+sol(vMat)+'</span></div>':'')+'</div>';
@@ -5352,14 +5370,16 @@ function pintarAlmacen(){
     var base=a.unidadBase&&a.unidadBase!==a.unidadCompra&&a.base>0?numEmp(a.base)+' '+a.unidadBase:'';
     var sub=a.sinDatos?'sin compras ni conteo'
       :a.sinContar?'todo lo comprado · nunca se contó'
-      :a.calculado?'calculado: '+(dia==='ayer'?'ayer':'el '+dia)+' había '+cantUni(a.cantidadConteo,a.unidadCompra)+(a.comprado>0?' (con lo comprado)':'')+' y se gasta '+numEmp(Math.round(a.porDia*100)/100)+' '+(a.unidadBase||'')+' por día'
+      :a.calculado?'calculado: '+(dia==='ayer'||dia==='hoy'?dia:'el '+dia)+' había '+cantUni(a.cantidadConteo,a.unidadCompra)+(a.comprado>0?' (con lo comprado)':'')+' y se gasta '+numEmp(Math.round(a.porDia*100)/100)+' '+(a.unidadBase||'')+' por día'
       :'contado '+dia+(a.comprado>0?' + '+cantUni(a.comprado,a.unidadCompra)+' comprado después':'')+((a.diasDesdeConteo||0)>3?' · hace '+a.diasDesdeConteo+' días':'');
     var pu=a.cantidad>0&&a.valor>0?precioUnit(a.valor/a.cantidad)+' por '+(a.unidadCompra||'unidad'):'';
     return '<div class="inv-card '+e.c+'"><div class="inv-top">'+fotoIns(a,'inv-foto')+
       '<div class="inv-txt"><div class="cns-nom">'+esc(a.nombre)+'</div>'+
         '<div class="inv-cant">'+(a.calculado?'≈ ':'')+esc(cantUni(Math.round(a.cantidad*10)/10,a.unidadCompra))+'</div>'+
         '<div class="cns-sub">'+esc((base?base+' · ':'')+sub)+'</div>'+
-        '<span class="inv-estado '+e.c+'">'+e.t+'</span></div>'+
+        '<span class="inv-estado '+e.c+'">'+e.t+'</span>'+
+        (e.c==='norep'?'<button type="button" class="inv-rep" onclick="reponerInv(\''+esc(a.id)+'\',true)">Volver a reponer</button>'
+          :(e.c==='rojo'||e.c==='amar')&&puede('compras')?'<button type="button" class="inv-rep" title="De temporada o ya no se compra: deja de salir como prioridad" onclick="reponerInv(\''+esc(a.id)+'\',false)">🚫 No reponer</button>':'')+'</div>'+
       anilloInv(a,e)+'</div>'+
       '<div class="inv-pie"><div><div class="lbl">Valor'+(a.calculado?' (calculado)':'')+'</div><div class="val'+(cero?' inv-cero':'')+'">'+sol(a.valor)+(a.estimado?' *':'')+'</div>'+(pu?'<div class="pu">'+esc(pu)+'</div>':'')+(costoDiaInv(a)>0?'<div class="inv-consumo">Consumo: '+solC(costoDiaInv(a))+' por día</div>':'')+'</div>'+
       '<div class="inv-tend">'+sparkInv(a.tendencia)+(a.tendencia&&a.tendencia.length>=2?'<span class="lbl">últimos 30 días</span>':'')+'</div></div></div>';
