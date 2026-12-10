@@ -5875,8 +5875,13 @@ function pintarFaltantes(){
   cont.innerHTML=l.length?'<div class="res-faltan" onclick="abrirFaltantes()"><span>⚠️ Falta apuntar: '+esc(unirNombres(l.map(function(f){return f.cliente;})))+'</span><b>Ver ›</b></div>':'';
 }
 function modalFaltantesAbierto(){ return document.getElementById('modal-falt-overlay').classList.contains('open'); }
+// Copia de la lista tal como se mostró: la lista se actualiza sola cada 5 minutos y, si cambiaba con la ventana
+// abierta (ej. alguien apuntó a un cliente), las filas quedaban apuntando a otro cliente y Guardar fallaba.
+var faltantesModal=[];
+function listaFaltModal(){ return faltantesModal; }
 function abrirFaltantes(){
   var l=faltantesData?faltantesData.faltan:[];
+  faltantesModal=l.slice();
   if(!l.length){ toast('✅ Hoy ya están todos apuntados'); return; }
   document.getElementById('falt-lista').innerHTML=l.map(function(f,i){
     if(!f.editable) return '<div class="falt-row solo-ver"><span>'+esc(f.cliente)+chipCuenta(f.pan)+'</span><span>suele '+sol(f.usual)+'</span></div>';
@@ -5899,7 +5904,7 @@ function marcarNoLlevo(cb){
   if(on) row.querySelector('.falt-ap').checked=true;
 }
 function faltantesNoLlevo(){
-  var l=faltantesData?faltantesData.faltan:[], out=[];
+  var l=listaFaltModal(), out=[];
   document.querySelectorAll('#falt-lista .falt-row[data-i]').forEach(function(row){
     if(!row.querySelector('.falt-nl').checked) return;
     var f=l[Number(row.getAttribute('data-i'))]; out.push({pan:f.pan,cliente:f.cliente});
@@ -5907,7 +5912,7 @@ function faltantesNoLlevo(){
   return out;
 }
 function faltantesMarcados(){
-  var l=faltantesData?faltantesData.faltan:[], out=[];
+  var l=listaFaltModal(), out=[];
   document.querySelectorAll('#falt-lista .falt-row[data-i]').forEach(function(row){
     if(!row.querySelector('.falt-ap').checked||row.querySelector('.falt-nl').checked) return;
     var f=l[Number(row.getAttribute('data-i'))];
@@ -5916,7 +5921,9 @@ function faltantesMarcados(){
   return out;
 }
 function apuntarMarcados(){
-  var m=faltantesMarcados(), nl=faltantesNoLlevo();
+  var m, nl;
+  try { m=faltantesMarcados(); nl=faltantesNoLlevo(); }
+  catch(e){ toast('❌ La lista cambió. Ciérrala y vuelve a abrirla.'); cargarFaltantes(); return; }
   if(!m.length&&!nl.length){ toast('Marca a quién apuntar o quién no llevó'); return; }
   if(m.some(function(x){return !(x.monto>0);})){ toast('Revisa los montos'); return; }
   var btn=document.getElementById('falt-btn'); if(btn.disabled) return; btn.disabled=true; btn.textContent='Guardando...';
@@ -5939,7 +5946,7 @@ function apuntarMarcados(){
     .guardarVarios('*',m.map(function(x){ return {pan:x.pan,cliente:x.cliente,monto:x.monto,estado:x.estado,fecha:hoy,descuento:x.descuento||0}; }));
 }
 function yaNoCompra(i){
-  var f=(faltantesData?faltantesData.faltan:[])[i]; if(!f) return;
+  var f=listaFaltModal()[i]; if(!f) return;
   if(!confirm(f.cliente+' ya no compra: ¿dejar de avisar por '+f.cliente+'? Lo puedes cambiar en su ficha de cliente.')) return;
   gs().withSuccessHandler(function(){ toast('🚫 '+f.cliente+': ya no compra'); cargarFaltantes(function(){ if(modalFaltantesAbierto()){ if(faltantesData.faltan.length) abrirFaltantes(); else cerrarFaltantes(); } }); })
     .withFailureHandler(function(e){ toast('❌ '+e.message); }).cambiarCompraCliente(f.pan,f.cliente,'no');
