@@ -1551,17 +1551,26 @@ function gs(){
   return px;
 }
 // App con dirección propia: llama al servidor de Apps Script por internet (doPost)
-function apiLlamar(fn,args,ok,fail){
+// Llamadas que se pueden repetir sin peligro (leer, o guardar reemplazando lo mismo): si falla la red, se reintenta solas
+var API_REPETIBLE={guardarConteo:1,guardarQueSeCuenta:1,marcarReponer:1};
+function apiLlamar(fn,args,ok,fail,intento){
+  intento=intento||1;
+  var detalle='';
   fetch(window.PANADERIA_API,{ method:'POST', redirect:'follow',
     headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({fn:fn,args:args}) })
-    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(r){ if(!r.ok){ detalle='HTTP '+r.status; throw new Error(detalle); }
+      return r.text().then(function(t){ try{ return JSON.parse(t); }catch(e){ detalle='respuesta no válida'; throw e; } }); })
     .then(function(res){
       // fuera de la promesa, para que un error de la pantalla no se confunda con "sin conexión"
       setTimeout(function(){
         if(res&&res.ok){ if(ok) ok(res.data===undefined?null:res.data); }
         else fail(new Error((res&&res.error)||'Error del servidor'));
       },0);
-    },function(){ setTimeout(function(){ fail(new Error('Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.')); },0); });
+    },function(e){
+      if(!detalle) detalle=(e&&e.message)||'red';
+      if(intento<3&&(/^get/.test(fn)||API_REPETIBLE[fn])){ setTimeout(function(){ apiLlamar(fn,args,ok,fail,intento+1); },1500*intento); return; }
+      setTimeout(function(){ fail(new Error('Sin conexión con el servidor ('+detalle+'). Revisa tu internet e intenta de nuevo.')); },0);
+    });
 }
 function errorServidor(e,fail){
   var m=(e&&e.message)||String(e);
