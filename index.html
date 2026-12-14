@@ -3003,10 +3003,16 @@ function generarCuenta(){
   if(!lunes){toast('Selecciona la semana');return;}
   if(new Date(lunes+'T12:00:00').getDay()!==1){toast('⚠️ Selecciona un lunes');return;}
   document.getElementById('cuenta-resultado').innerHTML='<div class="loading">Cargando cuenta...</div>';
-  gs().withSuccessHandler(function(regs){
-    if(regs.length===0){document.getElementById('cuenta-resultado').innerHTML='<div class="card"><div class="empty">Sin registros esta semana</div></div>';return;}
+  gs().withSuccessHandler(function(todos){
+    // La cuenta de la semana es solo lo que se llevó. Los abonos suelen pagar semanas anteriores
+    // (ej.: el martes paga la semana pasada): se muestran aparte, fuera de la cuenta que se envía.
+    var regs=todos.filter(function(r){ return r.estado!=='Abonó'; });
+    var abonos=todos.filter(function(r){ return r.estado==='Abonó'; });
+    var notaAbonos=abonos.length?'<div class="nota" style="margin-top:8px;">💰 Abonos de esta semana (no van en esta cuenta): '+
+      abonos.map(function(r){ return fmtFecha(r.fecha)+' '+sol(r.monto); }).join(' · ')+'</div>':'';
+    if(regs.length===0){document.getElementById('cuenta-resultado').innerHTML='<div class="card"><div class="empty">Sin registros esta semana</div></div>'+notaAbonos;return;}
     var totalBruto=0,totalDesc=0;
-    regs.forEach(function(r){if(r.estado!=='Abonó')totalBruto+=r.monto;totalDesc+=r.descuento;});
+    regs.forEach(function(r){totalBruto+=r.monto;totalDesc+=r.descuento;});
     var totalNeto=Math.max(totalBruto-totalDesc,0);
     var d=new Date(lunes+'T12:00:00');d.setDate(d.getDate()+6);
     var domingo=fmtFecha(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));
@@ -3017,7 +3023,7 @@ function generarCuenta(){
       '<div style="font-size:13px;color:#aaa;">'+fmtFecha(lunes)+' al '+domingo+'</div></div>';
     if(tieneDesc){
       html+='<table><thead><tr><th>Día</th><th>Monto</th><th>Desc.</th><th>A pagar</th><th>Estado</th></tr></thead><tbody>';
-      regs.forEach(function(r){var ap=r.estado==='Abonó'?0:Math.max(r.monto-r.descuento,0);
+      regs.forEach(function(r){var ap=Math.max(r.monto-r.descuento,0);
         html+='<tr><td>'+fmtFecha(r.fecha)+'</td><td>'+sol(r.monto)+'</td><td style="color:#d68000;">'+(r.descuento>0?'-'+sol(r.descuento):'—')+'</td><td style="font-weight:500;">'+sol(ap)+'</td><td>'+badge(r.estado)+'</td></tr>';});
     } else {
       html+='<table><thead><tr><th>Día</th><th>Monto</th><th>Estado</th></tr></thead><tbody>';
@@ -3030,7 +3036,7 @@ function generarCuenta(){
     window._cuentaData={cliente:cliente,desde:fmtFecha(lunes),hasta:domingo,bruto:totalBruto,desc:totalDesc,neto:totalNeto};
     html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">'+
       '<button class="btn-dark" onclick="imprimirCuenta()">🖨️ Imprimir</button>'+
-      '<button class="btn-wa" style="margin-bottom:0;" onclick="enviarCuentaWAGuardada()">📲 WhatsApp</button></div>';
+      '<button class="btn-wa" style="margin-bottom:0;" onclick="enviarCuentaWAGuardada()">📲 WhatsApp</button></div>'+notaAbonos;
     document.getElementById('cuenta-resultado').innerHTML=html;
   }).getCuentaSemanal(sc.pan,cliente,lunes);
 }
